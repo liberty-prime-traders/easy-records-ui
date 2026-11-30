@@ -25,6 +25,7 @@ import {
 import {PaymentsComponent} from '../../lib/components/location-level/retail/reports/payments/payments.component'
 import {SalesComponent} from '../../lib/components/location-level/retail/sales/sales.component'
 import {StockAdjustmentComponent} from '../../lib/components/location-level/retail/stock-adjustment/stock-adjustment.component'
+import {StockCountComponent} from '../../lib/components/location-level/retail/stock-count/stock-count.component'
 import {StockTransferComponent} from '../../lib/components/location-level/retail/stock-transfer/stock-transfer.component'
 import {SyncComponent} from '../../lib/components/location-level/retail/sync/sync.component'
 import {TaxesComponent} from '../../lib/components/location-level/core/taxes/taxes.component'
@@ -39,6 +40,7 @@ export const locationRoutes: Routes = [
   {path: 'sales', component: SalesComponent},
   {path: 'stock-transfer', component: StockTransferComponent},
   {path: 'stock-adjustments', component: StockAdjustmentComponent},
+  {path: 'stock-counts', component: StockCountComponent},
   {path: 'taxes', component: TaxesComponent},
   {path: 'expenses', component: ExpensesComponent},
   {path: 'users', component: LocationUserComponent},
