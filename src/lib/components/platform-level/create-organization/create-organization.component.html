@@ -13,6 +13,13 @@
         <textarea id="description" pInputText [formField]="organizationForm.description" class="w-full"></textarea>
       </esr-form-field>
 
+      <esr-form-field for="businessType" label="Organization type" [required]="true" contentClass="col-11" [layout]="FormFieldDirection.VERTICAL">
+        <select id="businessType" [formField]="organizationForm.businessType" class="w-full p-inputtext">
+          <option value="RETAIL">Retail</option>
+          <option value="RENTAL">Rental</option>
+        </select>
+      </esr-form-field>
+
       <div class="flex align-items-center gap-2 justify-content-between">
         <esr-form-field for="subdomain"
                         [required]="true"

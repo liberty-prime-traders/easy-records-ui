@@ -1,7 +1,7 @@
 import {NgClass, NgOptimizedImage} from '@angular/common'
 import {Component, inject, model, OnInit, signal} from '@angular/core'
 import {FormsModule} from '@angular/forms'
-import {RouterOutlet} from '@angular/router'
+import {Router, RouterOutlet} from '@angular/router'
 import {NgxResizeObserverModule} from 'ngx-resize-observer'
 import {ButtonDirective} from 'primeng/button'
 import {Splitter} from 'primeng/splitter'
@@ -49,9 +49,11 @@ export class WelcomeComponent implements OnInit {
   readonly sessionContextService = inject(SessionContextService)
   private readonly autoStretchService = inject(AutoStretchService)
   private readonly userContextService = inject(UserContextService)
+  private readonly router = inject(Router)
 
   readonly darkMode = model(false)
   readonly fullScreen = signal(false)
+  readonly mobileMenuOpen = signal(false)
 
   readonly isAuthenticating = this.authenticationService.isAuthenticating
   readonly isLoggedIn = this.authenticationService.isLoggedIn
@@ -73,6 +75,19 @@ export class WelcomeComponent implements OnInit {
 
   protected onResize() {
     this.autoStretchService.triggerStretch()
+  }
+
+  toggleMobileMenu(): void {
+    this.mobileMenuOpen.update((isOpen) => !isOpen)
+  }
+
+  closeMobileMenu(): void {
+    this.mobileMenuOpen.set(false)
+  }
+
+  navigateFromMobileMenu(url: string): void {
+    this.closeMobileMenu()
+    this.router.navigateByUrl(url).then()
   }
 
 }

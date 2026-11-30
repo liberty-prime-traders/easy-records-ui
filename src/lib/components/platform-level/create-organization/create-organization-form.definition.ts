@@ -1,6 +1,7 @@
 import {pattern, required, schema} from '@angular/forms/signals'
 import {Organization} from '../../../api/platform-level/organization/organization.model'
 import {Patterns} from '../../../utils/patterns'
+import {OrganizationBusinessType} from '../../../api/platform-level/organization/organization-business-type.enum'
 
 export namespace CreateOrganizationFormDefinition {
   export interface CreateOrganizationFormModel {
@@ -8,6 +9,7 @@ export namespace CreateOrganizationFormDefinition {
     description: string
     subdomain: string
     passCode: string
+    businessType: OrganizationBusinessType
   }
 
   export const fieldMap = new Map<keyof CreateOrganizationFormModel, string>([
@@ -15,6 +17,7 @@ export namespace CreateOrganizationFormDefinition {
     ['description', 'Description'],
     ['subdomain', 'Domain'],
     ['passCode', 'Pass Code'],
+    ['businessType', 'Organization type'],
   ])
 
   export const defaultFormModel: CreateOrganizationFormModel = {
@@ -22,6 +25,7 @@ export namespace CreateOrganizationFormDefinition {
     description: '',
     subdomain: '',
     passCode: '',
+    businessType: OrganizationBusinessType.RETAIL,
   }
 
   export const formSchema = schema<CreateOrganizationFormModel>((path) => {
@@ -36,5 +40,6 @@ export namespace CreateOrganizationFormDefinition {
     description: formValue.description,
     subdomain: formValue.subdomain,
     passCode: formValue.passCode,
+    businessType: formValue.businessType,
   })
 }
