@@ -14,6 +14,7 @@ export interface SaleConsolidationRequest {
 export interface SaleSessionLineRequest {
   additions: SaleSessionLineAddRequest[]
   updates: SaleSessionLineUpdateRequest[]
+  removals: SessionIdentity[]
 }
 
 export interface SaleSessionLineAddRequest {

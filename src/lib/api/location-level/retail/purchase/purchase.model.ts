@@ -34,11 +34,11 @@ export interface PurchaseLine extends BaseModel {
   unitCost: number
   lastPurchasePrice: number
   lineTotal: number
-  quantityExpected?: number
+  quantityNetOrdered?: number
   quantityDelivered?: number
   quantityDeliveredBreakdown: string
-  quantityYetToBeDelivered?: number
-  quantityYetToBeDeliveredBreakdown: string
+  quantityPendingDelivery?: number
+  quantityPendingDeliveryBreakdown: string
   quantityCanceled?: number
   quantityCanceledBreakdown: string
 }

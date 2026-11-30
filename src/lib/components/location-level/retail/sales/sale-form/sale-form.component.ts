@@ -106,6 +106,6 @@ export class SaleFormComponent extends HasSubscriptionComponent implements OnIni
   }
 
   sendLineRequest(newProduct?: ProductWithAvailability) {
-    this.context.sendLineRequest(newProduct)
+    this.context.sendLineRequest({newProduct})
   }
 }

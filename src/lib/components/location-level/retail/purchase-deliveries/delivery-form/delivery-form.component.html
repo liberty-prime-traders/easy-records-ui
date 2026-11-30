@@ -43,7 +43,7 @@
       <ng-template #body let-deliveryLine>
         <tr>
           <td>{{ deliveryLine | productLabel }}</td>
-          <td>{{ deliveryLine.quantityYetToBeDeliveredBreakdown }}</td>
+          <td>{{ deliveryLine.quantityPendingDeliveryBreakdown }}</td>
 
           <td>
             <p-select appendTo="body"
@@ -62,7 +62,7 @@
             @let effectiveFactor = deliveryLine.conversionFactor / deliveryLineFactor;
 
             <p-input-number [min]="0"
-                            [max]="deliveryLine.quantityYetToBeDelivered * effectiveFactor"
+                            [max]="deliveryLine.quantityPendingDelivery * effectiveFactor"
                             [maxFractionDigits]="2"
                             [(ngModel)]="deliveryLine.quantityDelivered">
             </p-input-number>

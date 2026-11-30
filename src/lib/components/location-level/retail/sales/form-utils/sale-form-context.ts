@@ -1,20 +1,27 @@
 import {computed, inject, Injectable, signal} from '@angular/core'
 import {form} from '@angular/forms/signals'
+import {SaleActivityService} from '../../../../../api/location-level/retail/sale_activity/sale-activity.service'
 import {ProductWithAvailability} from '../../../../../api/location-level/retail/product-lookup/product-with-availability.model'
 import {defaultSaleSession} from '../../../../../api/location-level/retail/sale_session/sale-session-default.value'
 import {
   SaleSessionLineAddRequest,
   SaleSessionLineUpdateRequest
 } from '../../../../../api/location-level/retail/sale_session/sale-session-requests.model'
-import {SaleSession} from '../../../../../api/location-level/retail/sale_session/sale-session.model'
+import {SaleSession, SessionIdentity} from '../../../../../api/location-level/retail/sale_session/sale-session.model'
 import {SaleSessionService} from '../../../../../api/location-level/retail/sale_session/sale-session.service'
 import {SaleFormDefinition} from './sale-form.definition'
 import {SaleLineFormDefinition} from './sale-line-form.definition'
+
+export interface SaleLineRequestChange {
+  newProduct?: ProductWithAvailability
+  removedIdentity?: SessionIdentity
+}
 
 @Injectable({providedIn: 'root'})
 export class SaleFormContext {
 
   private readonly saleSessionService = inject(SaleSessionService)
+  private readonly saleActivityService = inject(SaleActivityService)
 
   private readonly _saleSession = signal<SaleSession>(defaultSaleSession())
 
@@ -38,6 +45,7 @@ export class SaleFormContext {
     this._autoPrintAfterConfirm.set(false)
     this._saleSession.set(session)
     this.saleForm().reset(SaleFormDefinition.convertToFormModel(session))
+    this.saleActivityService.refreshIfLoaded(session.id)
   }
 
   readonly loadConfirmedSession = (session: SaleSession) => {
@@ -66,11 +74,13 @@ export class SaleFormContext {
     })
   }
 
-  sendLineRequest(newProduct?: ProductWithAvailability) {
+  sendLineRequest(change: SaleLineRequestChange = {}) {
+    const {newProduct, removedIdentity} = change
     this.saleSessionService.updateSaleLines(
       {
         additions: this.getLinesToAdd(newProduct),
-        updates: this.getLinesToUpdate()
+        updates: this.getLinesToUpdate(),
+        removals: removedIdentity ? [removedIdentity] : []
       },
       {onSuccess: this.loadSession}
     )

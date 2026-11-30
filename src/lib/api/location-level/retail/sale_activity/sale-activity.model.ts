@@ -1,0 +1,58 @@
+import {BaseModel} from '../../../util/base-api/base.model'
+
+export enum SaleActivityAction {
+  SALE_STARTED = 'SALE_STARTED',
+  SALE_OPENED = 'SALE_OPENED',
+  SESSION_ABANDONED = 'SESSION_ABANDONED',
+  CONSOLIDATION_STARTED = 'CONSOLIDATION_STARTED',
+  CONSOLIDATION_GENERATED = 'CONSOLIDATION_GENERATED',
+  CONSOLIDATION_DISCARDED = 'CONSOLIDATION_DISCARDED',
+  SALE_VOIDED = 'SALE_VOIDED',
+  SALE_DISCARDED = 'SALE_DISCARDED',
+  DRAFT_SAVED = 'DRAFT_SAVED',
+  SALE_CONFIRMED = 'SALE_CONFIRMED',
+  LINE_ADDED = 'LINE_ADDED',
+  LINE_REMOVED = 'LINE_REMOVED',
+  LINE_QUANTITY_CHANGED = 'LINE_QUANTITY_CHANGED',
+  LINE_UNIT_CHANGED = 'LINE_UNIT_CHANGED',
+  LINE_PRICE_OVERRIDDEN = 'LINE_PRICE_OVERRIDDEN',
+  LINE_PRICE_OVERRIDE_CLEARED = 'LINE_PRICE_OVERRIDE_CLEARED',
+  LINE_RESTORED = 'LINE_RESTORED',
+  LINE_CONSOLIDATED = 'LINE_CONSOLIDATED',
+  ADJUSTMENT_ADDED = 'ADJUSTMENT_ADDED',
+  ADJUSTMENT_REMOVED = 'ADJUSTMENT_REMOVED',
+  PAYMENT_ADDED = 'PAYMENT_ADDED',
+  PAYMENT_REMOVED = 'PAYMENT_REMOVED',
+  PAYMENT_VOIDED = 'PAYMENT_VOIDED',
+  CONTACT_CHANGED = 'CONTACT_CHANGED',
+  SOLD_BY_CHANGED = 'SOLD_BY_CHANGED',
+  DATE_SOLD_CHANGED = 'DATE_SOLD_CHANGED',
+  NOTES_CHANGED = 'NOTES_CHANGED',
+}
+
+export enum SaleActivityOutcome {
+  SUCCEEDED = 'SUCCEEDED',
+  FAILED = 'FAILED',
+}
+
+export enum SaleActivityDetailLayout {
+  INLINE = 'INLINE',
+  BLOCK = 'BLOCK',
+}
+
+export interface SaleActivityDetailEntry {
+  key: string
+  value: unknown
+  layout: SaleActivityDetailLayout
+}
+
+export interface SaleActivityEntry extends BaseModel {
+  action: SaleActivityAction
+  outcome: SaleActivityOutcome
+  failureCode: string | null
+  failureMessage: string | null
+  details: SaleActivityDetailEntry[]
+  createdOn: string
+  createdById: string
+  createdByName: string
+}

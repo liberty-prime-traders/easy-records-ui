@@ -12,7 +12,6 @@ import {InputNumber} from 'primeng/inputnumber'
 import {Select} from 'primeng/select'
 import {Tooltip} from 'primeng/tooltip'
 import {SaleSessionKind} from '../../../../../../api/location-level/retail/sale_session/sale-session.model'
-import {SaleSessionService} from '../../../../../../api/location-level/retail/sale_session/sale-session.service'
 import {
   AlternativeUnitsFinderPipe
 } from '../../../../../../api/organization-level/retail/unit-conversion/pipes/alternative-units-finder.pipe'
@@ -56,7 +55,6 @@ import {SaleLineHasChangedPipe} from '../sale-line-has-changed.pipe'
 })
 export class EditableSaleLinesComponent {
   private readonly context = inject(SaleFormContext)
-  private readonly saleSessionService = inject(SaleSessionService)
 
   readonly availableLabelSuffix = computed(() =>
     this.context.saleSession().kind === SaleSessionKind.PENDING_CONSOLIDATION ? ' once these sales are voided' : ''
@@ -67,10 +65,7 @@ export class EditableSaleLinesComponent {
   readonly saleLines = input.required<SaleLineFormDefinition.SaleLineFormModel[]>()
 
   removeSaleLine(line: SaleLineFormDefinition.SaleLineFormModel) {
-    this.saleSessionService.removeSaleLine(
-      line.identity,
-      {onSuccess: this.context.loadSession}
-    )
+    this.context.sendLineRequest({removedIdentity: line.identity})
   }
 
   incrementQuantity(line: SaleLineFormDefinition.SaleLineFormModel) {

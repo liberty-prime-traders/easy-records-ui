@@ -93,15 +93,6 @@ export class SaleSessionService extends BaseService<SaleSession> {
     })
   }
 
-  removeSaleLine(identity: SessionIdentity, callbacks?: ApiCallbacks<SaleSession>) {
-    return this.deleteRequest({
-      id: this.currentSessionId(),
-      config: {urlSuffix: 'lines'},
-      body: {identity} as any,
-      callbacks: this.getSessionCallback({bumpSaleMutatedCount: true}, callbacks)
-    })
-  }
-
   addPayment(paymentAddRequest: SaleSessionPaymentAddRequest, callbacks?: ApiCallbacks<SaleSession>) {
     return this.postRequest({
       id: this.currentSessionId(),

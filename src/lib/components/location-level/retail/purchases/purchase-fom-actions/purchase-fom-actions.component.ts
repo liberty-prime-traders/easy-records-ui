@@ -22,7 +22,7 @@ export class PurchaseFormActionsComponent {
   readonly isDraftOrNew = this.purchaseFormContext.isDraftOrNew
 
   readonly canPlaceOrder = computed(() =>
-    this.purchaseFormContext.purchaseLinesArray().some((line) => line.quantityExpected > 0)
+    this.purchaseFormContext.purchaseLinesArray().some((line) => line.quantityNetOrdered > 0)
   )
 
   resetForm() {

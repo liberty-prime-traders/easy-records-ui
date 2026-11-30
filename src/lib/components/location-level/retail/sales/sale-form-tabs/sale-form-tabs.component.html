@@ -1,10 +1,16 @@
-<p-tabs value="lines">
+<p-tabs [value]="saleFormTab.LINES" (valueChange)="onTabChange($event)">
   <p-tablist class="bg-transparent">
-    <p-tab value="lines">
+    <p-tab [value]="saleFormTab.LINES">
       Sale Lines
       <p-badge [value]="saleLineCount()" severity="info" size="small"/>
     </p-tab>
-    <p-tab value="notes">Notes</p-tab>
+    <p-tab [value]="saleFormTab.NOTES">Notes</p-tab>
+    <p-tab [value]="saleFormTab.ACTIVITY">
+      Activity log
+      @if (activityLoaded()) {
+        <p-badge [value]="activityCount()" severity="info" size="small"/>
+      }
+    </p-tab>
     @if (isPendingConsolidation()) {
       <p-tab value="removed">
         Removed lines
@@ -15,11 +21,11 @@
   </p-tablist>
 
   <p-tabpanels class="bg-transparent">
-    <p-tabpanel value="lines">
+    <p-tabpanel [value]="saleFormTab.LINES">
       <esr-sale-lines class="flex flex-column"/>
     </p-tabpanel>
 
-    <p-tabpanel value="notes">
+    <p-tabpanel [value]="saleFormTab.NOTES">
       <div class="p-3">
         <textarea pTextarea
                   class="w-full"
@@ -30,6 +36,12 @@
         </textarea>
       </div>
 
+    </p-tabpanel>
+
+    <p-tabpanel [value]="saleFormTab.ACTIVITY">
+      @if (activeTab() === saleFormTab.ACTIVITY) {
+        <esr-sale-activity-log/>
+      }
     </p-tabpanel>
 
     @if (isPendingConsolidation()) {
