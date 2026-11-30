@@ -27,8 +27,8 @@ export namespace PurchaseDeliveryFormDefinition {
     conversionFactor: number | null
     unitId: string
     snapshotUnitId: string
-    quantityYetToBeDelivered: number
-    quantityYetToBeDeliveredBreakdown: string
+    quantityPendingDelivery: number
+    quantityPendingDeliveryBreakdown: string
     quantityDelivered: number
     unitCost: number
   }
@@ -36,7 +36,7 @@ export namespace PurchaseDeliveryFormDefinition {
   export const createDefault = (purchaseLines: PurchaseLineFormDefinition.PurchaseLineModel[]): DeliveryFormModel => ({
     deliveredAt: null,
     notes: '',
-    lines: purchaseLines.filter(line => line.quantityYetToBeDelivered > 0).map(createDeliveryLineFromPurchaseLine)
+    lines: purchaseLines.filter(line => line.quantityPendingDelivery > 0).map(createDeliveryLineFromPurchaseLine)
   })
 
   const createDeliveryLineFromPurchaseLine = (line: PurchaseLineFormDefinition.PurchaseLineModel): DeliveryLineModel => ({
@@ -49,8 +49,8 @@ export namespace PurchaseDeliveryFormDefinition {
     conversionFactor: line.conversionFactor,
     unitId: line.unitId,
     snapshotUnitId: line.unitId,
-    quantityYetToBeDelivered: line.quantityYetToBeDelivered,
-    quantityYetToBeDeliveredBreakdown: line.quantityYetToBeDeliveredBreakdown,
+    quantityPendingDelivery: line.quantityPendingDelivery,
+    quantityPendingDeliveryBreakdown: line.quantityPendingDeliveryBreakdown,
     unitCost: line.unitCost,
     quantityDelivered: 0
   })

@@ -70,7 +70,7 @@ export class DeliveryFormComponent extends BaseFormComponent<PurchaseDeliverySer
 
   private readonly deliveryFormValue = signal<PurchaseDeliveryFormDefinition.DeliveryFormModel>(
     PurchaseDeliveryFormDefinition.createDefault(
-      this.purchaseFormContext.purchaseLinesArray().filter(line => line.quantityExpected > 0)
+      this.purchaseFormContext.purchaseLinesArray().filter(line => line.quantityNetOrdered > 0)
     )
   )
 

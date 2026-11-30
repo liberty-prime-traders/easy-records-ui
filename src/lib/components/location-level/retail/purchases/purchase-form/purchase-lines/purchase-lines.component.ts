@@ -117,15 +117,15 @@ export class PurchaseLinesComponent {
       this.cancelLine(line)
 
     } else {
-      const quantityExpected = line.quantityOrdered - (line.quantityCanceled ?? 0)
-      const quantityYetToBeDelivered = quantityExpected - (line.quantityDelivered ?? 0)
-      const canceledWithoutSingleDelivery = quantityYetToBeDelivered + (line.quantityDelivered ?? 0) === 0
+      const quantityNetOrdered = line.quantityOrdered - (line.quantityCanceled ?? 0)
+      const quantityPendingDelivery = quantityNetOrdered - (line.quantityDelivered ?? 0)
+      const canceledWithoutSingleDelivery = quantityPendingDelivery + (line.quantityDelivered ?? 0) === 0
       const updated: PurchaseLineModel = {
         ...line,
-        quantityExpected,
-        quantityYetToBeDelivered,
+        quantityNetOrdered,
+        quantityPendingDelivery,
         canceledWithoutSingleDelivery,
-        lineTotal: quantityExpected * line.unitCost
+        lineTotal: quantityNetOrdered * line.unitCost
       }
       this.purchaseLinesFieldTree().value.update(lines =>
         lines.map(l => l.referenceNumber === line.referenceNumber ? updated : l)

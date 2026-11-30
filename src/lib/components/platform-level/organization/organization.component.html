@@ -6,17 +6,28 @@
          dataKey="id"
          sortField="name"
          #organizationsTable
+         [(selection)]="selectedOrganizations"
          [value]="organizations()"
          [globalFilterFields]="['name', 'subdomain', 'description']">
 
   <ng-template #caption>
     <div class="flex justify-content-end gap-6 mb-3 align-items-center">
+      <button pButton
+              (click)="clearCaches()"
+              [disabled]="loading() || clearingCaches()"
+              [loading]="clearingCaches()"
+              pTooltip="Clears the caches of the selected organizations, or of all when none is selected"
+              rounded
+              severity="secondary">
+        Clear Caches
+      </button>
       <esr-grid-filter [dataTable]="organizationsTable" margin="m-0"/>
     </div>
   </ng-template>
 
   <ng-template #header>
     <tr>
+      <th style="width: 3rem"><p-table-header-checkbox/></th>
       <th pSortableColumn="name">Name
         <p-sort-icon field="name"></p-sort-icon>
       </th>
@@ -37,6 +48,7 @@
 
   <ng-template #body let-organization>
     <tr>
+      <td><p-table-checkbox [value]="organization"/></td>
       <td>{{organization?.name | nullSafe}}</td>
       <td>{{organization?.subdomain | nullSafe}}</td>
       <td>{{organization?.description | nullSafe}}</td>
@@ -46,6 +58,6 @@
   </ng-template>
 
   <ng-template #emptymessage>
-    <tr esr-empty-row [colspan]="6" message="No organizations found"></tr>
+    <tr esr-empty-row [colspan]="7" message="No organizations found"></tr>
   </ng-template>
 </p-table>

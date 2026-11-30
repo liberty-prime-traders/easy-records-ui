@@ -16,12 +16,12 @@ export namespace PurchaseLineFormDefinition {
     quantityOrdered: number
     unitCost: number
     lineTotal: number,
-    quantityExpected: number
+    quantityNetOrdered: number
     quantityDelivered: number
     quantityDeliveredBreakdown: string
-    quantityYetToBeDelivered: number
+    quantityPendingDelivery: number
     quantityThatCanBeCanceled: number
-    quantityYetToBeDeliveredBreakdown: string
+    quantityPendingDeliveryBreakdown: string
     quantityCanceled: number
     cancelUnitId: string
     quantityCanceledBreakdown: string
@@ -43,11 +43,11 @@ export namespace PurchaseLineFormDefinition {
       lineTotal: 0,
       conversionFactor: null,
       snapshotUnitId: '',
-      quantityExpected: 1,
+      quantityNetOrdered: 1,
       quantityDelivered: 0,
       quantityDeliveredBreakdown: '',
-      quantityYetToBeDelivered: 1,
-      quantityYetToBeDeliveredBreakdown: '',
+      quantityPendingDelivery: 1,
+      quantityPendingDeliveryBreakdown: '',
       quantityCanceled: 0,
       cancelUnitId: product.baseUnitId ?? '',
       quantityCanceledBreakdown: '',
@@ -71,15 +71,15 @@ export namespace PurchaseLineFormDefinition {
       quantityOrdered: line.quantityOrdered ?? 0,
       unitCost: line.unitCost ?? line.lastPurchasePrice ?? 0,
       lineTotal: line.lineTotal ?? 0,
-      quantityExpected: line.quantityExpected ?? 0,
+      quantityNetOrdered: line.quantityNetOrdered ?? 0,
       quantityDelivered: line.quantityDelivered ?? 0,
       quantityDeliveredBreakdown: line.quantityDeliveredBreakdown ?? '',
       quantityCanceled: line.quantityCanceled ?? 0,
       cancelUnitId: line.unitId ?? '',
-      quantityYetToBeDelivered: line.quantityYetToBeDelivered ?? 0,
-      quantityYetToBeDeliveredBreakdown: line.quantityYetToBeDeliveredBreakdown ?? '',
+      quantityPendingDelivery: line.quantityPendingDelivery ?? 0,
+      quantityPendingDeliveryBreakdown: line.quantityPendingDeliveryBreakdown ?? '',
       quantityCanceledBreakdown: line.quantityCanceledBreakdown ?? '',
-      canceledWithoutSingleDelivery: (line.quantityYetToBeDelivered ?? 0) + (line.quantityDelivered ?? 0) === 0,
+      canceledWithoutSingleDelivery: (line.quantityPendingDelivery ?? 0) + (line.quantityDelivered ?? 0) === 0,
       quantityThatCanBeCanceled: (line.quantityOrdered ?? 0) - (line.quantityDelivered ?? 0),
       gridPriority: 0
     }))

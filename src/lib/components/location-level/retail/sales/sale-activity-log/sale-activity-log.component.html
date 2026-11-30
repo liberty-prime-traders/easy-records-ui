@@ -1,0 +1,95 @@
+<esr-loading-container [loading]="loading()" loadingText="Loading activity...">
+  <div class="flex gap-3">
+    <div class="flex flex-column gap-3 pr-3 w-16rem flex-shrink-0 border-right-1 surface-border">
+      <esr-form-field label="Users" [layout]="formFieldLayout.COMPACT" contentClass="w-full">
+        <div class="flex flex-column gap-2">
+          @for (userOption of userOptions(); track userOption.userId) {
+            <div class="flex align-items-center gap-2">
+              <p-checkbox [value]="userOption.userId"
+                          [(ngModel)]="selectedUserIds"
+                          [inputId]="'saleActivityUser' + $index"
+                          name="saleActivityUser">
+              </p-checkbox>
+              <label [for]="'saleActivityUser' + $index">{{ userOption.fullName }}</label>
+            </div>
+          }
+        </div>
+      </esr-form-field>
+
+      <p-panel [header]="activitiesHeader()" toggleable [(collapsed)]="activitiesCollapsed">
+        <div class="flex flex-column gap-2">
+          @for (action of actionOptions(); track action) {
+            <div class="flex align-items-center gap-2">
+              <p-checkbox [value]="action"
+                          [(ngModel)]="selectedActions"
+                          size="small"
+                          [inputId]="'saleActivityAction' + $index"
+                          name="saleActivityAction">
+              </p-checkbox>
+              <label class="text-sm" [for]="'saleActivityAction' + $index">
+                {{ action | prettifyEnum }}
+              </label>
+            </div>
+          }
+        </div>
+      </p-panel>
+
+      @if (productOptions().length) {
+        <p-panel [header]="productsHeader()" toggleable [(collapsed)]="productsCollapsed">
+          <div class="flex flex-column gap-2 scrollable" style="max-height: 250px">
+            @for (product of productOptions(); track product) {
+              <div class="flex align-items-center gap-2">
+                <p-checkbox [value]="product"
+                            size="small"
+                            [(ngModel)]="selectedProducts"
+                            [inputId]="'saleActivityProduct' + $index"
+                            name="saleActivityProduct">
+                </p-checkbox>
+                <label class="text-sm" [for]="'saleActivityProduct' + $index">{{ product }}</label>
+              </div>
+            }
+          </div>
+        </p-panel>
+      }
+    </div>
+
+    <div class="flex flex-column flex-grow-1 gap-3 p-3 scrollable"
+         id="sale-activity-log"
+         esrAutoStretch="sale-activity-log">
+      @for (entry of filteredEntries(); track entry.id) {
+        <div class="flex flex-column border-bottom-1 border-black-alpha-20 pb-3">
+          <div class="flex justify-content-between gap-2">
+            <span class="font-semibold w-20rem">{{ entry.action | prettifyEnum }}</span>
+            <span class="text-color-secondary">{{ entry.createdByName }}</span>
+            <span class="text-color-secondary">{{ entry.createdOn | date }}</span>
+          </div>
+
+          @if (entry.outcome === saleActivityOutcome.FAILED) {
+            <span class="text-red-500">{{ entry.failureCode }}: {{ entry.failureMessage }}</span>
+          }
+          @if (entry.details.length) {
+            @let detailLines = entry.details | saleActivityDetails;
+            @if (detailLines.inline.length) {
+              <span class="text-sm">
+                @for (detailText of detailLines.inline; track detailText.label; let isLast = $last) {
+                  <span class="font-italic font-semibold">{{ detailText.label }}:</span> {{ detailText.value }}@if (!isLast) {; }
+                }
+              </span>
+            }
+            @for (detailText of detailLines.blocks; track detailText.label) {
+              <span class="text-sm">
+                <span class="font-italic font-semibold">{{ detailText.label }}:</span> {{ detailText.value }}
+              </span>
+            }
+          }
+        </div>
+      } @empty {
+        @if (entries().length === 0) {
+          <span class="p-3">No activity recorded yet.</span>
+        } @else {
+          <span class="p-3">No activity matches the selected filters.</span>
+        }
+      }
+    </div>
+  </div>
+</esr-loading-container>
