@@ -18,7 +18,13 @@
     } @else {
       <div class="w-full flex justify-content-between align-items-center">
         @if (isLoggedIn()) {
-          <button pButton class="mobile-menu-button" (click)="toggleMobileMenu()" aria-label="Open navigation menu">
+          <button
+            pButton
+            class="mobile-menu-button"
+            (click)="toggleMobileMenu()"
+            aria-label="Open navigation menu"
+            aria-controls="welcome-mobile-navigation"
+            [attr.aria-expanded]="mobileMenuOpen()">
             <i class="pi pi-bars"></i>
           </button>
           <p-splitter gutterSize="1" class="border-noround flex-grow-1 p-2">
@@ -55,7 +61,8 @@
             (visibleChange)="mobileMenuOpen.set($event)"
             position="left"
             [modal]="true"
-            ariaLabel="Mobile navigation">
+            id="welcome-mobile-navigation"
+            aria-label="Mobile navigation">
               <nav class="mobile-menu" aria-label="Mobile navigation">
                 <span class="mobile-menu-section">Go to</span>
                 @if (isPlatformAdmin()) {
