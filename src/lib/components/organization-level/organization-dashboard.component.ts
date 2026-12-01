@@ -6,6 +6,12 @@ import {Card} from 'primeng/card'
 import {Menu} from 'primeng/menu'
 import {OrgMembershipUserService} from '../../api/organization-level/core/membership/org-membership-user.service'
 import {OrgFeatureService} from '../../api/organization-level/core/org-feature/org-feature.service'
+import {
+  CHART_OF_ACCOUNTS_REQUIRED,
+  GatedMenuItem,
+  TAX_CONFIGURATION_REQUIRED
+} from '../../utils/access/access-requirement.model'
+import {AccessRequirementService} from '../../utils/access/access-requirement.service'
 import {UserContextService} from '../../utils/services/auth/user-context.service'
 import {AutoStretchDirective} from '../reusable/auto-stretch.directive'
 import {OrganizationLaunchService} from '../welcome/top-navigation/organization-nav-content/organization-launch.service'
@@ -24,6 +30,7 @@ import {OrganizationLaunchService} from '../welcome/top-navigation/organization-
 export class OrganizationDashboardComponent implements OnInit {
   private readonly userContextService = inject(UserContextService)
   private readonly orgFeatureService = inject(OrgFeatureService)
+  private readonly accessRequirementService = inject(AccessRequirementService)
   private readonly organizationLaunchService = inject(OrganizationLaunchService)
   private readonly orgMembershipUserService = inject(OrgMembershipUserService)
 
@@ -55,77 +62,50 @@ export class OrganizationDashboardComponent implements OnInit {
     {label: 'Product Lines', icon: 'pi pi-objects-column', routerLink: 'products'}
   ]
 
-  private readonly transactionsMenuItems: Signal<MenuItem[]> = computed(() => {
-    const isChartOfAccountsEnabled = this.orgFeatureService.isChartOfAccountsEnabled()
-    return [
-      {
-        label: 'Fund Transfers',
-        icon: 'pi pi-money-bill',
-        routerLink: 'fund-transfers',
-        visible: isChartOfAccountsEnabled
-      },
-      {
-        label: 'Loans',
-        icon: 'pi pi-briefcase',
-        routerLink: 'loans',
-        visible: isChartOfAccountsEnabled
-      },
-      {
-        label: 'Journal Corrections',
-        icon: 'pi pi-file-edit',
-        routerLink: 'journal-corrections',
-        visible: isChartOfAccountsEnabled
-      }
-    ]
-  })
+  private readonly transactionsMenuItems: GatedMenuItem[] = [
+    {
+      label: 'Fund Transfers',
+      icon: 'pi pi-money-bill',
+      routerLink: 'fund-transfers',
+      requires: CHART_OF_ACCOUNTS_REQUIRED
+    },
+    {label: 'Loans', icon: 'pi pi-briefcase', routerLink: 'loans', requires: CHART_OF_ACCOUNTS_REQUIRED},
+    {
+      label: 'Journal Corrections',
+      icon: 'pi pi-file-edit',
+      routerLink: 'journal-corrections',
+      requires: CHART_OF_ACCOUNTS_REQUIRED
+    }
+  ]
 
-  private readonly financialSettingsMenuItems: Signal<MenuItem[]> = computed(() => {
-    const showTaxes = this.orgFeatureService.isTaxEnabled()
-    const isChartOfAccountsEnabled = this.orgFeatureService.isChartOfAccountsEnabled()
-    return [
-      {
-        label: 'Chart of Accounts',
-        icon: 'pi pi-book',
-        routerLink: 'chart-of-accounts',
-        visible: isChartOfAccountsEnabled
-      },
-      {
-        label: 'Expense Types',
-        icon: 'pi pi-wallet',
-        routerLink: 'expense-types',
-        visible: isChartOfAccountsEnabled
-      },
-      {
-        label: 'Fiscal Periods',
-        icon: 'pi pi-calendar',
-        routerLink: 'fiscal-periods',
-        visible: isChartOfAccountsEnabled
-      },
-      {
-        label: 'Tax Types',
-        icon: 'pi pi-receipt',
-        routerLink: 'tax-types',
-        visible: showTaxes
-      },
-      {
-        label: 'Tax Rates',
-        icon: 'pi pi-calculator',
-        routerLink: 'tax-rates',
-        visible: showTaxes
-      },
-    ]
-  })
+  private readonly financialSettingsMenuItems: GatedMenuItem[] = [
+    {
+      label: 'Chart of Accounts',
+      icon: 'pi pi-book',
+      routerLink: 'chart-of-accounts',
+      requires: CHART_OF_ACCOUNTS_REQUIRED
+    },
+    {label: 'Expense Types', icon: 'pi pi-wallet', routerLink: 'expense-types', requires: CHART_OF_ACCOUNTS_REQUIRED},
+    {
+      label: 'Fiscal Periods',
+      icon: 'pi pi-calendar',
+      routerLink: 'fiscal-periods',
+      requires: CHART_OF_ACCOUNTS_REQUIRED
+    },
+    {label: 'Tax Types', icon: 'pi pi-receipt', routerLink: 'tax-types', requires: TAX_CONFIGURATION_REQUIRED},
+    {label: 'Tax Rates', icon: 'pi pi-calculator', routerLink: 'tax-rates', requires: TAX_CONFIGURATION_REQUIRED}
+  ]
 
   private readonly reportingMenuItems: MenuItem[] = [
     {label: 'Snapshot', icon: 'pi pi-chart-bar', routerLink: 'daily-summary'}
   ]
 
-  readonly menuItems: Signal<MenuItem[]> = computed(() => {
+  private readonly gatedMenuItems: Signal<GatedMenuItem[]> = computed(() => {
     if (!this.userContextService.isLibertyAdmin()) {
       return this.organizationHomeMenuItems
     }
 
-    const menuItems: MenuItem[] = [
+    const menuItems: GatedMenuItem[] = [
       {label: 'Home', items: this.organizationHomeMenuItems},
       {label: 'Products', items: this.productSettingsMenuItems},
       {separator: true},
@@ -133,19 +113,9 @@ export class OrganizationDashboardComponent implements OnInit {
       {separator: true},
     ]
 
-    const transactionItems = this.transactionsMenuItems()
-    const showTransactions = transactionItems.some(item => item.visible !== false)
-    if (showTransactions) {
-      menuItems.push({label: 'Transactions', items: transactionItems, expanded: false, toggleable: true})
-    }
-
+    menuItems.push({label: 'Transactions', items: this.transactionsMenuItems, expanded: false, toggleable: true})
     menuItems.push({label: 'Reports', items: this.reportingMenuItems, expanded: false, toggleable: true})
-
-    const financeItems = this.financialSettingsMenuItems()
-    const showFinance = financeItems.some(item => item.visible !== false)
-    if (showFinance) {
-      menuItems.push({label: 'Finance', items:financeItems, expanded: false, toggleable: true})
-    }
+    menuItems.push({label: 'Finance', items: this.financialSettingsMenuItems, expanded: false, toggleable: true})
 
     if (this.userContextService.isOrganizationAdmin()) {
       menuItems.push({label: 'Admin Settings', toggleable: true, items: this.orgAdminSettings})
@@ -154,6 +124,8 @@ export class OrganizationDashboardComponent implements OnInit {
     menuItems.push({separator: true})
     return menuItems
   })
+
+  readonly menuItems: Signal<MenuItem[]> = this.accessRequirementService.visibleMenu(this.gatedMenuItems)
 
   readonly showMenu = signal(true)
 

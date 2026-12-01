@@ -1,4 +1,5 @@
 import {BaseModel} from '../../util/base-api/base.model'
+import {Module} from './module.enum'
 
 export interface Organization extends BaseModel {
 	createdBy?: string
@@ -7,4 +8,5 @@ export interface Organization extends BaseModel {
 	description?: string
 	subdomain?: string
   passCode?: string
+	modules?: Module[]
 }

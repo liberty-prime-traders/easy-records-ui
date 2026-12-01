@@ -14,9 +14,9 @@ import {FormFieldComponent} from '../../../../reusable/form-field/form-field.com
 import {HasSubscriptionComponent} from '../../../../reusable/has-subscription.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
 import {
-  AvailableProductLookupComponent
-} from '../../location-product-lookup/available-product-lookup/available-product-lookup.component'
-import {ProductWithAvailability} from '../../../../../api/location-level/retail/product-lookup/product-with-availability.model'
+  SaleProductLookupComponent
+} from '../../location-product-lookup/sale-product-lookup/sale-product-lookup.component'
+import {ProductForSale} from '../../../../../api/location-level/retail/product-lookup/product-for-sale.model'
 import {WALK_IN_CUSTOMER_ID} from '../walk-in-customer-id'
 import {SaleFormContext} from '../form-utils/sale-form-context'
 import {SaleFormMode} from '../form-utils/sale-form-mode.enum'
@@ -39,7 +39,7 @@ import {UnsavedCartsComponent} from '../unsaved-carts/unsaved-carts.component'
     SaleFormSummaryComponent,
     SaleConsolidationPanelComponent,
     SaleFormTabsComponent,
-    AvailableProductLookupComponent,
+    SaleProductLookupComponent,
     LoadingContainerComponent,
     AutoStretchDirective,
     NullSafePipe,
@@ -105,7 +105,7 @@ export class SaleFormComponent extends HasSubscriptionComponent implements OnIni
     }
   }
 
-  sendLineRequest(newProduct?: ProductWithAvailability) {
+  sendLineRequest(newProduct?: ProductForSale) {
     this.context.sendLineRequest({newProduct})
   }
 }

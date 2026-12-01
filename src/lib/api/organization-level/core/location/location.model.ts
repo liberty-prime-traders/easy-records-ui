@@ -1,5 +1,6 @@
 import {EntityId} from '@ngrx/signals/entities'
 import {BaseModel} from '../../../util/base-api/base.model'
+import {Module} from '../../../platform-level/organization/module.enum'
 import {LocationType} from './location-type.enum'
 
 export interface Location extends BaseModel {
@@ -8,6 +9,7 @@ export interface Location extends BaseModel {
 	usageCount?: number
 	organizationId?: EntityId
 	locationType?: LocationType
+	modules?: Module[]
 	name?: string
 	description?: string
 }

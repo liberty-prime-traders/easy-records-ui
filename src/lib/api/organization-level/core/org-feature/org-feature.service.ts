@@ -19,13 +19,13 @@ export class OrgFeatureService extends BaseService<OrganizationFeature, Feature[
     this.selectAll().filter(f => f.status === OrganizationFeatureStatus.ACTIVE)
   )
 
-  readonly isChartOfAccountsEnabled = computed(() =>
-    this.activeFeatures().some(f => f.feature === Feature.CHART_OF_ACCOUNTS)
-  )
+  readonly isChartOfAccountsEnabled = computed(() => this.isActive(Feature.CHART_OF_ACCOUNTS))
 
-  readonly isTaxEnabled = computed(() =>
-    this.activeFeatures().some(f => f.feature === Feature.TAX_CONFIGURATION)
-  )
+  readonly isTaxEnabled = computed(() => this.isActive(Feature.TAX_CONFIGURATION))
+
+  isActive(feature: Feature): boolean {
+    return this.activeFeatures().some(organizationFeature => organizationFeature.feature === feature)
+  }
 
   constructor(protected override readonly store: OrgFeatureStore) {
     super(store)

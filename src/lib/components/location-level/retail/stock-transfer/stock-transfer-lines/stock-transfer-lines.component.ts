@@ -67,8 +67,8 @@ export class StockTransferLinesComponent {
   )
 
   readonly colspan = computed(() => {
-    const fullSpan = this.canManageLines() ? 7 : 6
-    return fullSpan - (this.isDraft() ? 3 : 0)
+    if (!this.isDraft()) return 5
+    return this.canManageLines() ? 4 : 3
   })
 
   readonly unitConversionGraphIsLoading = this.unitConversionGraphService.isLoading
