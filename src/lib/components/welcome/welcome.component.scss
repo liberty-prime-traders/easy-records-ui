@@ -3,8 +3,7 @@ p-menubar {
   --p-menubar-border-color: none;
 }
 
-.mobile-menu-button,
-.mobile-menu-backdrop {
+.mobile-menu-button {
   display: none;
 }
 
@@ -18,23 +17,10 @@ p-menubar {
     margin: 0.5rem;
   }
 
-  .mobile-menu-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    background: rgb(0 0 0 / 40%);
-  }
-
   .mobile-menu {
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    width: min(88vw, 22rem);
-    height: 100%;
-    padding: 1rem;
-    overflow-y: auto;
-    background: var(--surface-card, #fff);
   }
 
   .mobile-menu-section {
@@ -45,9 +31,5 @@ p-menubar {
     text-transform: uppercase;
   }
 
-  .mobile-menu-item {
-    justify-content: flex-start;
-    width: 100%;
-  }
-
+  .mobile-menu-item { justify-content: flex-start; width: 100%; }
 }

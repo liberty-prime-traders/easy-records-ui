@@ -4,6 +4,7 @@ import {FormsModule} from '@angular/forms'
 import {Router, RouterOutlet} from '@angular/router'
 import {NgxResizeObserverModule} from 'ngx-resize-observer'
 import {ButtonDirective} from 'primeng/button'
+import {Drawer} from 'primeng/drawer'
 import {Splitter} from 'primeng/splitter'
 import {Tooltip} from 'primeng/tooltip'
 import {AuthenticationService} from '../../api/platform-level/authentication/authentication.service'
@@ -30,6 +31,7 @@ import {
   imports: [
     RouterOutlet,
     ButtonDirective,
+    Drawer,
     FormsModule,
     Tooltip,
     NgxResizeObserverModule,

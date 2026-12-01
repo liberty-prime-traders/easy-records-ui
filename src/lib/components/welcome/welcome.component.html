@@ -50,9 +50,13 @@
               </div>
             </ng-template>
           </p-splitter>
-          @if (mobileMenuOpen()) {
-            <div class="mobile-menu-backdrop" (click)="closeMobileMenu()">
-              <nav class="mobile-menu" aria-label="Mobile navigation" (click)="$event.stopPropagation()">
+          <p-drawer
+            [visible]="mobileMenuOpen()"
+            (visibleChange)="mobileMenuOpen.set($event)"
+            position="left"
+            [modal]="true"
+            ariaLabel="Mobile navigation">
+              <nav class="mobile-menu" aria-label="Mobile navigation">
                 <span class="mobile-menu-section">Go to</span>
                 @if (isPlatformAdmin()) {
                   <button pButton text class="mobile-menu-item" (click)="navigateFromMobileMenu('/secure/manage-platform')">
@@ -77,8 +81,7 @@
                 </button>
                 <esr-user-account-nav-content/>
               </nav>
-            </div>
-          }
+          </p-drawer>
         }
       </div>
     }
