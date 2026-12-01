@@ -1,5 +1,5 @@
 export interface ReconciledTransferLine {
-  dispatchLineRef: string
+  dispatchLineReferenceNumber: string
   productLabel: string
   quantity: number
   unitId: string

@@ -1,3 +1,4 @@
+import {min, schema} from '@angular/forms/signals'
 import {ReconciledTransferLine} from '../../../../../api/location-level/retail/stock-transfer/reconciled-transfer-line.model'
 import {StockTransferLineUpdateRequest} from '../../../../../api/location-level/retail/stock-transfer/stock-transfer-requests.model'
 
@@ -6,6 +7,10 @@ export namespace StockTransferLineFormDefinition {
     snapshotQuantity: number
     snapshotUnitId: string
   }
+
+  export const lineSchema = schema<StockTransferLineFormModel>((path) => {
+    min(path.quantity, 0)
+  })
 
   export const mapLines = (lines: ReconciledTransferLine[]): StockTransferLineFormModel[] =>
     lines.map(line => ({
@@ -18,7 +23,7 @@ export namespace StockTransferLineFormDefinition {
     line.quantity !== line.snapshotQuantity || line.unitId !== line.snapshotUnitId
 
   export const toUpdateRequest = (line: StockTransferLineFormModel): StockTransferLineUpdateRequest => ({
-    lineRef: line.dispatchLineRef,
+    lineRef: line.dispatchLineReferenceNumber,
     quantityDispatched: line.quantity,
     unitId: line.unitId
   })

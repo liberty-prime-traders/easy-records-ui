@@ -59,14 +59,6 @@ export class StockTransferService extends BaseService<StockTransferResponse> {
     })
   }
 
-  removeLine(orderRef: EntityId, lineRef: string, callbacks?: ApiCallbacks<StockTransferResponse>): Subscription {
-    return this.postRequest({
-      callbacks: this.withSummarySync(callbacks),
-      id: orderRef,
-      config: {urlSuffix: `lines/remove/${lineRef}`}
-    })
-  }
-
   confirmLine(orderRef: EntityId, lineRef: string, callbacks?: ApiCallbacks<StockTransferResponse>): Subscription {
     return this.postRequest({
       callbacks: this.withSummarySync(callbacks),

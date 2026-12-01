@@ -3,10 +3,8 @@ import {AdminDataFixRequestService} from '../../../../api/organization-level/ret
 
 export enum AdminDataFix {
   SEED_DEFAULTS = 'SEED_DEFAULTS',
-  SALE_LINE_COGS_BACKFILL = 'SALE_LINE_COGS_BACKFILL',
-  STOCK_ADJUSTMENT_BACKFILL = 'STOCK_ADJUSTMENT_BACKFILL',
-  PURCHASE_MOVEMENT_CONTEXT_BACKFILL = 'PURCHASE_MOVEMENT_CONTEXT_BACKFILL',
-  LAST_PURCHASE_COST_BACKFILL = 'LAST_PURCHASE_COST_BACKFILL'
+  SALE_ACTIVITY_BACKFILL_DRY_RUN = 'SALE_ACTIVITY_BACKFILL_DRY_RUN',
+  SALE_ACTIVITY_BACKFILL = 'SALE_ACTIVITY_BACKFILL'
 }
 
 export interface AdminDataFixItem {
@@ -15,6 +13,7 @@ export interface AdminDataFixItem {
   description: string
   buttonLabel: string
   successDetail: string
-  requestService: AdminDataFixRequestService
+  requestService: AdminDataFixRequestService<unknown>
+  onResult?: (result: unknown) => void
   isLoading: Signal<boolean>
 }

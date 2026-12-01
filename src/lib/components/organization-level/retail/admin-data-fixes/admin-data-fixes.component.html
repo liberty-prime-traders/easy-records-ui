@@ -15,6 +15,31 @@
         </div>
       </div>
     </esr-loading-container>
+    @if (adminDataFixItem.fix === previewFix && saleActivityPreview(); as preview) {
+      <p-table [value]="preview.locations" size="small" class="mt-3">
+        <ng-template #header>
+          <tr>
+            <th>Location</th>
+            <th class="text-right">Sales without history</th>
+            <th class="text-right">Nothing to recover from</th>
+            <th class="text-right">History rows to write</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-location>
+          <tr>
+            <td>{{ location.locationName }}</td>
+            <td class="text-right">{{ location.saleCount }}</td>
+            <td class="text-right">{{ location.salesWithoutAuditHistoryCount }}</td>
+            <td class="text-right">{{ location.activityRowCount }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+      @if (preview.failedLocationNames.length > 0) {
+        <p class="mt-2 mb-0 text-red-500">
+          Could not be checked: {{ preview.failedLocationNames.join(', ') }}. See the server log.
+        </p>
+      }
+    }
     @if (!isLast) {
       <p-divider/>
     }
