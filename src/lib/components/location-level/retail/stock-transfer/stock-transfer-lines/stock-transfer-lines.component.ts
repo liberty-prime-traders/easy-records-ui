@@ -1,6 +1,6 @@
 import {CurrencyPipe} from '@angular/common'
 import {Component, computed, effect, inject, linkedSignal} from '@angular/core'
-import {FormsModule} from '@angular/forms'
+import {applyEach, form, FormField} from '@angular/forms/signals'
 import {Badge} from 'primeng/badge'
 import {ButtonDirective} from 'primeng/button'
 import {Chip} from 'primeng/chip'
@@ -37,7 +37,7 @@ import StockTransferLineFormModel = StockTransferLineFormDefinition.StockTransfe
   templateUrl: 'stock-transfer-lines.component.html',
   imports: [
     TableModule,
-    FormsModule,
+    FormField,
     ButtonDirective,
     InputNumber,
     Select,
@@ -73,31 +73,44 @@ export class StockTransferLinesComponent {
 
   readonly unitConversionGraphIsLoading = this.unitConversionGraphService.isLoading
 
-  readonly lines = linkedSignal<StockTransferLineFormModel[]>(() =>
-    this.unitConversionGraphIsLoading()
-      ? []
-      : StockTransferLineFormDefinition.mapLines(this.context.transfer()?.dispatch.lines ?? [])
-  )
+  readonly lines = linkedSignal<StockTransferLineFormModel[]>(() => {
+    if (this.unitConversionGraphIsLoading()) {
+      return []
+    }
+    return StockTransferLineFormDefinition.mapLines(this.context.transfer()?.dispatch.lines ?? [])
+      .sort((first, second) => first.productLabel.localeCompare(second.productLabel))
+  })
+
+  readonly linesForm = form(this.lines, (path) => applyEach(path, StockTransferLineFormDefinition.lineSchema))
 
   private readonly syncPendingEditsWithContext = effect(() => {
     const hasPendingEdits = this.lines().some(StockTransferLineFormDefinition.hasChanged)
     this.context.setHasPendingLineEdits(hasPendingEdits)
   })
 
-  readonly trackByLineRef = (_index: number, line: StockTransferLineFormModel) => line.dispatchLineRef
+  readonly trackByLineRef = (_index: number, line: StockTransferLineFormModel) => line.dispatchLineReferenceNumber
 
   readonly emptyLinesMessage = computed(() =>
     this.unitConversionGraphIsLoading() ? 'Loading ...' : 'No lines added yet.'
   )
 
   sendLineRequest(newProduct?: ProductWithAvailability) {
+    this.applyLineChanges({newProduct})
+  }
+
+  removeLine(line: StockTransferLineFormModel) {
+    this.applyLineChanges({removedLineReference: line.dispatchLineReferenceNumber})
+  }
+
+  private applyLineChanges(change: {newProduct?: ProductWithAvailability, removedLineReference?: string}) {
     const orderRef = this.context.orderRef()
-    if (!orderRef) return
+    if (!orderRef || this.linesForm().invalid()) return
     this.stockTransferService.applyLineChanges(
       orderRef,
       {
-        additions: this.getLinesToAdd(newProduct),
-        updates: this.getLinesToUpdate()
+        additions: this.getLinesToAdd(change.newProduct),
+        updates: this.getLinesToUpdate(),
+        removals: change.removedLineReference ? [change.removedLineReference] : []
       },
       {onSuccess: (response) => this.context.viewTransfer(response)}
     )
@@ -114,37 +127,12 @@ export class StockTransferLinesComponent {
       .map(StockTransferLineFormDefinition.toUpdateRequest)
   }
 
-  updateQuantity(line: StockTransferLineFormModel, quantity: number) {
-    this.patchLine(line.dispatchLineRef, {quantity})
-  }
-
-  updateUnitId(line: StockTransferLineFormModel, unitId: string) {
-    this.patchLine(line.dispatchLineRef, {unitId})
-  }
-
-  private patchLine(dispatchLineRef: string, changes: Partial<StockTransferLineFormModel>) {
-    this.lines.update(lines =>
-      lines.map(line => line.dispatchLineRef === dispatchLineRef ? {...line, ...changes} : line)
-    )
-  }
-
-  removeLine(line: StockTransferLineFormModel) {
-    const orderRef = this.context.orderRef()
-    if (orderRef) {
-      this.stockTransferService.removeLine(
-        orderRef,
-        line.dispatchLineRef,
-        {onSuccess: (response) => this.context.viewTransfer(response)}
-      )
-    }
-  }
-
   confirmLine(line: StockTransferLineFormModel) {
     const orderRef = this.context.orderRef()
     if (orderRef) {
       this.stockTransferService.confirmLine(
         orderRef,
-        line.dispatchLineRef,
+        line.dispatchLineReferenceNumber,
         {onSuccess: (response) => this.context.viewTransfer(response)}
       )
     }
@@ -155,10 +143,9 @@ export class StockTransferLinesComponent {
     if (orderRef) {
       this.stockTransferService.undoLineConfirmation(
         orderRef,
-        line.dispatchLineRef,
+        line.dispatchLineReferenceNumber,
         {onSuccess: (response) => this.context.viewTransfer(response)}
       )
     }
   }
-
 }

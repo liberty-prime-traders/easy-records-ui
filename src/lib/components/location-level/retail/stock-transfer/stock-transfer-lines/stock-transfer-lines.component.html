@@ -3,7 +3,7 @@
     <esr-available-product-lookup (productSelected)="sendLineRequest($event)"/>
   }
 
-  <p-table [value]="lines()" dataKey="dispatchLineRef" sortField="productLabel" [rowTrackBy]="trackByLineRef">
+  <p-table [value]="lines()" dataKey="dispatchLineReferenceNumber" [rowTrackBy]="trackByLineRef">
     <ng-template #header>
       <tr>
         <th>Product</th>
@@ -22,7 +22,7 @@
       </tr>
     </ng-template>
 
-    <ng-template #body let-line>
+    <ng-template #body let-line let-rowIndex="rowIndex">
       <tr>
         <td>
           <div class="flex flex-column gap-1">
@@ -38,18 +38,16 @@
         @if (canManageLines()) {
           <td>
             <p-select [options]="line.baseUnitId | alternativeUnitsFinder"
+                      [formField]="linesForm[rowIndex].unitId"
                       appendTo="body"
-                      class="col-10 p-0"
-                      [ngModel]="line.unitId"
-                      (ngModelChange)="updateUnitId(line, $event)">
+                      class="col-10 p-0">
             </p-select>
           </td>
 
           <td>
             <p-input-number [min]="0"
-                           [maxFractionDigits]="2"
-                           [ngModel]="line.quantity"
-                           (ngModelChange)="updateQuantity(line, $event)">
+                            [maxFractionDigits]="2"
+                            [formField]="linesForm[rowIndex].quantity">
             </p-input-number>
           </td>
         } @else {
