@@ -5,8 +5,11 @@ import {BlockUI} from 'primeng/blockui'
 import {ButtonDirective} from 'primeng/button'
 import {CardModule} from 'primeng/card'
 import {InputTextModule} from 'primeng/inputtext'
+import {Select} from 'primeng/select'
 import {OrganizationService} from '../../../api/platform-level/organization/organization.service'
+import {SignupTemplate} from '../../../api/platform-level/organization/signup-template.enum'
 import {ReservedSubdomainService} from '../../../api/platform-level/reserved-subdomain/reserved-subdomain.service'
+import {EnumToDropdownPipe} from '../../../utils/pipes/enum-to-dropdown.pipe'
 import {SessionContextService} from '../../../utils/services/session-context.service'
 import {ProcessingStatus} from '../../../utils/types/processing-status.enum'
 import {FormButtonsComponent} from '../../reusable/form-buttons/form-buttons.component'
@@ -26,6 +29,8 @@ import {CreateOrganizationFormDefinition} from './create-organization-form.defin
     RouterLink,
     BlockUI,
     FormField,
+    Select,
+    EnumToDropdownPipe,
   ]
 })
 export class CreateOrganizationComponent implements OnInit {
@@ -36,6 +41,8 @@ export class CreateOrganizationComponent implements OnInit {
   private readonly sessionContextService = inject(SessionContextService)
 
   readonly FormFieldDirection = FormFieldLayout
+  readonly SignupTemplate = SignupTemplate
+  readonly signupTemplateDescriptions = CreateOrganizationFormDefinition.signupTemplateDescriptions
   readonly formFields = CreateOrganizationFormDefinition.fieldMap
 
   readonly requestedSubdomain = signal<string | null>(null)

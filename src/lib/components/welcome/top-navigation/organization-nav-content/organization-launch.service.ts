@@ -5,6 +5,7 @@ import {finalize, of} from 'rxjs'
 import {catchError, tap} from 'rxjs/operators'
 import {LibertyAccessService} from '../../../../api/organization-level/core/liberty-access/liberty-access.service'
 import {LocationService} from '../../../../api/organization-level/core/location/location.service'
+import {OrganizationModuleService} from '../../../../api/organization-level/core/module/module.service'
 import {
   OrganizationLaunchResponse
 } from '../../../../api/platform-level/organization/organization-launch-response.model'
@@ -21,6 +22,7 @@ export class OrganizationLaunchService {
   private readonly sessionContextService = inject(SessionContextService)
   private readonly organizationService = inject(OrganizationService)
   private readonly locationService = inject(LocationService)
+  private readonly organizationModuleService = inject(OrganizationModuleService)
   private readonly libertyAccessService = inject(LibertyAccessService)
 
   private readonly _errorMessages = signal<string[] | undefined>(undefined)
@@ -28,12 +30,12 @@ export class OrganizationLaunchService {
   readonly launchingInProgress = this._launchingInProgress.asReadonly()
   readonly errorMessages = this._errorMessages.asReadonly()
 
-  launchOrganization(domain?: string) {
+  launchOrganization(domain?: string, onOrganizationSelected?: () => void) {
     if (!domain || this.launchingInProgress()) return
     this._launchingInProgress.set(true)
     this._errorMessages.set(undefined)
     this.organizationService.attemptLaunch$(domain).pipe(
-      tap((response) => this.handleResponse(response)),
+      tap((response) => this.handleResponse(response, onOrganizationSelected)),
       catchError((error) => {
         this._errorMessages.set(parseError(error) ?? ['Failed to process organization launch'])
         return of(null)
@@ -42,7 +44,7 @@ export class OrganizationLaunchService {
     ).subscribe()
   }
 
-  private handleResponse(launchResponse: OrganizationLaunchResponse) {
+  private handleResponse(launchResponse: OrganizationLaunchResponse, onOrganizationSelected?: () => void) {
     if (launchResponse.accessRequested || !launchResponse.organization) {
       this.messageService.add({
         severity: 'success',
@@ -52,7 +54,7 @@ export class OrganizationLaunchService {
     } else {
       this.sessionContextService.selectOrganization(launchResponse.organization)
       this.proceedToSelectedOrganization()
-      this.router.navigate(['/secure/manage-organization']).then()
+      this.router.navigate(['/secure/manage-organization']).then(() => onOrganizationSelected?.())
     }
   }
 
@@ -61,6 +63,7 @@ export class OrganizationLaunchService {
       this.userContextService.checkOrganizationAdminStatus()
       this.libertyAccessService.refresh$().subscribe()
       this.locationService.fetch()
+      this.organizationModuleService.fetch()
     }
   }
 }

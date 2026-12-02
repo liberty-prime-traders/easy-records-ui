@@ -4,6 +4,7 @@ import {StockTransferLineUpdateRequest} from '../../../../../api/location-level/
 
 export namespace StockTransferLineFormDefinition {
   export interface StockTransferLineFormModel extends ReconciledTransferLine {
+    quantity: number
     snapshotQuantity: number
     snapshotUnitId: string
   }
@@ -15,7 +16,8 @@ export namespace StockTransferLineFormDefinition {
   export const mapLines = (lines: ReconciledTransferLine[]): StockTransferLineFormModel[] =>
     lines.map(line => ({
       ...line,
-      snapshotQuantity: line.quantity,
+      quantity: line.quantity ?? 0,
+      snapshotQuantity: line.quantity ?? 0,
       snapshotUnitId: line.unitId
     }))
 

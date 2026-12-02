@@ -55,6 +55,28 @@
         </div>
       }
 
+      <esr-form-field for="signupTemplate"
+                      label="What kind of business is this?"
+                      contentClass="col-11"
+                      [layout]="FormFieldDirection.VERTICAL">
+        <p-select id="signupTemplate"
+                  class="w-full"
+                  [formField]="organizationForm.signupTemplate"
+                  [options]="SignupTemplate | enumToDropdown"
+                  [showClear]="true"
+                  placeholder="Not sure yet">
+          <ng-template let-option #item>
+            <div>
+              <div>{{option.label}}</div>
+              <small class="text-color-secondary">{{signupTemplateDescriptions[option.value]}}</small>
+            </div>
+          </ng-template>
+        </p-select>
+        <small class="block mt-2 text-color-secondary">
+          We'll set up the tools most businesses like yours use. You can add more later from the Modules page.
+        </small>
+      </esr-form-field>
+
       <esr-form-field for="passCode" label="Pass Code" [required]="true" contentClass="col-11" [layout]="FormFieldDirection.VERTICAL">
         <input id="passCode" pInputText [formField]="organizationForm.passCode"/>
       </esr-form-field>

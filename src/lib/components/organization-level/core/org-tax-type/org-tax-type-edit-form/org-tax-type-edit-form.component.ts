@@ -6,7 +6,6 @@ import {Select} from 'primeng/select'
 import {TreeSelect} from 'primeng/treeselect'
 import {AccountTreesService} from '../../../../../api/organization-level/core/account-trees/account-trees.service'
 import {Account} from '../../../../../api/organization-level/core/chart-of-accounts/account.model'
-import {OrgFeatureService} from '../../../../../api/organization-level/core/org-feature/org-feature.service'
 import {OrgTaxTypeStatus} from '../../../../../api/organization-level/core/org-tax-type/org-tax-type-status.enum'
 import {OrgTaxType} from '../../../../../api/organization-level/core/org-tax-type/org-tax-type.model'
 import {OrgTaxTypeService} from '../../../../../api/organization-level/core/org-tax-type/org-tax-type.service'
@@ -35,7 +34,6 @@ export class OrgTaxTypeEditFormComponent extends BaseFormComponent<OrgTaxTypeSer
 
   private readonly orgJurisdictionTaxTypeService = inject(OrgTaxTypeService)
   private readonly accountTreesService = inject(AccountTreesService)
-  private readonly orgFeatureService = inject(OrgFeatureService)
   protected override readonly apiService = this.orgJurisdictionTaxTypeService
 
   @Input()
@@ -58,7 +56,6 @@ export class OrgTaxTypeEditFormComponent extends BaseFormComponent<OrgTaxTypeSer
   readonly OrgTaxTypeStatus = OrgTaxTypeStatus
   protected readonly TaxRecoveryType = TaxRecoveryType
 
-  readonly isCoaEnabled = this.orgFeatureService.isChartOfAccountsEnabled
   readonly payableAccounts = this.accountTreesService.payable
   readonly recoverableAccounts = this.accountTreesService.recoverable
   readonly accountTreesLoading = this.accountTreesService.selectLoading
@@ -68,9 +65,7 @@ export class OrgTaxTypeEditFormComponent extends BaseFormComponent<OrgTaxTypeSer
 
   override ngOnInit() {
     super.ngOnInit()
-    if (this.isCoaEnabled()) {
-      this.accountTreesService.fetch()
-    }
+    this.accountTreesService.fetch()
   }
 
   onPayableChange() {
