@@ -1,0 +1,171 @@
+<esr-loading-container [loading]="loading()">
+  <p-table #moduleTable
+           dataKey="key"
+           rowExpandMode="single"
+           [globalFilterFields]="['name', 'description']"
+           [value]="modules()">
+
+    <ng-template #caption>
+      <div class="flex justify-content-between align-items-center">
+        <div class="flex flex-column gap-1">
+          <h3 class="font-bold">{{ title() }}</h3>
+          @if (subtitle()) {
+            <span class="text-sm">{{ subtitle() }}</span>
+          }
+        </div>
+        <esr-grid-filter [dataTable]="moduleTable" placeholder="Search modules..."/>
+      </div>
+    </ng-template>
+
+    <ng-template #header>
+      <tr>
+        <th style="width: 0"></th>
+        <th>Module</th>
+        <th>Status</th>
+        <th>Last Changed By</th>
+        <th>Last Changed On</th>
+        <th class="text-right">Action</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-moduleState let-expanded="expanded">
+      <tr [ngClass]="{'filled-background': expanded}">
+        <td [ngClass]="{'border-none': expanded}">
+          <button pButton
+                  type="button"
+                  class="p-0"
+                  iconOnly rounded
+                  severity="secondary"
+                  [pRowToggler]="moduleState">
+            <i [class]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"></i>
+          </button>
+        </td>
+        <td [ngClass]="{'border-none': expanded}">
+          <div class="flex flex-column gap-1">
+            <div class="font-bold flex gap-1">
+              {{ moduleState.name }}
+              @if (moduleState.removal === ModuleRemovalPolicy.LOCKED) {
+                <i class="pi pi-lock"></i>
+              }
+            </div>
+            <span class="text-sm">{{ moduleState.description }}</span>
+          </div>
+        </td>
+        <td [ngClass]="{'border-none': expanded}">
+          <p-tag [severity]="moduleState.status | moduleStatusSeverity" [value]="moduleState.status | prettifyEnum"/>
+        </td>
+        <td [ngClass]="{'border-none': expanded}">{{ moduleState.lastChangedBy | nullSafe }}</td>
+        <td [ngClass]="{'border-none': expanded}">{{ moduleState.lastChangedAt | date | nullSafe }}</td>
+        <td [ngClass]="{'border-none': expanded}">
+          <div class="flex flex-column align-items-end gap-1">
+            @if (moduleState.status === ModuleStatus.ACTIVE) {
+              <button pButton
+                      type="button"
+                      rounded
+                      severity="secondary"
+                      [disabled]="!moduleState.canDeactivate"
+                      (click)="moduleToDeactivate.set(moduleState)">
+                Deactivate
+              </button>
+            } @else {
+              <button pButton
+                      type="button"
+                      rounded
+                      [disabled]="!moduleState.canActivate"
+                      (click)="activate.emit(moduleState.key)">
+                Activate
+              </button>
+            }
+            @if (moduleState.blockedReason) {
+              <span class="text-sm">{{ moduleState.blockedReason }}</span>
+            }
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #expandedrow let-moduleState>
+      <tr class="filled-background">
+        <td></td>
+        <td colspan="5" >
+          <p-tabs value="history">
+            <p-tablist>
+              <p-tab value="history">History</p-tab>
+              <p-tab value="dependencies">Dependencies</p-tab>
+            </p-tablist>
+            <p-tabpanels>
+              <p-tabpanel value="history">
+                <div class="flex flex-column gap-3">
+                  @for (period of moduleState.history; track period.grantedAt) {
+                    <div class="flex flex-column gap-1">
+                      <span>
+                        {{ period.grantedAt | date }}
+                        <i class="pi pi-arrow-right text-sm"></i>
+                        {{ period.revokedAt ? (period.revokedAt | date) : 'present' }}
+                      </span>
+                      <span class="text-sm info-message">
+                        Activated by {{ period.grantedBy }}
+                        @if (period.revokedBy) {
+                          · Deactivated by {{ period.revokedBy }}
+                        }
+                      </span>
+                    </div>
+                  } @empty {
+                    <span>Never activated for this {{ scopeLabel() }}.</span>
+                  }
+                </div>
+              </p-tabpanel>
+
+              <p-tabpanel value="dependencies">
+                <div class="grid">
+                  <div class="col-6 flex flex-column gap-2">
+                    <span class="font-bold">Needs</span>
+                    @for (requirement of moduleState.requires; track requirement.key) {
+                      @let requirementStatus = requirement.active ? ModuleStatus.ACTIVE : ModuleStatus.INACTIVE;
+                      <span>
+                        {{ requirement.name }}
+                        <p-tag [severity]="requirementStatus | moduleStatusSeverity"
+                               [value]="requirementStatus | prettifyEnum">
+                        </p-tag>
+                      </span>
+                    } @empty {
+                      <span>Nothing. This module stands on its own.</span>
+                    }
+                  </div>
+                  <div class="col-6 flex flex-column gap-2">
+                    <span class="font-bold">Required by</span>
+                    @for (dependent of moduleState.requiredBy; track dependent.key + dependent.locationId) {
+                      <span>{{ dependent.name }} · {{ dependent.locationName ?? 'Organization' }}</span>
+                    } @empty {
+                      <span>No active module depends on the {{ moduleState.name }} module.</span>
+                    }
+                  </div>
+                </div>
+              </p-tabpanel>
+            </p-tabpanels>
+          </p-tabs>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr esr-empty-row [colspan]="6" message="No Modules"></tr>
+    </ng-template>
+  </p-table>
+</esr-loading-container>
+
+<p-dialog header="Deactivate {{ moduleToDeactivate()?.name }}?"
+          [modal]="true"
+          [visible]="moduleToDeactivate() !== null"
+          (visibleChange)="moduleToDeactivate.set(null)">
+  <p>
+    User in this {{ scopeLabel() }} lose access to the {{ moduleToDeactivate()?.name }} Module.
+  </p>
+  <p>
+    Records generated by this module will still be preserved, and reactivating the module will bring them back.
+  </p>
+  <div class="flex justify-content-end gap-2">
+    <button pButton type="button" rounded severity="secondary" (click)="moduleToDeactivate.set(null)">Cancel</button>
+    <button pButton type="button" rounded severity="danger" (click)="confirmDeactivate()">Deactivate</button>
+  </div>
+</p-dialog>

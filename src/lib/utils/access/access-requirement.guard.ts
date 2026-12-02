@@ -19,7 +19,7 @@ const accessRequirementGuard: CanActivateFn = activatedRouteSnapshot => {
   )
 }
 
-/** Spread into a route: `{path: 'sales', component: SalesComponent, ...requiring(SELLING_REQUIRED)}`. */
+/** Spread into a route: `{path: 'sales', component: SalesComponent, ...requiring(SALES_REQUIRED)}`. */
 export function requiring(
   accessRequirement: AccessRequirement,
   accessDeniedRedirect = `/${ACCESS_DENIED_PATH}`

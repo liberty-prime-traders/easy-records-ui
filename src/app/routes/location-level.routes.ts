@@ -29,22 +29,25 @@ import {StockTransferComponent} from '../../lib/components/location-level/retail
 import {SyncComponent} from '../../lib/components/location-level/retail/sync/sync.component'
 import {TaxesComponent} from '../../lib/components/location-level/core/taxes/taxes.component'
 import {requiring} from '../../lib/utils/access/access-requirement.guard'
-import {RETAIL_REQUIRED, SELLING_REQUIRED} from '../../lib/utils/access/access-requirement.model'
+import {
+  INVENTORY_MANAGEMENT_REQUIRED,
+  PAYMENTS_REPORT_REQUIRED,
+  SALES_REQUIRED,
+  TAXES_REQUIRED
+} from '../../lib/utils/access/access-requirement.model'
 
-// Every route under the pathless parent needs the retail product, so a new retail route is covered by adding it here.
 const retailRoutes: Routes = [
   {path: 'products', component: LocationProductComponent},
   {path: 'purchases', component: PurchaseComponent},
   {path: 'purchases-bulk-payment', component: BulkPaymentComponent},
   {path: 'sync', component: SyncComponent},
-  {path: 'sales', component: SalesComponent, ...requiring(SELLING_REQUIRED)},
+  {path: 'sales', component: SalesComponent, ...requiring(SALES_REQUIRED)},
   {path: 'stock-transfer', component: StockTransferComponent},
   {path: 'stock-adjustments', component: StockAdjustmentComponent},
   {path: 'reports/product-purchases', component: ProductPurchasesReportComponent},
-  {path: 'reports/payments', component: PaymentsComponent},
   {
     path: 'reports/product-sales',
-    ...requiring(SELLING_REQUIRED),
+    ...requiring(SALES_REQUIRED),
     children: [
       {path: '', component: ProductSalesReportComponent},
       {path: 'compare', component: ProductSalesCompareComponent},
@@ -55,9 +58,10 @@ const retailRoutes: Routes = [
 
 export const locationRoutes: Routes = [
   {path: '', component: LocationSummaryComponent},
-  {path: 'daily-summary', component: DailyBusinessSummaryComponent},
-  {path: 'taxes', component: TaxesComponent},
+  {path: 'daily-summary', component: DailyBusinessSummaryComponent, ...requiring(INVENTORY_MANAGEMENT_REQUIRED)},
+  {path: 'taxes', component: TaxesComponent, ...requiring(TAXES_REQUIRED)},
+  {path: 'reports/payments', component: PaymentsComponent, ...requiring(PAYMENTS_REPORT_REQUIRED)},
   {path: 'expenses', component: ExpensesComponent},
   {path: 'users', component: LocationUserComponent},
-  {path: '', ...requiring(RETAIL_REQUIRED), children: retailRoutes}
+  {path: '', ...requiring(INVENTORY_MANAGEMENT_REQUIRED), children: retailRoutes}
 ]

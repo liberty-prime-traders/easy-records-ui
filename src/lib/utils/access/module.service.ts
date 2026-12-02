@@ -1,32 +1,43 @@
 import {computed, inject, Injectable} from '@angular/core'
+import {EntityId} from '@ngrx/signals/entities'
 import {Observable, of} from 'rxjs'
-import {LocationService} from '../../api/organization-level/core/location/location.service'
+import {LocationModulesService} from '../../api/organization-level/core/module/location-modules.service'
+import {ModuleStatus} from '../../api/organization-level/core/module/module-status.enum'
+import {OrganizationModuleService} from '../../api/organization-level/core/module/module.service'
 import {Module} from '../../api/platform-level/organization/module.enum'
-import {OrganizationService} from '../../api/platform-level/organization/organization.service'
 import {NavigationScope} from '../../components/welcome/top-navigation/navigation-scope.model'
 import {SessionContextService} from '../services/session-context.service'
 
 @Injectable({providedIn: 'root'})
 export class ModuleService {
   private readonly sessionContextService = inject(SessionContextService)
-  private readonly locationService = inject(LocationService)
-  private readonly organizationService = inject(OrganizationService)
+  private readonly organizationModuleService = inject(OrganizationModuleService)
+  private readonly locationModulesService = inject(LocationModulesService)
 
-  private readonly inLocationScope = computed(() =>
-    this.sessionContextService.selectedScope() === NavigationScope.LOCATION
-    && this.sessionContextService.selectedLocation() !== null
-  )
+  private readonly selectedLocationId = computed<EntityId | null>(() => {
+    const inLocationScope = this.sessionContextService.selectedScope() === NavigationScope.LOCATION
+    return inLocationScope ? this.sessionContextService.selectedLocation()?.id ?? null : null
+  })
 
-  // Read only from the fetched lists: the selected ones are restored from local storage and can be stale.
-  // Null means not loaded yet; has() treats it as "no".
+  // Null means not loaded yet; has() treats it as "no". Every organization module is listed, active or not, so an
+  // empty list is an unloaded one.
   readonly modules = computed<Module[] | null>(() => {
-    if (this.inLocationScope()) {
-      const selectedLocationId = this.sessionContextService.selectedLocation()?.id
-      return this.locationService.selectAll().find(location => location.id === selectedLocationId)?.modules ?? null
+    if (this.organizationModuleService.selectAll().length === 0) {
+      return null
     }
-    const selectedOrganizationId = this.sessionContextService.selectedOrganization()?.id
-    return this.organizationService.selectAll().find(organization => organization.id === selectedOrganizationId)
-      ?.modules ?? null
+    const organizationModules = this.organizationModuleService.activeModules()
+    const locationId = this.selectedLocationId()
+    if (locationId === null) {
+      return organizationModules
+    }
+    const locationModules = this.locationModulesService.selectForId(locationId)?.modules
+    if (!locationModules) {
+      return null
+    }
+    const activeLocationModules = locationModules
+      .filter(moduleState => moduleState.status === ModuleStatus.ACTIVE)
+      .map(moduleState => moduleState.key)
+    return [...organizationModules, ...activeLocationModules]
   })
 
   has(module: Module): boolean {
@@ -42,14 +53,32 @@ export class ModuleService {
         subscriber.next()
         subscriber.complete()
       }
-      const callbacks = {onSuccess: complete, onFail: complete}
-      const subscription = this.inLocationScope()
-        ? this.locationService.refetch(undefined, callbacks)
-        : this.organizationService.refetch(undefined, callbacks)
-      if (!subscription) {
+      const loadLocationModules = () => {
+        const locationId = this.selectedLocationId()
+        if (locationId === null || this.locationModulesService.selectForId(locationId)) {
+          complete()
+          return
+        }
+        const locationSubscription = this.locationModulesService.refetchRequest({
+          id: locationId,
+          callbacks: {onSuccess: complete, onFail: complete}
+        })
+        if (!locationSubscription) {
+          complete()
+        }
+      }
+      if (this.organizationModuleService.selectAll().length > 0) {
+        loadLocationModules()
+        return
+      }
+      const organizationSubscription = this.organizationModuleService.refetch(
+        undefined,
+        {onSuccess: loadLocationModules, onFail: complete}
+      )
+      if (!organizationSubscription) {
         complete()
       }
-      return () => subscription?.unsubscribe()
+      return () => organizationSubscription?.unsubscribe()
     })
   }
 }

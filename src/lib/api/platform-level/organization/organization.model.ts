@@ -1,5 +1,5 @@
 import {BaseModel} from '../../util/base-api/base.model'
-import {Module} from './module.enum'
+import {SignupTemplate} from './signup-template.enum'
 
 export interface Organization extends BaseModel {
 	createdBy?: string
@@ -8,5 +8,5 @@ export interface Organization extends BaseModel {
 	description?: string
 	subdomain?: string
   passCode?: string
-	modules?: Module[]
+  signupTemplate?: SignupTemplate | null
 }

@@ -1,0 +1,8 @@
+<esr-module-grid title="Modules"
+                 subtitle="Activate what this organization uses. Deactivatig a module hides its features; its records are safe."
+                 scopeLabel="organization"
+                 [modules]="modules()"
+                 [loading]="loading()"
+                 (activate)="activate($event)"
+                 (deactivate)="deactivate($event)">
+</esr-module-grid>

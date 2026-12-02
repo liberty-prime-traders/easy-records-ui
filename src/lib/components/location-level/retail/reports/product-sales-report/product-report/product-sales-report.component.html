@@ -7,7 +7,7 @@
       <span class="text-color-secondary text-sm">Confirmed sales only, for the dates you pick.</span>
     </div>
     @if (snapshotBuiltAt()) {
-      <span class="text-color-secondary text-sm">Refreshed at {{ snapshotBuiltAt() | date: 'medium' }}</span>
+      <span class="text-color-secondary text-sm">Refreshed at {{ snapshotBuiltAt() | date }}</span>
     }
   </div>
 

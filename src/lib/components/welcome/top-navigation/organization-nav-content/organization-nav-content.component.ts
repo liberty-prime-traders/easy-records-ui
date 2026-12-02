@@ -30,11 +30,12 @@ export class OrganizationNavContentComponent {
   navigateToManualOrgSelection() {
     this.sessionContextService.clearSelectedOrganization()
     this.closePopOver.emit()
-    this.router.navigate(['/secure']).then()
+    this.router.navigate(['/secure']).then(() => window.location.reload())
   }
 
   launchOrganization(domain?: string) {
-    this.organizationLaunchService.launchOrganization(domain)
-    setTimeout(() => window.location.reload(), 200)
+    const alreadySelected = domain === this.sessionContextService.selectedOrganization()?.subdomain
+    if (alreadySelected) return
+    this.organizationLaunchService.launchOrganization(domain, () => window.location.reload())
   }
 }

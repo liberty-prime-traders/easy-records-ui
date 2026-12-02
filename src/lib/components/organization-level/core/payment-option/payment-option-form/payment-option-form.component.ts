@@ -1,5 +1,5 @@
 import {NgClass} from '@angular/common'
-import {Component, inject, Input, model, OnInit, output, signal} from '@angular/core'
+import {Component, computed, inject, Input, model, OnInit, output, signal} from '@angular/core'
 import {FormsModule} from '@angular/forms'
 import {form, FormField} from '@angular/forms/signals'
 import {TreeNode} from 'primeng/api'
@@ -9,7 +9,8 @@ import {AccountTreesService} from '../../../../../api/organization-level/core/ac
 import {Account} from '../../../../../api/organization-level/core/chart-of-accounts/account.model'
 import {PaymentOption} from '../../../../../api/organization-level/core/payment-option/payment-option.model.'
 import {PaymentOptionService} from '../../../../../api/organization-level/core/payment-option/payment-option.service'
-import {OrgFeatureService} from '../../../../../api/organization-level/core/org-feature/org-feature.service'
+import {OrganizationModuleService} from '../../../../../api/organization-level/core/module/module.service'
+import {Module} from '../../../../../api/platform-level/organization/module.enum'
 import {LibertyTreeNode} from '../../../../../utils/types/liberty-tree-node'
 import {BaseFormComponent} from '../../../../reusable/base-form.component'
 import {FormButtonsComponent} from '../../../../reusable/form-buttons/form-buttons.component'
@@ -35,7 +36,7 @@ export class PaymentOptionFormComponent extends BaseFormComponent<PaymentOptionS
 
   private readonly paymentOptionService = inject(PaymentOptionService)
   private readonly accountTreesService = inject(AccountTreesService)
-  private readonly orgFeatureService = inject(OrgFeatureService)
+  private readonly organizationModuleService = inject(OrganizationModuleService)
   protected override readonly apiService = this.paymentOptionService
 
   readonly paymentOptionCreated = output<void>()
@@ -58,13 +59,13 @@ export class PaymentOptionFormComponent extends BaseFormComponent<PaymentOptionS
   readonly fieldMap = PaymentOptionFormDefinition.fieldMap
 
   readonly linkedAccount = model<TreeNode<Account> | null>()
-  readonly isChartOfAccountsEnabled = this.orgFeatureService.isChartOfAccountsEnabled
+  readonly isAccountingActive = computed(() => this.organizationModuleService.isActive(Module.ACCOUNTING))
   readonly paymentMethodTrees = this.accountTreesService.paymentMethods
   readonly accountTreesLoading = this.accountTreesService.selectLoading
 
   override ngOnInit() {
     super.ngOnInit()
-    if (this.isChartOfAccountsEnabled()) {
+    if (this.isAccountingActive()) {
       this.accountTreesService.fetchRequest({
         callbacks: {onSuccess: () => this.linkedAccount.set(this.findOriginalLinkedAccount())}
       })
