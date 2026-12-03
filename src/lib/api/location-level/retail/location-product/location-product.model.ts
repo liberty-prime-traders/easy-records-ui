@@ -9,5 +9,6 @@ export interface LocationProduct extends ProductDetail {
   stockBalance?: number
   stockBalanceBreakdown?: string
   openingStockBreakdown?: string
-  openingStockQuantity?: number
+  openingStockId?: string
+  openingStockTotalCost?: number
 }

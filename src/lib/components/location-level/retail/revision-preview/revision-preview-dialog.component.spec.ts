@@ -2,10 +2,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing'
 import {NoopAnimationsModule} from '@angular/platform-browser/animations'
 import {
   DeliveryLineRevisionPreview
-} from '../../../../../api/location-level/retail/delivery-revision/delivery-line-revision-preview.model'
-import {RevisionPreviewSeverity} from '../../../../../api/location-level/retail/delivery-revision/revision-preview-severity.enum'
-import {PurchaseDeliveryLine} from '../../../../../api/location-level/retail/delivery/purchase-delivery.model'
-import {BalanceEffect} from '../../../../../api/organization-level/core/chart-of-accounts/balance-effect.enum'
+} from '../../../../api/location-level/retail/delivery-revision/delivery-line-revision-preview.model'
+import {RevisionPreviewSeverity} from '../../../../api/location-level/retail/revision-preview/revision-preview-severity.enum'
+import {BalanceEffect} from '../../../../api/organization-level/core/chart-of-accounts/balance-effect.enum'
 import {RevisionPreviewDialogComponent} from './revision-preview-dialog.component'
 
 describe('RevisionPreviewDialogComponent', () => {
@@ -42,10 +41,7 @@ describe('RevisionPreviewDialogComponent', () => {
     TestBed.configureTestingModule({imports: [NoopAnimationsModule]})
     fixture = TestBed.createComponent(RevisionPreviewDialogComponent)
     fixture.componentRef.setInput('preview', preview())
-    fixture.componentRef.setInput('deliveryLine', {
-      purchaseLineId: 'line', unitId: 'unit', quantityDelivered: 30, unitCost: 220,
-      locationProduct: {name: 'Khaki Bags'}
-    } as unknown as PurchaseDeliveryLine)
+    fixture.componentRef.setInput('headerText', 'Revising Delivery Line # PCDLL1 - Khaki Bags')
     fixture.componentRef.setInput('visible', true)
     fixture.detectChanges()
   })

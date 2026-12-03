@@ -5,14 +5,10 @@ import {Dialog} from 'primeng/dialog'
 import {TableModule} from 'primeng/table'
 import {Tab, TabList, TabPanel, TabPanels, Tabs} from 'primeng/tabs'
 import {Tag} from 'primeng/tag'
-import {
-  DeliveryLineRevisionPreview
-} from '../../../../../api/location-level/retail/delivery-revision/delivery-line-revision-preview.model'
-import {RevisionPreviewSeverity} from '../../../../../api/location-level/retail/delivery-revision/revision-preview-severity.enum'
-import {PurchaseDeliveryLine} from '../../../../../api/location-level/retail/delivery/purchase-delivery.model'
-import {ProductLabelPipe} from '../../../../../utils/pipes/product-label.pipe'
-import {EmptyRowComponent} from '../../../../reusable/empty-row/empty-row.component'
-import {MoneyComponent} from '../../../../reusable/money.component'
+import {RevisionPreview} from '../../../../api/location-level/retail/revision-preview/revision-preview.model'
+import {RevisionPreviewSeverity} from '../../../../api/location-level/retail/revision-preview/revision-preview-severity.enum'
+import {EmptyRowComponent} from '../../../reusable/empty-row/empty-row.component'
+import {MoneyComponent} from '../../../reusable/money.component'
 
 interface SeverityDisplay {
   label: string
@@ -39,8 +35,8 @@ interface SeverityDisplay {
   ]
 })
 export class RevisionPreviewDialogComponent {
-  readonly preview = input.required<DeliveryLineRevisionPreview>()
-  readonly deliveryLine = input.required<PurchaseDeliveryLine>()
+  readonly preview = input.required<RevisionPreview>()
+  readonly headerText = input.required<string>()
   readonly saving = input(false)
 
   readonly visible = model(false)
@@ -49,11 +45,6 @@ export class RevisionPreviewDialogComponent {
   private readonly ledgerLines = computed(() => this.preview().ledgerEntries.flatMap(entry => entry.lines))
   readonly totalDebit = computed(() => this.ledgerLines().reduce((total, line) => total + (line.debit ?? 0), 0))
   readonly totalCredit = computed(() => this.ledgerLines().reduce((total, line) => total + (line.credit ?? 0), 0))
-  readonly headerText = computed(() => {
-    const productLabel = ProductLabelPipe.prototype.transform(this.deliveryLine().locationProduct!)
-    const lineReference = this.preview().revisedDeliveryLineReferenceNumber
-    return `Revising Delivery Line # ${lineReference} - ${productLabel}`
-  })
 
   readonly severityDisplay: Record<string, SeverityDisplay> = {
     [RevisionPreviewSeverity.BLOCKS_SAVE]: {label: 'Blocks save', tagSeverity: 'danger'},

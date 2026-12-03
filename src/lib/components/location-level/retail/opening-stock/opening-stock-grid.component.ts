@@ -4,18 +4,19 @@ import {ButtonDirective} from 'primeng/button'
 import {Skeleton} from 'primeng/skeleton'
 import {Table, TableModule} from 'primeng/table'
 import {TableLazyLoadEvent} from 'primeng/types/table'
-import {LocationProduct} from '../../../../../api/location-level/retail/location-product/location-product.model'
-import {ProductSearchParameters} from '../../../../../api/cross-tier/retail/product/product-search-parameters.model'
-import {UnitConversionGraphService} from '../../../../../api/organization-level/retail/unit-conversion/unit-conversion-graph.service'
-import {PaginatedBaseService} from '../../../../../api/util/paginated-api/paginated-base.service'
-import {loadNextOnLazyLoad} from '../../../../../api/util/paginated-api/paginated-lazy-load.util'
-import {resetVirtualScrollOnSearch} from '../../../../../utils/primeng-table.util'
-import {NullSafePipe} from '../../../../../utils/pipes/null-safe.pipe'
-import {ProductFilterService} from '../../../../cross-tier/retail/product/product-filter.service'
-import {EmptyRowComponent} from '../../../../reusable/empty-row/empty-row.component'
-import {AutoStretchDirective} from '../../../../reusable/auto-stretch.directive'
-import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
+import {LocationProduct} from '../../../../api/location-level/retail/location-product/location-product.model'
+import {ProductSearchParameters} from '../../../../api/cross-tier/retail/product/product-search-parameters.model'
+import {UnitConversionGraphService} from '../../../../api/organization-level/retail/unit-conversion/unit-conversion-graph.service'
+import {PaginatedBaseService} from '../../../../api/util/paginated-api/paginated-base.service'
+import {loadNextOnLazyLoad} from '../../../../api/util/paginated-api/paginated-lazy-load.util'
+import {resetVirtualScrollOnSearch} from '../../../../utils/primeng-table.util'
+import {NullSafePipe} from '../../../../utils/pipes/null-safe.pipe'
+import {ProductFilterService} from '../../../cross-tier/retail/product/product-filter.service'
+import {EmptyRowComponent} from '../../../reusable/empty-row/empty-row.component'
+import {AutoStretchDirective} from '../../../reusable/auto-stretch.directive'
+import {LoadingContainerComponent} from '../../../reusable/loading-container/loading-container.component'
 import {OpeningStockCellComponent} from './opening-stock-cell.component'
+import {OpeningStockRevisionFormComponent} from './opening-stock-revision/opening-stock-revision-form.component'
 import {OpeningStockDeclarationService} from './opening-stock-declaration.service'
 
 @Component({
@@ -29,7 +30,8 @@ import {OpeningStockDeclarationService} from './opening-stock-declaration.servic
     EmptyRowComponent,
     AutoStretchDirective,
     LoadingContainerComponent,
-    OpeningStockCellComponent
+    OpeningStockCellComponent,
+    OpeningStockRevisionFormComponent
   ]
 })
 export class OpeningStockGridComponent {
@@ -56,7 +58,7 @@ export class OpeningStockGridComponent {
 
   private sortRank(product: LocationProduct): number {
     if (product.placeholder) return 2
-    return product.openingStockQuantity ? 1 : 0
+    return product.openingStockBreakdown ? 1 : 0
   }
 
   protected readonly loading = computed(() =>
@@ -76,6 +78,11 @@ export class OpeningStockGridComponent {
 
   onLazyLoad(lazyLoadEvent: TableLazyLoadEvent): void {
     loadNextOnLazyLoad(this.productSearchService, lazyLoadEvent.last)
+  }
+
+  collapseRows() {
+    const table = this.table()
+    if (table) table.expandedRowKeys = {}
   }
 
   declareAll() {
