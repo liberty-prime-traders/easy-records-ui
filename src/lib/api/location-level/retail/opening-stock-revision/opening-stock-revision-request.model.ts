@@ -3,5 +3,6 @@ export interface OpeningStockRevisionRequest {
   quantity: number
   quantityUnitId: string
   unitCost: number
+  costUnitId: string
   reason: string
 }

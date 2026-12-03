@@ -10,6 +10,7 @@ export namespace OpeningStockRevisionFormDefinition {
     quantity: number | null
     unitId: string
     unitCost: number | null
+    costUnitId: string
     reason: string
   }
 
@@ -17,6 +18,7 @@ export namespace OpeningStockRevisionFormDefinition {
     ['quantity', 'New Quantity'],
     ['unitId', 'Unit'],
     ['unitCost', 'New Unit Cost'],
+    ['costUnitId', 'Cost Unit'],
     ['reason', 'Reason']
   ])
 
@@ -24,6 +26,7 @@ export namespace OpeningStockRevisionFormDefinition {
     required(path.unitId)
     required(path.quantity)
     min(path.quantity, 0)
+    required(path.costUnitId)
     required(path.unitCost)
     min(path.unitCost, 0)
     required(path.reason)
@@ -33,6 +36,7 @@ export namespace OpeningStockRevisionFormDefinition {
     quantity: null,
     unitId: product.baseUnitId,
     unitCost: null,
+    costUnitId: product.baseUnitId,
     reason: ''
   })
 
@@ -43,6 +47,7 @@ export namespace OpeningStockRevisionFormDefinition {
     quantity: formValue.quantity!,
     quantityUnitId: formValue.unitId,
     unitCost: formValue.unitCost!,
+    costUnitId: formValue.costUnitId,
     reason: formValue.reason.trim()
   })
 }

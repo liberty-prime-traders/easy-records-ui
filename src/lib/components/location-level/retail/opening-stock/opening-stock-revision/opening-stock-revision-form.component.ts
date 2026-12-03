@@ -64,7 +64,7 @@ export class OpeningStockRevisionFormComponent extends BaseFormComponent<Opening
   readonly OpeningStockRevisionFormDefinition = OpeningStockRevisionFormDefinition
 
   readonly openingStockRevisionFormValue = signal<OpeningStockRevisionFormDefinition.OpeningStockRevisionFormModel>(
-    {quantity: null, unitId: '', unitCost: null, reason: ''}
+    {quantity: null, unitId: '', unitCost: null, costUnitId: '', reason: ''}
   )
 
   readonly openingStockRevisionForm = form(
@@ -89,7 +89,13 @@ export class OpeningStockRevisionFormComponent extends BaseFormComponent<Opening
   }
 
   clearQuantityAndCost() {
-    this.openingStockRevisionFormValue.update(formValue => ({...formValue, quantity: null, unitCost: null}))
+    this.openingStockRevisionFormValue.update(formValue => ({
+      ...formValue, quantity: null, unitCost: null, costUnitId: formValue.unitId
+    }))
+  }
+
+  clearCost() {
+    this.openingStockRevisionFormValue.update(formValue => ({...formValue, unitCost: null}))
   }
 
   cancel() {

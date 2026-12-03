@@ -38,7 +38,20 @@
       </esr-form-field>
 
       <esr-form-field [required]="true"
-                      label="New Unit Cost (per {{ openingStockRevisionFormValue().unitId | fullUnitDescription }})"
+                      label="Cost Unit"
+                      contentClass="w-full"
+                      for="costUnitId"
+                      [layout]="FormFieldDirection.VERTICAL">
+        <p-select inputId="costUnitId"
+                  appendTo="body"
+                  [options]="product().baseUnitId | alternativeUnitsFinder"
+                  [formField]="openingStockRevisionForm.costUnitId"
+                  (onChange)="clearCost()">
+        </p-select>
+      </esr-form-field>
+
+      <esr-form-field [required]="true"
+                      label="New Unit Cost (per {{ openingStockRevisionFormValue().costUnitId | fullUnitDescription }})"
                       for="unitCost"
                       [layout]="FormFieldDirection.VERTICAL">
         <p-input-number inputId="unitCost"
