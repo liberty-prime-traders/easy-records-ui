@@ -1,4 +1,3 @@
-import {NgClass} from '@angular/common'
 import {
   Component,
   computed,
@@ -20,19 +19,25 @@ import {Panel} from 'primeng/panel'
 import {PickList} from 'primeng/picklist'
 import {Select} from 'primeng/select'
 import {ProductStatus} from '../../../../../api/cross-tier/retail/product/product-status.enum'
+import {Tag} from '../../../../../api/organization-level/core/tag/tag.model'
+import {TagService} from '../../../../../api/organization-level/core/tag/tag.service'
 import {ProductCategory} from '../../../../../api/organization-level/retail/product-category/product-category.model'
-import {ProductCategoryService} from '../../../../../api/organization-level/retail/product-category/product-category.service'
+import {
+  ProductCategoryService
+} from '../../../../../api/organization-level/retail/product-category/product-category.service'
 import {ProductGroup} from '../../../../../api/organization-level/retail/product-group/product-group.model'
 import {ProductGroupService} from '../../../../../api/organization-level/retail/product-group/product-group.service'
 import {OrganizationProduct} from '../../../../../api/organization-level/retail/product/organization-product.model'
-import {OrganizationProductService} from '../../../../../api/organization-level/retail/product/organization-product.service'
-import {Tag} from '../../../../../api/organization-level/core/tag/tag.model'
-import {TagService} from '../../../../../api/organization-level/core/tag/tag.service'
+import {
+  OrganizationProductService
+} from '../../../../../api/organization-level/retail/product/organization-product.service'
 import {UnitGroupService} from '../../../../../api/organization-level/retail/unit-group/unitgroup.service'
 import {UnitValue} from '../../../../../api/organization-level/retail/unit-value/unitvalue.model'
 import {UnitValueService} from '../../../../../api/organization-level/retail/unit-value/unitvalue.service'
+import {ProcessingStatus} from '../../../../../utils/types/processing-status.enum'
 import {ToSelectItemOptions, toSelectItems} from '../../../../../utils/types/select-item.type'
 import {BaseFormComponent} from '../../../../reusable/base-form.component'
+import {ErrorSummaryComponent} from '../../../../reusable/error-summary/error-summary.component'
 import {FormButtonsComponent} from '../../../../reusable/form-buttons/form-buttons.component'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
@@ -50,11 +55,11 @@ import {ProductFormTagDisplayComponent} from './tag-display.component'
     FormField,
     Panel,
     ProductFormTagDisplayComponent,
-    NgClass,
     FormsModule,
     PickList,
     ButtonDirective,
-    LoadingContainerComponent
+    LoadingContainerComponent,
+    ErrorSummaryComponent
   ]
 })
 export class OrganizationProductFormComponent extends BaseFormComponent<OrganizationProductService> implements OnInit {
@@ -69,6 +74,7 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
 
   readonly productCreated = output<void>()
   readonly productUpdated = output<void>()
+  readonly processingIsUnderway = computed(() => this.processingStatus() === ProcessingStatus.IN_PROGRESS)
 
   @Input()
   set product(product: OrganizationProduct|null) {

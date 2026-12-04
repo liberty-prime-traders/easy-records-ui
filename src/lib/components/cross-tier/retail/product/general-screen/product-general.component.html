@@ -15,7 +15,10 @@
     }
 
     <div class="flex flex-column gap-4 flex-grow-1">
-      @if (showBulkImportScreen()) {
+      @if (selectedProductId(); as productId) {
+        <esr-organization-product-detail [productId]="productId" (closed)="selectedProductId.set(undefined)"/>
+      }
+      @else if (showBulkImportScreen()) {
         <button pButton (click)="toggleBulkImport()" severity="info" class="w-fit">
           <i class="pi pi-times"></i> Cancel
         </button>
@@ -39,7 +42,9 @@
           <span class="font-bold">{{locationName()}} Products</span>
         }
 
-        <esr-product-grid class="flex-grow-1" [schemaLevel]="schemaLevel()">
+        <esr-product-grid class="flex-grow-1"
+                          [schemaLevel]="schemaLevel()"
+                          (productSelected)="selectedProductId.set($event)">
           <div class="flex gap-2 flex-grow-1 justify-content-between">
             <ng-container ngProjectAs="[gridSearch]" *ngTemplateOutlet="searchBar"/>
 
