@@ -13,10 +13,10 @@ import {UserContextService} from '../../../../../utils/services/auth/user-contex
 import {SessionContextService} from '../../../../../utils/services/session-context.service'
 import {
   OpeningStockGridComponent
-} from '../../../../location-level/retail/location-products/opening-stock/opening-stock-grid.component'
+} from '../../../../location-level/retail/opening-stock/opening-stock-grid.component'
 import {
   OpeningStockBulkUploadComponent
-} from '../../../../location-level/retail/location-products/opening-stock/opening-stock-bulk-upload.component'
+} from '../../../../location-level/retail/opening-stock/opening-stock-bulk-upload.component'
 import {BulkProductImportComponent} from '../../../../organization-level/retail/products/bulk-product-import/bulk-product-import.component'
 import {OrganizationProductFormComponent} from '../../../../organization-level/retail/products/product-form/organization-product-form.component'
 import {AutoStretchDirective} from '../../../../reusable/auto-stretch.directive'

@@ -28,7 +28,7 @@ import {FormFieldLayout} from '../../../../reusable/form-field/form-field-layout
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
 import {DeliveryLineRevisionFormDefinition} from './delivery-line-revision-form.definition'
-import {RevisionPreviewDialogComponent} from './revision-preview-dialog.component'
+import {RevisionPreviewDialogComponent} from '../../revision-preview/revision-preview-dialog.component'
 
 @Component({
   selector: 'esr-delivery-line-revision-form',
@@ -78,6 +78,12 @@ export class DeliveryLineRevisionFormComponent extends BaseFormComponent<Deliver
   readonly saveFailureMessages = computed(() => this.deliveryLineRevisionService.selectFailureMessages())
   readonly preview = signal<DeliveryLineRevisionPreview | undefined>(undefined)
   readonly previewVisible = signal(false)
+
+  readonly previewHeaderText = computed(() => {
+    const productLabel = ProductLabelPipe.prototype.transform(this.deliveryLine().locationProduct!)
+    const lineReference = this.preview()?.revisedDeliveryLineReferenceNumber
+    return `Revising Delivery Line # ${lineReference} - ${productLabel}`
+  })
 
   readonly canPreview = computed(() => this.deliveryLineRevisionForm().valid() && !this.isLoading())
 

@@ -8,6 +8,7 @@ export interface StockTransferCreateRequest {
 export interface StockTransferLineRequest {
   additions: StockTransferLineAddRequest[]
   updates: StockTransferLineUpdateRequest[]
+  removals: string[]
 }
 
 export interface StockTransferLineAddRequest {

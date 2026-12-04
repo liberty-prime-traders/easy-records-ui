@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing'
 import {defaultSaleSession} from '../../../../../api/location-level/retail/sale_session/sale-session-default.value'
-import {ProductWithAvailability} from '../../../../../api/location-level/retail/product-lookup/product-with-availability.model'
+import {ProductForSale} from '../../../../../api/location-level/retail/product-lookup/product-for-sale.model'
 import {SaleLine} from '../../../../../api/location-level/retail/sale_session/sale-session.model'
 import {SaleSessionService} from '../../../../../api/location-level/retail/sale_session/sale-session.service'
 import {SaleFormContext} from './sale-form-context'
@@ -113,7 +113,7 @@ describe('SaleFormContext line removal', () => {
   })
 
   it('sends a new product as an addition with no removals', () => {
-    context.sendLineRequest({newProduct: {id: 'tea-product'} as ProductWithAvailability})
+    context.sendLineRequest({newProduct: {id: 'tea-product'} as ProductForSale})
 
     expect(updateSaleLines).toHaveBeenCalledOnceWith(
       {additions: [{locationProductId: 'tea-product', quantity: 1}], updates: [], removals: []},

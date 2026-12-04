@@ -1,13 +1,20 @@
-import {Injectable, signal} from '@angular/core'
+import {computed, inject, Injectable, signal} from '@angular/core'
+import {SALES_REQUIRED} from '../../../../utils/access/access-requirement.model'
+import {AccessRequirementService} from '../../../../utils/access/access-requirement.service'
 
 @Injectable({providedIn: 'root'})
 export class SaleFormVisibilityContext {
 
+  private readonly accessRequirementService = inject(AccessRequirementService)
+
   private readonly _formIsVisible = signal(false)
-  private readonly _newSaleButtonIsVisible = signal(true)
+  private readonly _newSaleButtonIsRequested = signal(true)
 
   readonly formIsVisible = this._formIsVisible.asReadonly()
-  readonly newSaleButtonIsVisible = this._newSaleButtonIsVisible.asReadonly()
+
+  readonly newSaleButtonIsVisible = computed(() =>
+    this._newSaleButtonIsRequested() && this.accessRequirementService.isMet(SALES_REQUIRED)
+  )
 
   showForm() {
     this._formIsVisible.set(true)
@@ -18,11 +25,11 @@ export class SaleFormVisibilityContext {
   }
 
   showSaleButton() {
-    this._newSaleButtonIsVisible.set(true)
+    this._newSaleButtonIsRequested.set(true)
   }
 
   hideSaleButton() {
-    this._newSaleButtonIsVisible.set(false)
+    this._newSaleButtonIsRequested.set(false)
   }
 
 }

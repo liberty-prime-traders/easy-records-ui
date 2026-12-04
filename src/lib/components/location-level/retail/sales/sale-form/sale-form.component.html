@@ -37,11 +37,11 @@
           </esr-form-field>
 
           @if (canAddProducts()) {
-            <esr-available-product-lookup
+            <esr-sale-product-lookup
               class="px-3"
               (productSelected)="sendLineRequest($event)"
               [selectedProductIds]="selectedProductIds()">
-            </esr-available-product-lookup>
+            </esr-sale-product-lookup>
           }
 
           <esr-sale-form-tabs class="flex-grow-1"/>

@@ -1,4 +1,5 @@
 import {Routes} from '@angular/router'
+import {AccessDeniedComponent} from '../lib/components/access-denied/access-denied.component'
 import {UnauthenticatedComponent} from '../lib/components/auth/unauthenticated.component'
 import {LocationDashboardComponent} from '../lib/components/location-level/location-dashboard.component'
 import {OrganizationDashboardComponent} from '../lib/components/organization-level/organization-dashboard.component'
@@ -9,6 +10,7 @@ import {LandingComponent} from '../lib/components/platform-level/landing/landing
 import {ManagePlatformComponent} from '../lib/components/platform-level/manage-platform/manage-platform.component'
 import {MyJoinRequestsComponent} from '../lib/components/platform-level/my-join-request/my-join-request.component'
 import {PublicComponent} from '../lib/components/public/public.component'
+import {ACCESS_DENIED_PATH} from '../lib/utils/access/access-requirement.guard'
 import {CanActivateChildForNonLibertyAdmin} from './route-guards/can-activate-child-for-non-liberty-admin'
 import {CanViewLocation} from './route-guards/can-view-location'
 import {CanViewOrganization} from './route-guards/can-view-organization'
@@ -49,6 +51,7 @@ export const LOGGED_OUT_ROUTE = 'logged-out'
 
 const appChildRoutes: Routes = [
   {path: LOGGED_OUT_ROUTE, component: UnauthenticatedComponent},
+  {path: ACCESS_DENIED_PATH, component: AccessDeniedComponent},
   {
     path: SECURE_ROUTE,
     canActivate: [AuthenticatedGuard],

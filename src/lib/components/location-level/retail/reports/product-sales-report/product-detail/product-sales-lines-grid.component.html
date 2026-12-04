@@ -5,7 +5,6 @@
            [lazy]="true"
            dataKey="id"
            scrollHeight="flex"
-
            [scrollable]="true"
            [rows]="20"
            [virtualScroll]="lines().length > 10"
@@ -34,7 +33,7 @@
           </td>
         </tr>
       } @else {
-        <tr>
+        <tr style="height: 55px">
           <td>{{ line.dateSold | date: 'mediumDate' }}</td>
           <td>{{ line.saleReferenceNumber }}</td>
           <td>{{ line.quantityEntered }}</td>

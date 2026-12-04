@@ -22,7 +22,6 @@ export class ManagePlatformComponent implements OnInit {
     {label: 'Organizations', icon: 'pi pi-home', routerLink: 'organizations'},
     {label: 'Passes', icon: 'pi pi-id-card', routerLink: 'authorization-passes'},
     {label: 'Access Control', icon: 'pi pi-lock', routerLink: 'access-control'},
-    {label: 'Platform Features', icon: 'pi pi-sliders-h', routerLink: 'platform-features'},
   ]
 
   private readonly legalMenuItems: MenuItem[] = [

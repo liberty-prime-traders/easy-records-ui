@@ -3,14 +3,16 @@
     <esr-available-product-lookup (productSelected)="sendLineRequest($event)"/>
   }
 
-  <p-table [value]="lines()" dataKey="dispatchLineRef" sortField="productLabel" [rowTrackBy]="trackByLineRef">
+  <p-table [value]="lines()" dataKey="dispatchLineReferenceNumber" [rowTrackBy]="trackByLineRef">
     <ng-template #header>
       <tr>
         <th>Product</th>
-        <th>Unit</th>
-        <th>Quantity</th>
 
-        @if (!isDraft()) {
+        @if (isDraft()) {
+          <th>Unit</th>
+          <th>Quantity</th>
+        } @else {
+          <th>Quantity</th>
           <th>Unit Cost</th>
           <th>Line total</th>
           <th>Received</th>
@@ -22,7 +24,7 @@
       </tr>
     </ng-template>
 
-    <ng-template #body let-line>
+    <ng-template #body let-line let-rowIndex="rowIndex">
       <tr>
         <td>
           <div class="flex flex-column gap-1">
@@ -35,26 +37,28 @@
           </div>
         </td>
 
-        @if (canManageLines()) {
-          <td>
-            <p-select [options]="line.baseUnitId | alternativeUnitsFinder"
-                      appendTo="body"
-                      class="col-10 p-0"
-                      [ngModel]="line.unitId"
-                      (ngModelChange)="updateUnitId(line, $event)">
-            </p-select>
-          </td>
+        @if (isDraft()) {
+          @if (canManageLines()) {
+            <td>
+              <p-select [options]="line.baseUnitId | alternativeUnitsFinder"
+                        [formField]="linesForm[rowIndex].unitId"
+                        appendTo="body"
+                        class="col-10 p-0">
+              </p-select>
+            </td>
 
-          <td>
-            <p-input-number [min]="0"
-                           [maxFractionDigits]="2"
-                           [ngModel]="line.quantity"
-                           (ngModelChange)="updateQuantity(line, $event)">
-            </p-input-number>
-          </td>
+            <td>
+              <p-input-number [min]="0"
+                              [maxFractionDigits]="2"
+                              [formField]="linesForm[rowIndex].quantity">
+              </p-input-number>
+            </td>
+          } @else {
+            <td>{{ line.unitId | fullUnitDescription }}</td>
+            <td>{{ line.quantity }}</td>
+          }
         } @else {
-          <td>{{ line.unitId | fullUnitDescription }}</td>
-          <td>{{ line.quantity }}</td>
+          <td>{{ line.storageBreakdownText | nullSafe }}</td>
         }
 
         @if (!isDraft()) {
@@ -62,22 +66,22 @@
           <td>{{ line.totalCost | currency | nullSafe }}</td>
           <td>
             @if (perspective() === StockTransferPerspective.OUTGOING) {
-              <p-badge [value]="line.quantityReceived ? line.quantityReceived : 'Pending'"
-                       [severity]="line.quantityReceived ? 'success' : 'secondary'">
+              <p-badge [value]="line.confirmed ? line.storageBreakdownText : 'Pending'"
+                       [severity]="line.confirmed ? 'success' : 'secondary'">
               </p-badge>
 
             } @else if (perspective() === StockTransferPerspective.INCOMING) {
               <div class="flex gap-2 align-items-center">
-                @if (line.quantityReceived) {
-                  <p-chip [label]="line.quantityReceived" icon="pi pi-check" class="success-medium"/>
+                @if (line.confirmed) {
+                  <p-chip [label]="line.storageBreakdownText" icon="pi pi-check" class="success-medium"/>
                 }
 
                 @if (isDispatched()) {
                   <button pButton
-                          (click)="line.quantityReceived ? undoLineConfirmation(line) : confirmLine(line)"
-                          [severity]="line.quantityReceived ? 'secondary' : 'primary'">
-                    <i [class]="line.quantityReceived ? 'pi pi-undo' : 'pi pi-check'"></i>
-                    {{ line.quantityReceived ? 'Undo' : 'Confirm' }}
+                          (click)="line.confirmed ? undoLineConfirmation(line) : confirmLine(line)"
+                          [severity]="line.confirmed ? 'secondary' : 'primary'">
+                    <i [class]="line.confirmed ? 'pi pi-undo' : 'pi pi-check'"></i>
+                    {{ line.confirmed ? 'Undo' : 'Confirm' }}
                   </button>
                 }
               </div>

@@ -1,0 +1,36 @@
+@if (showEditor()) {
+  <div class="flex gap-1 align-items-center p-0">
+    <p-select [options]="draft().unitId | alternativeUnitsFinder"
+              appendTo="body"
+              class="col-4"
+              size="small"
+              [ngModel]="draft().unitId"
+              (ngModelChange)="updateUnitId($event)">
+    </p-select>
+
+    <p-input-number [min]="0"
+                    [maxFractionDigits]="2"
+                    class="col-4"
+                    placeholder="Qty"
+                    [ngModel]="draft().quantity"
+                    (ngModelChange)="updateQuantity($event)">
+    </p-input-number>
+
+
+    <p-input-number [min]="0"
+                    mode="currency"
+                    currency="KES"
+                    class="col-4"
+                    placeholder="Cost"
+                    [ngModel]="draft().unitCost"
+                    (ngModelChange)="updateUnitCost($event)">
+    </p-input-number>
+  </div>
+
+} @else {
+  <div class="flex flex-grow-1 justify-content-between">
+    <span class="col-4">{{ product().openingStockBreakdown | nullishToZero }}</span>
+    <span class="col-4">--</span>
+    <span class="col-4">{{ product().openingStockTotalCost | currency }}</span>
+  </div>
+}

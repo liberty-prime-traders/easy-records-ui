@@ -44,7 +44,6 @@ export class ExpensePaymentFormComponent implements OnInit {
   readonly paymentsForm = form(this.rows, (path) => applyEach(path, ExpensePaymentFormDefinition.rowSchema))
 
   readonly paymentCount = computed(() => this.rows().length)
-  readonly totalPayment = computed(() => this.rows().reduce((sum, row) => sum + (row.amount ?? 0), 0))
 
   ngOnInit() {
     this.expenseActions.resetProcessingStatus()
