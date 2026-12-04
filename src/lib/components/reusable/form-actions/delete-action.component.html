@@ -1,0 +1,22 @@
+@if (deleteIsInProgress()) {
+  <span class="font-light">{{ inProgressMessage() }}</span>
+  <p-progress-spinner [style]="{width: '25px', height: '25px'}"/>
+
+} @else if (confirmationIsActive()) {
+
+  <div class="flex gap-1">
+    <p-message severity="warn">{{ warning() }}</p-message>
+    <button pButton type="button" size="small" severity="danger" (click)="confirm()">Yes</button>
+    <button pButton type="button" size="small" severity="primary" (click)="confirmationIsActive.set(false)">No</button>
+  </div>
+
+} @else {
+  <button pButton
+          type="button"
+          severity="danger"
+          class="h-fit"
+          (click)="confirmationIsActive.set(true)"
+          [disabled]="formActions.processingIsUnderway()">
+    <i class="pi pi-trash"></i> {{ label() }}
+  </button>
+}

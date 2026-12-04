@@ -34,11 +34,13 @@ import {
 import {UnitGroupService} from '../../../../../api/organization-level/retail/unit-group/unitgroup.service'
 import {UnitValue} from '../../../../../api/organization-level/retail/unit-value/unitvalue.model'
 import {UnitValueService} from '../../../../../api/organization-level/retail/unit-value/unitvalue.service'
-import {ProcessingStatus} from '../../../../../utils/types/processing-status.enum'
 import {ToSelectItemOptions, toSelectItems} from '../../../../../utils/types/select-item.type'
 import {BaseFormComponent} from '../../../../reusable/base-form.component'
-import {ErrorSummaryComponent} from '../../../../reusable/error-summary/error-summary.component'
-import {FormButtonsComponent} from '../../../../reusable/form-buttons/form-buttons.component'
+import {DeleteActionComponent} from '../../../../reusable/form-actions/delete-action.component'
+import {FormActionsDirective} from '../../../../reusable/form-actions/form-actions.directive'
+import {FormFeedbackComponent} from '../../../../reusable/form-actions/form-feedback.component'
+import {ResetActionDirective} from '../../../../reusable/form-actions/reset-action.directive'
+import {SaveActionDirective} from '../../../../reusable/form-actions/save-action.directive'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
 import {OrganizationProductFormDefinition} from './organization-product-form.definition'
@@ -49,7 +51,11 @@ import {ProductFormTagDisplayComponent} from './tag-display.component'
   templateUrl: 'organization-product-form.component.html',
   imports: [
     InputText,
-    FormButtonsComponent,
+    FormActionsDirective,
+    SaveActionDirective,
+    ResetActionDirective,
+    DeleteActionComponent,
+    FormFeedbackComponent,
     FormFieldComponent,
     Select,
     FormField,
@@ -58,8 +64,7 @@ import {ProductFormTagDisplayComponent} from './tag-display.component'
     FormsModule,
     PickList,
     ButtonDirective,
-    LoadingContainerComponent,
-    ErrorSummaryComponent
+    LoadingContainerComponent
   ]
 })
 export class OrganizationProductFormComponent extends BaseFormComponent<OrganizationProductService> implements OnInit {
@@ -74,7 +79,6 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
 
   readonly productCreated = output<void>()
   readonly productUpdated = output<void>()
-  readonly processingIsUnderway = computed(() => this.processingStatus() === ProcessingStatus.IN_PROGRESS)
 
   @Input()
   set product(product: OrganizationProduct|null) {

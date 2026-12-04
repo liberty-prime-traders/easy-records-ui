@@ -1,16 +1,17 @@
 <esr-loading-container [loading]="dependenciesLoading()">
-  <form class="flex flex-column gap-2 filled-background">
+  <div class="flex form-container flex-column gap-2 filled-background"
+        esrFormActions
+        [signalForm]="productForm()"
+        [processingStatus]="processingStatus()"
+        [fieldMap]="productFormFields"
+        [failureMessages]="failureMessages()">
 
     @if (!productIsInactive()) {
       <div class="flex justify-content-end gap-2 mx-4">
-        <button pButton type="button" severity="secondary"
-                (click)="resetForm()"
-                [disabled]="!productForm().dirty() || processingIsUnderway()">
+        <button pButton esrResetAction severity="secondary" (activated)="resetForm()">
           <i class="pi pi-times"></i> Reset
         </button>
-        <button pButton type="button" severity="primary"
-                (click)="upsertProduct()"
-                [disabled]="productForm().invalid() || !productForm().dirty() || processingIsUnderway()">
+        <button pButton esrSaveAction severity="primary" (activated)="upsertProduct()">
           <i class="pi pi-check"></i> Save
         </button>
       </div>
@@ -87,29 +88,22 @@
       </p-pick-list>
     </p-panel>
 
-    @if (productIsInactive()) {
-      <button pButton type="button" (click)="reactivateProduct()" class="w-fit mx-4" severity="success">
-        Reactivate
-      </button>
+    <div class="flex gap-2 justify-content-between mx-4">
+      @if (productIsInactive()) {
+        <button pButton type="button" (click)="reactivateProduct()" class="w-fit" severity="success">
+          Reactivate
+        </button>
 
-    } @else if(originalProduct()?.id) {
-      <esr-forms-buttons [hideReset]="true"
-                         [hideSave]="true"
-                         [processingStatus]="processingStatus()"
-                         deleteLabel="Deactivate"
-                         deleteWarning="Confirm Deactivation of Product?"
-                         deleteInProgressMessage="Deactivating Product..."
-                         (delete)="deactivateProduct()">
-      </esr-forms-buttons>
-    }
+      } @else if(originalProduct()?.id) {
+        <esr-delete-action label="Deactivate"
+                           warning="Confirm Deactivation of Product?"
+                           inProgressMessage="Deactivating Product..."
+                           (confirmed)="deactivateProduct()">
+        </esr-delete-action>
+      }
 
-    @if (productForm().dirty()) {
-      <esr-error-summary [signalFormErrors]="productForm().errorSummary()"
-                         [fieldMap]="productFormFields"
-                         class="mx-4"
-                         [regularErrorMessages]="failureMessages()">
-      </esr-error-summary>
-    }
+      <esr-form-feedback/>
+    </div>
 
-  </form>
+  </div>
 </esr-loading-container>

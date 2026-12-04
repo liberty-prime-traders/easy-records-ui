@@ -1,4 +1,4 @@
-import {disabled, required, schema} from '@angular/forms/signals'
+import {ChildFieldContext, disabled, required, schema} from '@angular/forms/signals'
 import {OrganizationProduct} from '../../../../../api/organization-level/retail/product/organization-product.model'
 
 export namespace OrganizationProductFormDefinition {
@@ -18,6 +18,7 @@ export namespace OrganizationProductFormDefinition {
       ['productName', 'Product Name'],
       ['description', 'Description'],
       ['productGroupId', 'Product Group'],
+      ['baseUnitGroupId', 'Base Unit Group'],
       ['baseUnitId', 'Base Unit']
     ]
   )
@@ -34,9 +35,11 @@ export namespace OrganizationProductFormDefinition {
   }
 
   export const productFormSchema = schema<ProductFormModel>((path) => {
+    const isNewProduct = ({valueOf}: ChildFieldContext<string>) => !valueOf(path.id)
     required(path.productName)
     required(path.productGroupId)
-    required(path.baseUnitId, {when: ({valueOf}) => !valueOf(path.id)})
+    required(path.baseUnitGroupId, {when: isNewProduct})
+    required(path.baseUnitId, {when: isNewProduct})
     disabled(path.baseUnitId, {when: ({valueOf}) => !valueOf(path.baseUnitGroupId)})
   })
 
