@@ -1,0 +1,117 @@
+<esr-loading-container [loading]="isLoading()" loadingText="Building preview...">
+  <div class="flex flex-column gap-3">
+
+    <div class="flex flex-column">
+      <span class="text-lg font-semibold">Revise opening stock</span>
+      <small class="info-message">{{ product() | productLabel }}</small>
+    </div>
+
+    <esr-form-field label="Declared as" [layout]="FormFieldDirection.VERTICAL">
+      {{ product().openingStockBreakdown }}
+      <span class="italic info-message"> at a total cost of </span>
+      {{ product().openingStockTotalCost | currency }}
+    </esr-form-field>
+
+    <div class="flex gap-4">
+      <esr-form-field [required]="true"
+                      label="Unit"
+                      contentClass="w-full"
+                      for="unitId"
+                      [layout]="FormFieldDirection.VERTICAL">
+        <p-select inputId="unitId"
+                  appendTo="body"
+                  [options]="product().baseUnitId | alternativeUnitsFinder"
+                  [formField]="openingStockRevisionForm.unitId"
+                  (onChange)="clearQuantityAndCost()">
+        </p-select>
+      </esr-form-field>
+
+      <esr-form-field [required]="true"
+                      label="New Quantity ({{ openingStockRevisionFormValue().unitId | fullUnitDescription }})"
+                      for="quantity"
+                      [layout]="FormFieldDirection.VERTICAL">
+        <p-input-number inputId="quantity"
+                        [formField]="openingStockRevisionForm.quantity"
+                        [min]="0"
+                        [maxFractionDigits]="2">
+        </p-input-number>
+      </esr-form-field>
+
+      <esr-form-field [required]="true"
+                      label="Cost Unit"
+                      contentClass="w-full"
+                      for="costUnitId"
+                      [layout]="FormFieldDirection.VERTICAL">
+        <p-select inputId="costUnitId"
+                  appendTo="body"
+                  [options]="product().baseUnitId | alternativeUnitsFinder"
+                  [formField]="openingStockRevisionForm.costUnitId"
+                  (onChange)="clearCost()">
+        </p-select>
+      </esr-form-field>
+
+      <esr-form-field [required]="true"
+                      label="New Unit Cost (per {{ openingStockRevisionFormValue().costUnitId | fullUnitDescription }})"
+                      for="unitCost"
+                      [layout]="FormFieldDirection.VERTICAL">
+        <p-input-number inputId="unitCost"
+                        [formField]="openingStockRevisionForm.unitCost"
+                        [min]="0"
+                        [minFractionDigits]="2"
+                        [maxFractionDigits]="2"
+                        mode="currency"
+                        currency="KES">
+        </p-input-number>
+      </esr-form-field>
+    </div>
+
+    <esr-form-field [required]="true"
+                    label="Reason"
+                    for="reason"
+                    contentClass="col-8"
+                    [layout]="FormFieldDirection.VERTICAL">
+      <textarea id="reason"
+                pInputText
+                rows="3"
+                class="flex-grow-1"
+                [formField]="openingStockRevisionForm.reason">
+      </textarea>
+    </esr-form-field>
+
+    @if (openingStockRevisionForm().dirty()) {
+      <esr-error-summary [signalFormErrors]="openingStockRevisionForm().errorSummary()"
+                         [fieldMap]="OpeningStockRevisionFormDefinition.fieldMap">
+      </esr-error-summary>
+    }
+    <esr-error-summary [regularErrorMessages]="failureMessages()"/>
+    @if (saveFailureMessages().length > 0) {
+      <esr-error-summary [regularErrorMessages]="saveFailureMessages()"/>
+      <small class="info-message">Preview the revision to see what needs fixing.</small>
+    }
+
+    <div class="flex justify-content-end gap-2">
+      <button pButton
+              type="button"
+              severity="secondary"
+              (click)="cancel()">
+        <i class="pi pi-times"></i> Cancel
+      </button>
+      <button pButton
+              type="button"
+              [disabled]="!canPreview()"
+              (click)="previewRevision()">
+        <i class="pi pi-search"></i> Preview revision
+      </button>
+    </div>
+
+  </div>
+</esr-loading-container>
+
+@if (preview(); as preview) {
+  <esr-revision-preview-dialog [preview]="preview"
+                               [(visible)]="previewVisible"
+                               [headerText]="previewHeaderText()"
+                               [saving]="isSaving()"
+                               (saveRequested)="saveRevision()">
+  </esr-revision-preview-dialog>
+}

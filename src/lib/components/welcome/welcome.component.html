@@ -18,51 +18,55 @@
     } @else {
       <div class="w-full flex justify-content-between align-items-center">
         @if (isLoggedIn()) {
-          <button
-            pButton
-            class="mobile-menu-button"
-            (click)="toggleMobileMenu()"
-            aria-label="Open navigation menu"
-            aria-controls="welcome-mobile-navigation"
-            [attr.aria-expanded]="mobileMenuOpen()">
-            <i class="pi pi-bars"></i>
-          </button>
-          <p-splitter gutterSize="1" class="border-noround flex-grow-1 p-2">
-            <ng-template #panel>
-              <img ngSrc="assets/images/logo.svg" alt="Logo" height="32" width="160" priority/>
-            </ng-template>
-
-            @if (isPlatformAdmin()) {
+          @if (screenSizeService.isMobileNavigation$ | async) {
+            <button
+              pButton
+              class="mobile-menu-button"
+              (click)="toggleMobileMenu()"
+              aria-label="Open navigation menu"
+              aria-controls="welcome-mobile-navigation"
+              [attr.aria-expanded]="mobileMenuOpen()">
+              <i class="pi pi-bars"></i>
+            </button>
+          } @else {
+            <p-splitter gutterSize="1" class="border-noround flex-grow-1 p-2">
               <ng-template #panel>
-                <esr-scope-pill [config]="PlatformPillConfig"/>
+                <img ngSrc="assets/images/logo.svg" alt="Logo" height="32" width="160" priority/>
               </ng-template>
-            }
 
-            <ng-template #panel>
-              <esr-scope-pill [config]="OrganizationPillConfig">
-                <esr-organization-nav-content/>
-              </esr-scope-pill>
-            </ng-template>
+              @if (isPlatformAdmin()) {
+                <ng-template #panel>
+                  <esr-scope-pill [config]="PlatformPillConfig"/>
+                </ng-template>
+              }
 
-            <ng-template #panel>
-              <esr-scope-pill [config]="LocationPillConfig">
-                <esr-location-nav-content/>
-              </esr-scope-pill>
-            </ng-template>
+              <ng-template #panel>
+                <esr-scope-pill [config]="OrganizationPillConfig">
+                  <esr-organization-nav-content/>
+                </esr-scope-pill>
+              </ng-template>
 
-            <ng-template #panel>
-              <div class="flex h-full flex-grow-1 justify-content-center align-items-center">
-                <esr-user-account-nav-content/>
-              </div>
-            </ng-template>
-          </p-splitter>
-          <p-drawer
-            [visible]="mobileMenuOpen()"
-            (visibleChange)="mobileMenuOpen.set($event)"
-            position="left"
-            [modal]="true"
-            id="welcome-mobile-navigation"
-            aria-label="Mobile navigation">
+              <ng-template #panel>
+                <esr-scope-pill [config]="LocationPillConfig">
+                  <esr-location-nav-content/>
+                </esr-scope-pill>
+              </ng-template>
+
+              <ng-template #panel>
+                <div class="flex h-full flex-grow-1 justify-content-center align-items-center">
+                  <esr-user-account-nav-content/>
+                </div>
+              </ng-template>
+            </p-splitter>
+          }
+          @if (screenSizeService.isMobileNavigation$ | async) {
+            <p-drawer
+              [visible]="mobileMenuOpen()"
+              (visibleChange)="mobileMenuOpen.set($event)"
+              position="left"
+              [modal]="true"
+              id="welcome-mobile-navigation"
+              aria-label="Mobile navigation">
               <nav class="mobile-menu" aria-label="Mobile navigation">
                 <span class="mobile-menu-section">Go to</span>
                 @if (isPlatformAdmin()) {
@@ -88,7 +92,8 @@
                 </button>
                 <esr-user-account-nav-content/>
               </nav>
-          </p-drawer>
+            </p-drawer>
+          }
         }
       </div>
     }

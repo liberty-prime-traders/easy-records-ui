@@ -9,6 +9,4 @@ export interface ProductQuantities {
   quantityOnHandBreakdown: string
 }
 
-export interface ProductWithAvailability extends ProductCore, PaginatedModel, ProductQuantities {
-  defaultSalePrice?: number
-}
+export type ProductWithAvailability = ProductCore & PaginatedModel & ProductQuantities

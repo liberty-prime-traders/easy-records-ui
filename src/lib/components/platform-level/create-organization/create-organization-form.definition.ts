@@ -1,7 +1,7 @@
 import {pattern, required, schema} from '@angular/forms/signals'
 import {Organization} from '../../../api/platform-level/organization/organization.model'
+import {SignupTemplate} from '../../../api/platform-level/organization/signup-template.enum'
 import {Patterns} from '../../../utils/patterns'
-import {OrganizationBusinessType} from '../../../api/platform-level/organization/organization-business-type.enum'
 
 export namespace CreateOrganizationFormDefinition {
   export interface CreateOrganizationFormModel {
@@ -9,7 +9,7 @@ export namespace CreateOrganizationFormDefinition {
     description: string
     subdomain: string
     passCode: string
-    businessType: OrganizationBusinessType
+    signupTemplate: SignupTemplate | null
   }
 
   export const fieldMap = new Map<keyof CreateOrganizationFormModel, string>([
@@ -17,15 +17,20 @@ export namespace CreateOrganizationFormDefinition {
     ['description', 'Description'],
     ['subdomain', 'Domain'],
     ['passCode', 'Pass Code'],
-    ['businessType', 'Organization type'],
+    ['signupTemplate', 'Kind of business'],
   ])
+
+  export const signupTemplateDescriptions: Record<string, string> = {
+    [SignupTemplate.RETAIL_SHOP]: 'Sell products and keep track of stock, purchases and suppliers.',
+    [SignupTemplate.RENTAL_PROPERTY]: 'Manage rental properties alongside your accounts.',
+  }
 
   export const defaultFormModel: CreateOrganizationFormModel = {
     name: '',
     description: '',
     subdomain: '',
     passCode: '',
-    businessType: OrganizationBusinessType.RETAIL,
+    signupTemplate: null,
   }
 
   export const formSchema = schema<CreateOrganizationFormModel>((path) => {
@@ -40,6 +45,6 @@ export namespace CreateOrganizationFormDefinition {
     description: formValue.description,
     subdomain: formValue.subdomain,
     passCode: formValue.passCode,
-    businessType: formValue.businessType,
+    signupTemplate: formValue.signupTemplate,
   })
 }

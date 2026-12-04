@@ -37,7 +37,7 @@ form, .form-container  {
 }
 
 .filled-background {
-  background-color: theme.$globalBackground;
+  background-color: theme.$globalBackground !important;
 }
 
 .expanded-row {

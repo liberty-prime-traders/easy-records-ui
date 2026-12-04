@@ -3,7 +3,7 @@
     <input id="name" class="flex-grow-1" pInputText [formField]="paymentOptionForm.name"/>
   </esr-form-field>
 
-  @if (isChartOfAccountsEnabled()) {
+  @if (isAccountingActive()) {
     <esr-loading-container [loading]="accountTreesLoading()">
       <esr-form-field label="Linked Account" for="accountCode" [required]="true" >
         <p-tree-select id="accountCode"

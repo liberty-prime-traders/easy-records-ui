@@ -14,6 +14,10 @@ export class ScreenSizeService {
     map(breakPointState => breakPointState.matches)
   )
 
+  readonly isMobileNavigation$ = this.breakpointObserver.observe('(max-width: 767px)').pipe(
+    map(breakPointState => breakPointState.matches)
+  )
+
   readonly isTabletPortrait$ = this.breakpointObserver.observe(Breakpoints.TabletPortrait).pipe(
     map(breakPointState => breakPointState.matches)
   )

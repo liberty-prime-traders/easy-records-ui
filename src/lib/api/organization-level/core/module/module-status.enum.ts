@@ -1,0 +1,5 @@
+export enum ModuleStatus {
+  ACTIVE = 'ACTIVE',
+  INACTIVE = 'INACTIVE',
+  NEVER_ACTIVATED = 'NEVER_ACTIVATED'
+}

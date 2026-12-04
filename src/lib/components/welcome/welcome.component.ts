@@ -1,4 +1,4 @@
-import {NgClass, NgOptimizedImage} from '@angular/common'
+import {AsyncPipe, NgClass, NgOptimizedImage} from '@angular/common'
 import {Component, inject, model, OnInit, signal} from '@angular/core'
 import {FormsModule} from '@angular/forms'
 import {Router, RouterOutlet} from '@angular/router'
@@ -10,6 +10,7 @@ import {Tooltip} from 'primeng/tooltip'
 import {AuthenticationService} from '../../api/platform-level/authentication/authentication.service'
 import {UserContextService} from '../../utils/services/auth/user-context.service'
 import {SessionContextService} from '../../utils/services/session-context.service'
+import {ScreenSizeService} from '../../utils/services/screen-size.service'
 import {AutoStretchDirective} from '../reusable/auto-stretch.directive'
 import {AutoStretchService} from '../reusable/auto-stretch.service'
 import {LoadingContainerComponent} from '../reusable/loading-container/loading-container.component'
@@ -42,6 +43,7 @@ import {
     LocationNavContentComponent,
     UserAccountNavContentComponent,
     NgClass,
+    AsyncPipe,
     LoadingContainerComponent,
     AutoStretchDirective
   ]
@@ -49,6 +51,7 @@ import {
 export class WelcomeComponent implements OnInit {
   private readonly authenticationService = inject(AuthenticationService)
   readonly sessionContextService = inject(SessionContextService)
+  readonly screenSizeService = inject(ScreenSizeService)
   private readonly autoStretchService = inject(AutoStretchService)
   private readonly userContextService = inject(UserContextService)
   private readonly router = inject(Router)

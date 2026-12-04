@@ -1,7 +1,7 @@
 import {computed, inject, Injectable, signal} from '@angular/core'
 import {form} from '@angular/forms/signals'
 import {SaleActivityService} from '../../../../../api/location-level/retail/sale_activity/sale-activity.service'
-import {ProductWithAvailability} from '../../../../../api/location-level/retail/product-lookup/product-with-availability.model'
+import {ProductForSale} from '../../../../../api/location-level/retail/product-lookup/product-for-sale.model'
 import {defaultSaleSession} from '../../../../../api/location-level/retail/sale_session/sale-session-default.value'
 import {
   SaleSessionLineAddRequest,
@@ -13,7 +13,7 @@ import {SaleFormDefinition} from './sale-form.definition'
 import {SaleLineFormDefinition} from './sale-line-form.definition'
 
 export interface SaleLineRequestChange {
-  newProduct?: ProductWithAvailability
+  newProduct?: ProductForSale
   removedIdentity?: SessionIdentity
 }
 
@@ -86,7 +86,7 @@ export class SaleFormContext {
     )
   }
 
-  private getLinesToAdd(newProduct?: ProductWithAvailability): SaleSessionLineAddRequest[] {
+  private getLinesToAdd(newProduct?: ProductForSale): SaleSessionLineAddRequest[] {
     if (newProduct) {
       return [{locationProductId: newProduct.id, quantity: 1}]
     }

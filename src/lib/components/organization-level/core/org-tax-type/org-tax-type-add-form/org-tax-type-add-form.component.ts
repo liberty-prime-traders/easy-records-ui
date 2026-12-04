@@ -8,7 +8,6 @@ import {AccountTreesService} from '../../../../../api/organization-level/core/ac
 import {
   AvailableTaxTypesService
 } from '../../../../../api/organization-level/core/available-tax-types/available-tax-types.service'
-import {OrgFeatureService} from '../../../../../api/organization-level/core/org-feature/org-feature.service'
 import {OrgTaxTypeService} from '../../../../../api/organization-level/core/org-tax-type/org-tax-type.service'
 import {TaxRecoveryType} from '../../../../../api/platform-level/tax-type/tax-recovery-type.enum'
 import {LibertyTreeNode} from '../../../../../utils/types/liberty-tree-node'
@@ -30,7 +29,6 @@ export class OrgTaxTypeAddFormComponent implements OnInit {
   private readonly orgJurisdictionTaxTypeService = inject(OrgTaxTypeService)
   private readonly availableTaxTypesService = inject(AvailableTaxTypesService)
   private readonly accountTreesService = inject(AccountTreesService)
-  private readonly orgFeatureService = inject(OrgFeatureService)
 
   readonly allSaved = output<void>()
 
@@ -42,7 +40,6 @@ export class OrgTaxTypeAddFormComponent implements OnInit {
   readonly orgTaxTypesLoading = this.orgJurisdictionTaxTypeService.selectLoading
   readonly taxTypesToAdd = signal<OrgTaxTypeAddFormDefinition.AddRowModel[]>([])
 
-  readonly isCoaEnabled = this.orgFeatureService.isChartOfAccountsEnabled
   readonly payableAccounts = this.accountTreesService.payable
   readonly recoverableAccounts = this.accountTreesService.recoverable
   readonly accountTreesLoading = this.accountTreesService.selectLoading
@@ -61,9 +58,7 @@ export class OrgTaxTypeAddFormComponent implements OnInit {
   ngOnInit() {
     this.orgJurisdictionTaxTypeService.resetProcessingStatus()
     this.availableTaxTypesService.refetch()
-    if (this.isCoaEnabled()) {
-      this.accountTreesService.fetch()
-    }
+    this.accountTreesService.fetch()
   }
 
   confirmSelection() {

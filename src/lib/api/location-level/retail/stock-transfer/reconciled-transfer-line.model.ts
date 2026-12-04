@@ -1,12 +1,13 @@
 export interface ReconciledTransferLine {
-  dispatchLineRef: string
+  dispatchLineReferenceNumber: string
   productLabel: string
-  quantity: number
+  quantity?: number
   unitId: string
   baseUnitId: string
   conversionFactor: number
   unitCost?: number
-  quantityReceived?: number
+  confirmed: boolean
   totalCost: number
   quantityAvailable?: number
+  storageBreakdownText?: string
 }
