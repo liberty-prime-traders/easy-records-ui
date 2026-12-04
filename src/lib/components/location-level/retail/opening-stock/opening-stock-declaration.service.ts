@@ -1,11 +1,11 @@
 import {HttpErrorResponse} from '@angular/common/http'
 import {computed, inject, Injectable, signal} from '@angular/core'
 import {MessageService} from 'primeng/api'
-import {LocationProductPaginatedSearchService} from '../../../../../api/location-level/retail/location-product/location-product-paginated-search.service'
-import {LocationProduct} from '../../../../../api/location-level/retail/location-product/location-product.model'
-import {OpeningStockBulkLine, OpeningStockLine} from '../../../../../api/location-level/retail/opening-stock/opening-stock.model'
-import {OpeningStockService} from '../../../../../api/location-level/retail/opening-stock/opening-stock.service'
-import {parseError} from '../../../../../utils/errors'
+import {LocationProductPaginatedSearchService} from '../../../../api/location-level/retail/location-product/location-product-paginated-search.service'
+import {LocationProduct} from '../../../../api/location-level/retail/location-product/location-product.model'
+import {OpeningStockBulkLine, OpeningStockLine} from '../../../../api/location-level/retail/opening-stock/opening-stock.model'
+import {OpeningStockService} from '../../../../api/location-level/retail/opening-stock/opening-stock.service'
+import {parseError} from '../../../../utils/errors'
 import {OpeningStockDraftLine} from './opening-stock-draft-line.model'
 
 @Injectable({providedIn: 'root'})
@@ -14,7 +14,7 @@ export class OpeningStockDeclarationService {
   private readonly locationProductSearchService = inject(LocationProductPaginatedSearchService)
 
   private readonly drafts = signal(new Map<string, OpeningStockDraftLine>())
-  private readonly declaredQuantities = signal(new Map<string, number>())
+  private readonly declaredProductIds = signal(new Set<string>())
   readonly saving = this.openingStockService.selectLoading
 
   readonly canDeclare = computed(() =>
@@ -22,11 +22,7 @@ export class OpeningStockDeclarationService {
   )
 
   isDeclared(product: LocationProduct): boolean {
-    return this.declaredQuantities().has(product.id as string)
-  }
-
-  declaredQuantityFor(product: LocationProduct): number | undefined {
-    return this.declaredQuantities().get(product.id as string)
+    return this.declaredProductIds().has(product.id as string)
   }
 
   draftFor(product: LocationProduct): OpeningStockDraftLine {
@@ -45,7 +41,7 @@ export class OpeningStockDeclarationService {
     const lines: Partial<OpeningStockLine>[] = Array.from(this.drafts().entries())
       .filter(([, draft]) => draft.quantity > 0 && draft.unitCost > 0)
       .map(([locationProductId, draft]) => ({
-        locationProductId, quantity: draft.quantity, unitId: draft.unitId, unitCost: draft.unitCost
+        locationProductId, quantity: draft.quantity, quantityUnitId: draft.unitId, unitCost: draft.unitCost
       }))
 
     if (lines.length === 0) return
@@ -66,14 +62,27 @@ export class OpeningStockDeclarationService {
     })
   }
 
-  private onDeclared(declaredLines: OpeningStockLine[], messageService: MessageService) {
+  applyRevisedLine(revisedLine: OpeningStockLine) {
+    this.showOpeningStock([revisedLine])
+  }
+
+  private showOpeningStock(lines: OpeningStockLine[]) {
     const currentProducts = this.locationProductSearchService.selectAll()
-    const updatedProducts: LocationProduct[] = declaredLines.flatMap(line => {
+    const updatedProducts: LocationProduct[] = lines.flatMap(line => {
       const existing = currentProducts.find(product => product.id === line.locationProductId)
-      return existing ? [{...existing, openingStockQuantity: line.quantity}] : []
+      return existing ? [{
+        ...existing,
+        openingStockBreakdown: line.breakdown,
+        openingStockId: line.id as string,
+        openingStockTotalCost: line.totalCost
+      }] : []
     })
 
     this.locationProductSearchService.pushToPaginatedEntities(updatedProducts)
+  }
+
+  private onDeclared(declaredLines: OpeningStockLine[], messageService: MessageService) {
+    this.showOpeningStock(declaredLines)
 
     this.drafts.update(drafts => {
       const next = new Map(drafts)
@@ -81,9 +90,9 @@ export class OpeningStockDeclarationService {
       return next
     })
 
-    this.declaredQuantities.update(quantities => {
-      const next = new Map(quantities)
-      declaredLines.forEach(line => next.set(line.locationProductId as string, line.quantity))
+    this.declaredProductIds.update(productIds => {
+      const next = new Set(productIds)
+      declaredLines.forEach(line => next.add(line.locationProductId as string))
       return next
     })
 

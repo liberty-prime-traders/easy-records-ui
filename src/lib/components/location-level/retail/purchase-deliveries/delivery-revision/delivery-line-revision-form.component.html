@@ -98,7 +98,7 @@
 @if (preview(); as preview) {
   <esr-revision-preview-dialog [preview]="preview"
                                [(visible)]="previewVisible"
-                               [deliveryLine]="deliveryLine()"
+                               [headerText]="previewHeaderText()"
                                [saving]="isSaving()"
                                (saveRequested)="saveRevision()">
   </esr-revision-preview-dialog>
