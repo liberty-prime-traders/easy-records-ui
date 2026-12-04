@@ -2,6 +2,8 @@ import {BreakpointObserver, Breakpoints} from '@angular/cdk/layout'
 import {inject, Injectable} from '@angular/core'
 import {map} from 'rxjs'
 
+const MOBILE_NAVIGATION_BREAKPOINT = '(max-width: 767px)'
+
 @Injectable({providedIn: 'root'})
 export class ScreenSizeService {
   private readonly breakpointObserver = inject(BreakpointObserver)
@@ -11,6 +13,10 @@ export class ScreenSizeService {
   )
 
   readonly isMobileLandScape$ = this.breakpointObserver.observe(Breakpoints.HandsetLandscape).pipe(
+    map(breakPointState => breakPointState.matches)
+  )
+
+  readonly isMobileNavigation$ = this.breakpointObserver.observe(MOBILE_NAVIGATION_BREAKPOINT).pipe(
     map(breakPointState => breakPointState.matches)
   )
 
