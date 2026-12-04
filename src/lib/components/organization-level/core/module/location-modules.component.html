@@ -1,4 +1,9 @@
-<div class="flex flex-column gap-4">
+<esr-module-grid title="Location modules"
+                 scopeLabel="location"
+                 [modules]="modules()"
+                 [loading]="loading()"
+                 (activate)="activate($event)"
+                 (deactivate)="deactivate($event)">
   <div class="flex align-items-center gap-3">
     <label for="moduleLocation" class="font-bold">Location</label>
     <p-select inputId="moduleLocation"
@@ -9,12 +14,4 @@
               (ngModelChange)="pickLocation($event)">
     </p-select>
   </div>
-
-  <esr-module-grid title="Location modules"
-                   scopeLabel="location"
-                   [modules]="modules()"
-                   [loading]="loading()"
-                   (activate)="activate($event)"
-                   (deactivate)="deactivate($event)">
-  </esr-module-grid>
-</div>
+</esr-module-grid>

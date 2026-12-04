@@ -7,13 +7,15 @@
 
     <ng-template #caption>
       <div class="flex justify-content-between align-items-center">
-        <div class="flex flex-column gap-1">
-          <h3 class="font-bold">{{ title() }}</h3>
+        <div class="flex flex-column">
+          <span class="text-lg font-bold">{{ title() }}</span>
           @if (subtitle()) {
             <span class="text-sm">{{ subtitle() }}</span>
           }
         </div>
+
         <esr-grid-filter [dataTable]="moduleTable" placeholder="Search modules..."/>
+        <ng-content />
       </div>
     </ng-template>
 
