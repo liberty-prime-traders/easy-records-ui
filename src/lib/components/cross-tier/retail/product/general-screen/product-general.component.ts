@@ -91,6 +91,11 @@ export class ProductGeneralComponent<PRODUCT extends ProductDetail> extends HasF
     this.addingNewProductIsActive.set(false)
   }
 
+  openCreatedProduct(createdProductId: EntityId) {
+    this.hideScreenThatAddsNewProduct()
+    this.selectedProductId.set(createdProductId)
+  }
+
   toggleBulkImport() {
     this.showBulkImportScreen.set(!this.showBulkImportScreen())
   }

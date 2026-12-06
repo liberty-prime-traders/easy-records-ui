@@ -64,6 +64,12 @@
       <input id="description" pInputText [formField]="productForm.description" />
     </esr-form-field>
 
+    <esr-form-feedback class="mx-4"/>
+
+    <esr-product-barcode-panel [productId]="originalProduct()?.id"
+                               [(stagedBarcodeValues)]="stagedBarcodeValues">
+    </esr-product-barcode-panel>
+
     <p-panel class="m-4" header="Assign tags to product" toggleable [collapsed]="true">
       <p-pick-list
         [source]="availableTags()"
@@ -101,8 +107,6 @@
                            (confirmed)="deactivateProduct()">
         </esr-delete-action>
       }
-
-      <esr-form-feedback/>
     </div>
 
   </div>

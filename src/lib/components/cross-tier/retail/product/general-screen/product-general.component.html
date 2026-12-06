@@ -28,7 +28,7 @@
         <button pButton (click)="hideScreenThatAddsNewProduct()" severity="info" class="w-fit">
           <i class="pi pi-times"></i> Cancel
         </button>
-        <esr-organization-product-form (productCreated)="hideScreenThatAddsNewProduct()"/>
+        <esr-organization-product-form (productCreated)="openCreatedProduct($event)"/>
       }
       @else if (openingStockEditMode()) {
         <esr-opening-stock-grid class="flex-grow-1" (exitEditMode)="toggleOpeningStockEditMode()">

@@ -32,6 +32,9 @@ Use pipes instead of calling functions from the template. The only exception is 
 to an event. For example, when a user clicks a button, you can call a function to handle that event. 
 But for displaying data or transforming it for the template, use pipes.
 
+Use the `date` pipe bare (`{{ value | date }}`). `DATE_PIPE_DEFAULT_OPTIONS` in `app.config.ts` sets the format and the
+organization's timezone for the whole app, so never pass a format such as `'mediumDate'` to it.
+
 Enum dropdowns have a pipe ( `enumToDropdown`) that transforms the enum into a dropdown format. This keeps the template clean and separates concerns.
 
 Multiline attributes should have a full closing tag. For example, choose between `<my-component [attr]="value" />`, and:

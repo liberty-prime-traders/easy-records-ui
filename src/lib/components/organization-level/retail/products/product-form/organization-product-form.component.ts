@@ -12,6 +12,7 @@ import {
   untracked
 } from '@angular/core'
 import {FormsModule} from '@angular/forms'
+import {EntityId} from '@ngrx/signals/entities'
 import {form, FormField} from '@angular/forms/signals'
 import {ButtonDirective} from 'primeng/button'
 import {InputText} from 'primeng/inputtext'
@@ -44,6 +45,7 @@ import {SaveActionDirective} from '../../../../reusable/form-actions/save-action
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
 import {OrganizationProductFormDefinition} from './organization-product-form.definition'
+import {ProductBarcodePanelComponent} from './product-barcode-panel.component'
 import {ProductFormTagDisplayComponent} from './tag-display.component'
 
 @Component({
@@ -61,6 +63,7 @@ import {ProductFormTagDisplayComponent} from './tag-display.component'
     FormField,
     Panel,
     ProductFormTagDisplayComponent,
+    ProductBarcodePanelComponent,
     FormsModule,
     PickList,
     ButtonDirective,
@@ -77,7 +80,7 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
   private readonly tagService = inject(TagService)
   protected override apiService: OrganizationProductService =  this.productService
 
-  readonly productCreated = output<void>()
+  readonly productCreated = output<EntityId>()
   readonly productUpdated = output<void>()
 
   @Input()
@@ -90,6 +93,7 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
   }
 
   readonly originalProduct = signal<OrganizationProduct|undefined>(undefined)
+  readonly stagedBarcodeValues = signal<string[]>([])
   private readonly selectedBaseUnitGroupId = computed(() => this.productFormValue().baseUnitGroupId)
   private readonly productTags = this.tagService.productTags
   readonly unitGroups = this.unitGroupService.selectAll
@@ -153,6 +157,7 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
   resetForm() {
     this.productFormValue.set(OrganizationProductFormDefinition.convertToFormModel(this.originalProduct()))
     this.selectedTags.set(Array.from(this.originalProduct()?.activeTags ?? []))
+    this.stagedBarcodeValues.set([])
   }
 
   onTagMove() {
@@ -164,8 +169,16 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
     const updatedProduct: Partial<OrganizationProduct> = OrganizationProductFormDefinition.convertToBackendModel(this.productFormValue())
     if (updatedProduct.id) {
       this.productService.put(updatedProduct, {onSuccess: () => this.productUpdated.emit()})
+    } else if (this.stagedBarcodeValues().length > 0) {
+      this.productService.createWithBarcodes(
+        {...updatedProduct, barcodeValues: this.stagedBarcodeValues()},
+        {onSuccess: createdProduct => this.productCreated.emit(createdProduct.id)}
+      )
     } else {
-      this.productService.post(updatedProduct, {onSuccess: () => this.productCreated.emit()})
+      this.productService.post(
+        updatedProduct,
+        {onSuccess: createdProduct => this.productCreated.emit(createdProduct.id)}
+      )
     }
   }
 

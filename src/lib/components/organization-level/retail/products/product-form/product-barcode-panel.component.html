@@ -1,0 +1,57 @@
+<esr-loading-container [loading]="loading()">
+  <p-panel class="m-4">
+    <div class="flex gap-2 align-items-center mb-3">
+      <i class="pi pi-barcode text-2xl"
+         [class.text-primary]="barcodeScan.readyForScans()"
+         [class.text-color-secondary]="!barcodeScan.readyForScans()"
+         [title]="barcodeScan.readyForScans() ? 'Scanner ready: scan anywhere on the page' : 'Scanner paused'">
+      </i>
+      <input pInputText
+             esrBarcodeScan
+             #barcodeScan="esrBarcodeScan"
+             [activelyListenForScans]="!loading()"
+             (barcodeScanned)="addScannedBarcode($event)"
+             class="flex-grow-1"
+             placeholder="Scan or type a barcode"
+             [ngModel]="draftBarcodeValue()"
+             (ngModelChange)="draftBarcodeValue.set($event)"
+             (keydown.enter)="addBarcode()"/>
+      <button pButton type="button" severity="secondary" (click)="addBarcode()">
+        <i class="pi pi-plus"></i> Add
+      </button>
+    </div>
+
+    <span class="p-hidden-accessible" aria-live="polite">{{ scanAnnouncement() }}</span>
+    <esr-error-summary [regularErrorMessages]="failureMessages()"/>
+
+    <p-table [value]="rows()" dataKey="key" size="small">
+      <ng-template #header>
+        <tr>
+          <th>Barcode</th>
+          <th>Type</th>
+          <th>Assigned on</th>
+          <th>Dropped on</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr [class.recently-scanned]="!row.endOn && row.barcodeValue === recentlyScannedBarcodeValue()">
+          <td>{{ row.barcodeValue }}</td>
+          <td>{{ (row.barcodeType | i18nSelect: barcodeTypeLabels) || 'Pending save' }}</td>
+          <td>{{ row.createdOn | date}}</td>
+          <td>
+            @if (row.endOn) {
+              {{ row.endOn | date }}
+            } @else {
+              <button pButton type="button" severity="danger" text (click)="removeRow(row)">
+                <i class="pi pi-power-off"></i>
+              </button>
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr esr-empty-row [colspan]="4" message="No barcodes registered to this product"></tr>
+      </ng-template>
+    </p-table>
+  </p-panel>
+</esr-loading-container>
