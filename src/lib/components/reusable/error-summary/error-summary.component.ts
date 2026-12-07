@@ -36,7 +36,7 @@ export class ErrorSummaryComponent<T> {
     const seen = new Set<string>()
 
     return allMessages.filter(message => {
-      const key = message.toLowerCase().replace(/[^a-z0-9]/g, '')
+      const key = message.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
       if (seen.has(key)) return false
 

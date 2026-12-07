@@ -1,17 +1,14 @@
 <esr-loading-container [loading]="loading()">
   <p-panel class="m-4">
-    <div class="flex gap-2 align-items-center mb-3">
-      <i class="pi pi-barcode text-2xl"
-         [class.text-primary]="barcodeScan.readyForScans()"
-         [class.text-color-secondary]="!barcodeScan.readyForScans()"
-         [title]="barcodeScan.readyForScans() ? 'Scanner ready: scan anywhere on the page' : 'Scanner paused'">
-      </i>
+    <p-inputgroup class="mb-3">
+      <p-inputgroup-addon>
+        <esr-barcode-scan-indicator [barcodeScanDirective]="barcodeScan"/>
+      </p-inputgroup-addon>
       <input pInputText
              esrBarcodeScan
              #barcodeScan="esrBarcodeScan"
              [activelyListenForScans]="!loading()"
              (barcodeScanned)="addScannedBarcode($event)"
-             class="flex-grow-1"
              placeholder="Scan or type a barcode"
              [ngModel]="draftBarcodeValue()"
              (ngModelChange)="draftBarcodeValue.set($event)"
@@ -19,7 +16,7 @@
       <button pButton type="button" severity="secondary" (click)="addBarcode()">
         <i class="pi pi-plus"></i> Add
       </button>
-    </div>
+    </p-inputgroup>
 
     <span class="p-hidden-accessible" aria-live="polite">{{ scanAnnouncement() }}</span>
     <esr-error-summary [regularErrorMessages]="failureMessages()"/>
@@ -34,7 +31,8 @@
         </tr>
       </ng-template>
       <ng-template #body let-row>
-        <tr [class.recently-scanned]="!row.endOn && row.barcodeValue === recentlyScannedBarcodeValue()">
+        <tr [class.recently-scanned]="!row.endOn && row.barcodeValue === recentlyScannedBarcodeValue()"
+            (animationend)="clearScanFeedback()">
           <td>{{ row.barcodeValue }}</td>
           <td>{{ (row.barcodeType | i18nSelect: barcodeTypeLabels) || 'Pending save' }}</td>
           <td>{{ row.createdOn | date}}</td>

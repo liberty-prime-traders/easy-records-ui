@@ -1,3 +1,4 @@
+import {HttpErrorResponse} from '@angular/common/http'
 import {computed, inject, Injectable, signal} from '@angular/core'
 import {form} from '@angular/forms/signals'
 import {SaleActivityService} from '../../../../../api/location-level/retail/sale_activity/sale-activity.service'
@@ -15,6 +16,7 @@ import {SaleLineFormDefinition} from './sale-line-form.definition'
 export interface SaleLineRequestChange {
   newProduct?: ProductForSale
   removedIdentity?: SessionIdentity
+  barcodeToAddOrIncrement?: string
 }
 
 @Injectable({providedIn: 'root'})
@@ -31,7 +33,8 @@ export class SaleFormContext {
   readonly saleLines = computed(() => this.saleFormValue().saleLines)
   readonly payments = computed(() => this.saleSession().salePayments)
 
-  // Set once a sale is confirmed so the printed receipt stays on screen; cleared by any other session load.
+  // Set when a sale is confirmed, so printing its receipt starts a fresh sale; reprinting a sale opened any other way
+  // leaves it on screen
   private readonly awaitingFreshFormAfterPrint = signal(false)
 
   private readonly _autoPrintAfterConfirm = signal(false)
@@ -39,10 +42,14 @@ export class SaleFormContext {
 
   readonly saleForm = form(this.saleFormValue, SaleFormDefinition.saleFormSchema)
 
+  private readonly _unregisteredBarcodeValue = signal<string | null>(null)
+  readonly unregisteredBarcodeValue = this._unregisteredBarcodeValue.asReadonly()
+
   readonly loadSession = (session: SaleSession) => {
     // session.saleRefunds = []
     this.awaitingFreshFormAfterPrint.set(false)
     this._autoPrintAfterConfirm.set(false)
+    this._unregisteredBarcodeValue.set(null)
     this._saleSession.set(session)
     this.saleForm().reset(SaleFormDefinition.convertToFormModel(session))
     this.saleActivityService.refreshIfLoaded(session.id)
@@ -75,15 +82,35 @@ export class SaleFormContext {
   }
 
   sendLineRequest(change: SaleLineRequestChange = {}) {
-    const {newProduct, removedIdentity} = change
+    const {newProduct, removedIdentity, barcodeToAddOrIncrement} = change
     this.saleSessionService.updateSaleLines(
       {
         additions: this.getLinesToAdd(newProduct),
         updates: this.getLinesToUpdate(),
-        removals: removedIdentity ? [removedIdentity] : []
+        removals: removedIdentity ? [removedIdentity] : [],
+        barcodeToAddOrIncrement
       },
-      {onSuccess: this.loadSession}
+      {onSuccess: this.loadSession, onFail: this.offerBarcodeRegistration}
     )
+  }
+
+  addProductOrIncrementLine(productForSale: ProductForSale) {
+    const existingLine = this.saleLines().find(saleLine => saleLine.locationProductId === productForSale.id)
+    if (existingLine) {
+      this.updateLineQuantity(existingLine, existingLine.quantity + 1)
+      this.sendLineRequest()
+    } else {
+      this.sendLineRequest({newProduct: productForSale})
+    }
+  }
+
+  readonly dismissBarcodeRegistration = () => this._unregisteredBarcodeValue.set(null)
+
+  private readonly offerBarcodeRegistration = (httpErrorResponse: HttpErrorResponse) => {
+    const {unregisteredBarcodeValue, canRegisterBarcode} = httpErrorResponse.error?.body ?? {}
+    if (canRegisterBarcode === true && typeof unregisteredBarcodeValue === 'string') {
+      this._unregisteredBarcodeValue.set(unregisteredBarcodeValue)
+    }
   }
 
   private getLinesToAdd(newProduct?: ProductForSale): SaleSessionLineAddRequest[] {

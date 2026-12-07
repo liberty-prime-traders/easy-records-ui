@@ -38,13 +38,18 @@
 
           @if (canAddProducts()) {
             <esr-sale-product-lookup
-              class="px-3"
+              class="px-3 z-1"
+              esrBarcodeScan
+              #saleLookupScan="esrBarcodeScan"
+              [activelyListenForScans]="listenForSaleScans()"
+              (barcodeScanned)="sendScannedBarcode($event)"
               (productSelected)="sendLineRequest($event)"
               [selectedProductIds]="selectedProductIds()">
+              <esr-barcode-scan-indicator [barcodeScanDirective]="saleLookupScan"/>
             </esr-sale-product-lookup>
           }
 
-          <esr-sale-form-tabs class="flex-grow-1"/>
+          <esr-sale-form-tabs class="flex-grow-1 z-0"/>
         </div>
 
         @if (isPendingConsolidation()) {
@@ -57,3 +62,5 @@
   }
 
 </esr-loading-container>
+
+<esr-register-scanned-barcode-dialog/>

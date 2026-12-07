@@ -2,7 +2,8 @@ import {DOCUMENT, inject, Injectable, signal} from '@angular/core'
 import {BarcodeScanDetector, DEFAULT_BARCODE_SCAN_TIMING, scanKeyOf} from './barcode-scan-detector'
 
 export interface BarcodeScanReceiver {
-  isListening(): boolean
+  isVisible(): boolean
+  isAcceptingScans(): boolean
   receiveScan(barcodeValue: string): void
 }
 
@@ -73,14 +74,17 @@ export class BarcodeScanRegistry {
       case 'scan': {
         this.swallow(keyboardEvent)
         this.cancelRelease()
-        const topListeningReceiver = this.topListeningReceiver()
-        if (topListeningReceiver) {
-          this.restoreBurstStartSnapshot()
-          topListeningReceiver.receiveScan(barcodeKeyOutcome.barcodeValue!)
-        } else {
-          // No receiver is listening: the barcode stays typed, but its Enter must not submit a form
+        const topVisibleReceiver = this.topVisibleReceiver()
+        if (!topVisibleReceiver) {
+          // No scanner on screen: the barcode stays typed, but its Enter must not submit a form
           this.burstStartSnapshot = undefined
           this.insertIntoFocusedField(barcodeKeyOutcome.releasedText)
+          return
+        }
+        this.restoreBurstStartSnapshot()
+        // A paused receiver drops the scan: passing it down the stack or typing it would land it somewhere unintended
+        if (topVisibleReceiver.isAcceptingScans()) {
+          topVisibleReceiver.receiveScan(barcodeKeyOutcome.barcodeValue!)
         }
         return
       }
@@ -89,8 +93,8 @@ export class BarcodeScanRegistry {
     }
   }
 
-  private topListeningReceiver(): BarcodeScanReceiver | undefined {
-    return [...this.receiverStack()].reverse().find(barcodeScanReceiver => barcodeScanReceiver.isListening())
+  private topVisibleReceiver(): BarcodeScanReceiver | undefined {
+    return [...this.receiverStack()].reverse().find(barcodeScanReceiver => barcodeScanReceiver.isVisible())
   }
 
   private without(receivers: BarcodeScanReceiver[], barcodeScanReceiver: BarcodeScanReceiver): BarcodeScanReceiver[] {

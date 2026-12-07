@@ -10,6 +10,8 @@ import {
 import {ContactService} from '../../../../../api/organization-level/core/contact/contact.service'
 import {NullSafePipe} from '../../../../../utils/pipes/null-safe.pipe'
 import {AutoStretchDirective} from '../../../../reusable/auto-stretch.directive'
+import {BarcodeScanDirective} from '../../../../reusable/barcode-scan/barcode-scan.directive'
+import {BarcodeScanIndicatorComponent} from '../../../../reusable/barcode-scan/barcode-scan-indicator.component'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
 import {HasSubscriptionComponent} from '../../../../reusable/has-subscription.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
@@ -26,6 +28,9 @@ import {SaleFormTabsComponent} from '../sale-form-tabs/sale-form-tabs.component'
 import {SaleConsolidationPanelComponent} from '../sale-consolidation-panel/sale-consolidation-panel.component'
 import {SaleFormSummaryComponent} from '../sale-form-summary/sale-form-summary.component'
 import {UnsavedCartsComponent} from '../unsaved-carts/unsaved-carts.component'
+import {
+  RegisterScannedBarcodeDialogComponent
+} from '../register-scanned-barcode/register-scanned-barcode-dialog.component'
 
 @Component({
   selector: 'esr-new-sale',
@@ -42,6 +47,9 @@ import {UnsavedCartsComponent} from '../unsaved-carts/unsaved-carts.component'
     SaleProductLookupComponent,
     LoadingContainerComponent,
     AutoStretchDirective,
+    BarcodeScanDirective,
+    BarcodeScanIndicatorComponent,
+    RegisterScannedBarcodeDialogComponent,
     NullSafePipe,
     SaleFormHeaderComponent,
     UnsavedCartsComponent
@@ -71,6 +79,10 @@ export class SaleFormComponent extends HasSubscriptionComponent implements OnIni
   readonly canAddProducts = computed(() => this.saleSession().uiOptions.canAddLines)
   readonly selectedProductIds = computed(() => this.context.saleLines().map(saleLine => saleLine.locationProductId))
   readonly canEditCustomer = computed(() => this.saleSession().uiOptions.canChangeContact)
+
+  readonly listenForSaleScans = computed(() =>
+    !this.sessionIsLoading() && this.context.unregisteredBarcodeValue() === null
+  )
 
   ngOnInit() {
     this.contactService.fetch()
@@ -107,5 +119,9 @@ export class SaleFormComponent extends HasSubscriptionComponent implements OnIni
 
   sendLineRequest(newProduct?: ProductForSale) {
     this.context.sendLineRequest({newProduct})
+  }
+
+  sendScannedBarcode(barcodeToAddOrIncrement: string) {
+    this.context.sendLineRequest({barcodeToAddOrIncrement})
   }
 }

@@ -1,14 +1,17 @@
 import {DatePipe, I18nSelectPipe} from '@angular/common'
-import {Component, computed, DestroyRef, effect, inject, input, model, signal, untracked} from '@angular/core'
+import {Component, computed, effect, inject, input, model, OnInit, signal, untracked} from '@angular/core'
 import {FormsModule} from '@angular/forms'
 import {EntityId} from '@ngrx/signals/entities'
 import {ButtonDirective} from 'primeng/button'
+import {InputGroup} from 'primeng/inputgroup'
+import {InputGroupAddon} from 'primeng/inputgroupaddon'
 import {InputText} from 'primeng/inputtext'
 import {Panel} from 'primeng/panel'
 import {TableModule} from 'primeng/table'
 import {BarcodeType} from '../../../../../api/organization-level/retail/product-barcode/barcode-type.enum'
 import {ProductBarcodeService} from '../../../../../api/organization-level/retail/product-barcode/product-barcode.service'
 import {BarcodeScanDirective} from '../../../../reusable/barcode-scan/barcode-scan.directive'
+import {BarcodeScanIndicatorComponent} from '../../../../reusable/barcode-scan/barcode-scan-indicator.component'
 import {EmptyRowComponent} from '../../../../reusable/empty-row/empty-row.component'
 import {ErrorSummaryComponent} from '../../../../reusable/error-summary/error-summary.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
@@ -33,11 +36,13 @@ interface BarcodeRow {
     tr.recently-scanned { animation: recently-scanned-fade 3s ease-out; }
   `,
   imports: [
-    BarcodeScanDirective, ButtonDirective, DatePipe, EmptyRowComponent, ErrorSummaryComponent, I18nSelectPipe,
+    BarcodeScanDirective, BarcodeScanIndicatorComponent,
+    ButtonDirective, DatePipe, EmptyRowComponent,
+    ErrorSummaryComponent, I18nSelectPipe, InputGroup, InputGroupAddon,
     FormsModule, InputText, LoadingContainerComponent, Panel, TableModule
   ]
 })
-export class ProductBarcodePanelComponent {
+export class ProductBarcodePanelComponent implements OnInit {
 
   private readonly productBarcodeService = inject(ProductBarcodeService)
 
@@ -46,7 +51,6 @@ export class ProductBarcodePanelComponent {
   readonly draftBarcodeValue = signal('')
   readonly recentlyScannedBarcodeValue = signal<string | undefined>(undefined)
   readonly scanAnnouncement = signal('')
-  private scanFeedbackTimer?: ReturnType<typeof setTimeout>
 
   protected readonly barcodeTypeLabels: Record<BarcodeType, string> = {
     [BarcodeType.EAN_8]: 'EAN-8',
@@ -59,6 +63,10 @@ export class ProductBarcodePanelComponent {
 
   readonly failureMessages = this.productBarcodeService.selectFailureMessages
   readonly loading = this.productBarcodeService.selectLoading
+
+  ngOnInit() {
+    this.productBarcodeService.resetProcessingStatus()
+  }
 
   readonly rows = computed<BarcodeRow[]>(() => {
     if (this.productId()) {
@@ -73,8 +81,6 @@ export class ProductBarcodePanelComponent {
     }
     return this.stagedBarcodeValues().map(barcodeValue => ({key: barcodeValue, barcodeValue}))
   })
-
-  private readonly clearScanFeedbackOnDestroy = inject(DestroyRef).onDestroy(() => clearTimeout(this.scanFeedbackTimer))
 
   private readonly refetchBarcodesOfProduct = effect(() => {
     const productId = this.productId()
@@ -95,11 +101,13 @@ export class ProductBarcodePanelComponent {
     this.registerBarcodeValue(barcodeValue, () => this.showScanFeedback(barcodeValue))
   }
 
+  clearScanFeedback() {
+    this.recentlyScannedBarcodeValue.set(undefined)
+  }
+
   private showScanFeedback(barcodeValue: string) {
-    clearTimeout(this.scanFeedbackTimer)
     this.recentlyScannedBarcodeValue.set(barcodeValue)
     this.scanAnnouncement.set(`Barcode ${barcodeValue} added`)
-    this.scanFeedbackTimer = setTimeout(() => this.recentlyScannedBarcodeValue.set(undefined), 3000)
   }
 
   private registerBarcodeValue(barcodeValue: string, onRegistered?: () => void) {

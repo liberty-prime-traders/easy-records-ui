@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core'
+import {Injectable, signal} from '@angular/core'
 import {EntityId} from '@ngrx/signals/entities'
 import {Subscription} from 'rxjs'
 import {ApiCallbacks} from '../../../util/base-api/api-callbacks'
@@ -17,6 +17,23 @@ export class ProductBarcodeService extends MultimapBaseService<ProductBarcode, P
 
   constructor(protected override readonly store: ProductBarcodeStore) {
     super(store)
+  }
+
+  private readonly allBarcodesLoaded = signal(false)
+
+  loadAllBarcodesOnce() {
+    if (this.allBarcodesLoaded()) {
+      return
+    }
+    this.refetchRequest({
+      config: {urlSuffix: 'all'},
+      callbacks: {onSuccess: () => this.allBarcodesLoaded.set(true)}
+    })
+  }
+
+  override invalidateAll(): void {
+    this.allBarcodesLoaded.set(false)
+    super.invalidateAll()
   }
 
   attach(orgProductId: EntityId, barcodeValue: string, callbacks?: ApiCallbacks<ProductBarcode>): Subscription {

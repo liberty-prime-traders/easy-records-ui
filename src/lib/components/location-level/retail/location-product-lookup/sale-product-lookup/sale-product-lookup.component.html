@@ -1,38 +1,45 @@
 <esr-form-field label="Search Products" [layout]="layout()">
-  <p-select [options]="productOptions()"
-            [loading]="dependenciesLoading()"
-            [filter]="true"
-            (onFilter)="pushToSearch($event.filter)"
-            (onClick)="emitSelectedProduct(productSelect.value); productSelect.clear()"
-            #productSelect
-            class="w-full"
-            dataKey="value">
+  <p-inputgroup>
+    @if (barcodeScanIndicator()) {
+      <p-inputgroup-addon>
+        <ng-content select="esr-barcode-scan-indicator"/>
+      </p-inputgroup-addon>
+    }
+    <p-select [options]="productOptions()"
+              [loading]="dependenciesLoading()"
+              [filter]="true"
+              [appendTo]="appendTo()"
+              (onFilter)="pushToSearch($event.filter)"
+              (onChange)="emitPickedProduct($event.value)"
+              class="w-full"
+              dataKey="value">
 
-    <ng-template let-product #item>
-      @if (productsMap().get(product.value); as selectedProduct) {
-        <div class="flex flex-column gap-1">
-          {{ selectedProduct | productLabel }}
-          <small class="block flex gap-2 info-message">
-            Available: {{ selectedProduct.quantityAvailableBreakdown }}
+      <ng-template let-product #item>
+        @if (productsMap().get(product.value); as selectedProduct) {
+          <div class="flex flex-column gap-1">
+            {{ selectedProduct | productLabel }}
+            <small class="block flex gap-2 info-message">
+              Available: {{ selectedProduct.quantityAvailableBreakdown }}
 
-            @if (selectedProduct.quantityReserved) {
-              ({{ selectedProduct.quantityOnHandBreakdown }} on hand, {{ selectedProduct.quantityReserved }} reserved)
-            }
+              @if (selectedProduct.quantityReserved) {
+                ({{ selectedProduct.quantityOnHandBreakdown }} on hand, {{ selectedProduct.quantityReserved }} reserved)
+              }
 
-            <p-divider layout="vertical" class="p-0 m-0 mr-1"/>
+              <p-divider layout="vertical" class="p-0 m-0 mr-1"/>
 
-            {{ selectedProduct.defaultSalePrice | currency }}
-          </small>
-        </div>
-      }
-    </ng-template>
+              {{ selectedProduct.defaultSalePrice | currency }}
+            </small>
+          </div>
+        }
+      </ng-template>
 
-    <ng-template #empty #emptyfilter>
-      @if (dependenciesLoading()) {
-        <p-skeleton width="100%" height="1.25rem"/>
-      } @else {
-        No products found.
-      }
-    </ng-template>
-  </p-select>
+      <ng-template #empty #emptyfilter>
+        @if (dependenciesLoading()) {
+          <p-skeleton width="100%" height="1.25rem"/>
+        } @else {
+          No products found.
+        }
+      </ng-template>
+    </p-select>
+  </p-inputgroup>
 </esr-form-field>
