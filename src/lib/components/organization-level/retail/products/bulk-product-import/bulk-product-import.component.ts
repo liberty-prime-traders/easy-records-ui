@@ -3,7 +3,9 @@ import {form, FormField} from '@angular/forms/signals'
 import {ButtonDirective} from 'primeng/button'
 import {Divider} from 'primeng/divider'
 import {InputText} from 'primeng/inputtext'
-import {ProductBulkUploadRequest} from '../../../../../api/organization-level/retail/product/product-bulk-upload-request.dto'
+import {
+  ProductBulkUploadRequest
+} from '../../../../../api/organization-level/retail/product/product-bulk-upload-request.dto'
 import {ProductBulkUploadService} from '../../../../../api/organization-level/retail/product/product-bulk-upload.service'
 import {parseError} from '../../../../../utils/errors'
 import {defaultJsonPayloadFormModel, JsonPayloadFormModel, jsonPayloadFieldMap, jsonPayloadSchema, parseJsonPayload} from '../../../../../utils/json-payload'
@@ -55,7 +57,7 @@ export class BulkProductImportComponent {
         {
           onSuccess: () => this.successfulUpload.emit(),
           onFail: (error) => {
-            const errors = parseError(error).concat(error.error.body)
+            const errors = parseError(error)
             this.errorDetails.set(errors)
           }
         }

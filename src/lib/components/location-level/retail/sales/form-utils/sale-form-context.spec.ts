@@ -1,132 +1,133 @@
+import {HttpErrorResponse} from '@angular/common/http'
+import {signal} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
+import {SaleActivityService} from '../../../../../api/location-level/retail/sale_activity/sale-activity.service'
 import {defaultSaleSession} from '../../../../../api/location-level/retail/sale_session/sale-session-default.value'
-import {ProductForSale} from '../../../../../api/location-level/retail/product-lookup/product-for-sale.model'
-import {SaleLine} from '../../../../../api/location-level/retail/sale_session/sale-session.model'
+import {SaleSession} from '../../../../../api/location-level/retail/sale_session/sale-session.model'
 import {SaleSessionService} from '../../../../../api/location-level/retail/sale_session/sale-session.service'
-import {SaleFormContext} from './sale-form-context'
+import {ApiCallbacks} from '../../../../../api/util/base-api/api-callbacks'
+import {RefusedScanBatch, SaleFormContext} from './sale-form-context'
 
-describe('SaleFormContext auto print', () => {
-  let context: SaleFormContext
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [{provide: SaleSessionService, useValue: {}}]
-    })
-    context = TestBed.inject(SaleFormContext)
-  })
-
-  it('asks for a print once a sale is confirmed', () => {
-    context.loadConfirmedSession(defaultSaleSession())
-
-    expect(context.autoPrintAfterConfirm()).toBeTrue()
-  })
-
-  it('stops asking once the print has been started', () => {
-    context.loadConfirmedSession(defaultSaleSession())
-
-    context.markAutoPrinted()
-
-    expect(context.autoPrintAfterConfirm()).toBeFalse()
-  })
-
-  it('does not ask for a print when an ordinary session is loaded', () => {
-    context.loadConfirmedSession(defaultSaleSession())
-
-    context.loadSession(defaultSaleSession())
-
-    expect(context.autoPrintAfterConfirm()).toBeFalse()
-  })
-})
-
-describe('SaleFormContext line removal', () => {
-  let context: SaleFormContext
+describe('SaleFormContext held scans', () => {
+  let saleFormContext: SaleFormContext
   let updateSaleLines: jasmine.Spy
+  let refusedScanBatches: RefusedScanBatch[]
+  const sessionRequestLoading = signal(false)
 
-  const milkIdentity = {transientId: 'milk-line'}
-  const sugarIdentity = {transientId: 'sugar-line'}
+  const sentBarcodes = (callIndex: number): string[] =>
+    updateSaleLines.calls.argsFor(callIndex)[0].barcodesToAddOrIncrement
+  const sentScanBatchId = (callIndex: number): string => updateSaleLines.calls.argsFor(callIndex)[0].scanBatchId
+  const callbacksOf = (callIndex: number): ApiCallbacks<SaleSession> => updateSaleLines.calls.argsFor(callIndex)[1]
+  const sessionRefusing = (...refusedBarcodes: {barcodeValue: string, canRegisterBarcode: boolean}[]): SaleSession => ({
+    ...defaultSaleSession(),
+    id: 'session-1',
+    refusedBarcodes: refusedBarcodes.map(refusedBarcode => ({...refusedBarcode, refusalMessage: 'refused'}))
+  })
 
-  const saleLine = (identity: {transientId: string}, quantity: number): SaleLine => ({
-    identity,
-    unitId: 'pc',
-    quantity,
-    unitPriceOverride: 0
-  } as unknown as SaleLine)
+  const holdScans = (...barcodeValues: string[]) =>
+    barcodeValues.forEach(barcodeValue => saleFormContext.holdScan(barcodeValue))
 
   beforeEach(() => {
     updateSaleLines = jasmine.createSpy('updateSaleLines')
+    refusedScanBatches = []
+    sessionRequestLoading.set(false)
     TestBed.configureTestingModule({
-      providers: [{provide: SaleSessionService, useValue: {updateSaleLines}}]
+      providers: [
+        {provide: SaleSessionService, useValue: {updateSaleLines, selectLoading: sessionRequestLoading}},
+        {provide: SaleActivityService, useValue: {refreshIfLoaded: jasmine.createSpy('refreshIfLoaded')}}
+      ]
     })
-    context = TestBed.inject(SaleFormContext)
-    context.loadSession({
-      ...defaultSaleSession(),
-      saleLines: [saleLine(milkIdentity, 3), saleLine(sugarIdentity, 2)]
-    })
+    saleFormContext = TestBed.inject(SaleFormContext)
+    saleFormContext.refusedScanBatches.subscribe(refusedScanBatch => refusedScanBatches.push(refusedScanBatch))
+    saleFormContext.loadSession({...defaultSaleSession(), id: 'session-1'})
   })
 
-  it('sends a removal through the line request', () => {
-    context.sendLineRequest({removedIdentity: milkIdentity})
+  it('sends the scans held during a request together once it returns, normalized', () => {
+    sessionRequestLoading.set(true)
+    holdScans(' 4006381333931 ', '036000291452')
+    TestBed.tick()
+    expect(updateSaleLines).not.toHaveBeenCalled()
 
-    expect(updateSaleLines).toHaveBeenCalledOnceWith(
-      {additions: [], updates: [], removals: [milkIdentity]},
-      jasmine.anything()
-    )
+    sessionRequestLoading.set(false)
+    TestBed.tick()
+
+    expect(updateSaleLines).toHaveBeenCalledTimes(1)
+    expect(sentBarcodes(0)).toEqual(['4006381333931', '036000291452'])
   })
 
-  it('sends the pending edit of another line with the removal so it is not lost', () => {
-    context.updateLineQuantity(context.saleLines()[1], 5)
+  it('emits the barcodes the session refused with what was sent, resending none of them', () => {
+    holdScans('5901234123457', '4006381333931', '4006381333932', '5901234123457')
+    TestBed.tick()
 
-    context.sendLineRequest({removedIdentity: milkIdentity})
+    callbacksOf(0).onSuccess!(sessionRefusing(
+      {barcodeValue: '5901234123457', canRegisterBarcode: true},
+      {barcodeValue: '4006381333932', canRegisterBarcode: false}
+    ))
+    TestBed.tick()
 
-    expect(updateSaleLines).toHaveBeenCalledOnceWith(
+    expect(refusedScanBatches).toEqual([
       {
-        additions: [],
-        updates: [{identity: sugarIdentity, unitId: 'pc', quantity: 5, unitPriceOverride: null}],
-        removals: [milkIdentity]
-      },
-      jasmine.anything()
-    )
+        refusedBarcodes: [
+          jasmine.objectContaining({barcodeValue: '5901234123457', canRegisterBarcode: true}),
+          jasmine.objectContaining({barcodeValue: '4006381333932', canRegisterBarcode: false})
+        ],
+        sentBarcodeValues: ['5901234123457', '4006381333931', '4006381333932', '5901234123457']
+      }
+    ])
+    expect(updateSaleLines).toHaveBeenCalledTimes(1)
   })
 
-  it('sends the pending edit of the removed line too, since the server skips it', () => {
-    context.updateLineQuantity(context.saleLines()[0], 9)
+  it('emits nothing when the session refused no scan', () => {
+    holdScans('4006381333931')
+    TestBed.tick()
 
-    context.sendLineRequest({removedIdentity: milkIdentity})
+    callbacksOf(0).onSuccess!(sessionRefusing())
 
-    expect(updateSaleLines).toHaveBeenCalledOnceWith(
-      {
-        additions: [],
-        updates: [{identity: milkIdentity, unitId: 'pc', quantity: 9, unitPriceOverride: null}],
-        removals: [milkIdentity]
-      },
-      jasmine.anything()
-    )
+    expect(refusedScanBatches).toEqual([])
   })
 
-  it('reloads the session the server answers with', () => {
-    context.sendLineRequest({removedIdentity: milkIdentity})
-    const answeredSession = {...defaultSaleSession(), saleLines: [saleLine(sugarIdentity, 2)]}
+  it('resends a failed batch alone under its own id with the next scan, then sends that scan in a new batch', () => {
+    holdScans('4006381333931')
+    TestBed.tick()
 
-    updateSaleLines.calls.mostRecent().args[1].onSuccess(answeredSession)
+    callbacksOf(0).onFail!(new HttpErrorResponse({status: 504, error: {message: 'Gateway timeout'}}))
+    TestBed.tick()
+    expect(updateSaleLines).toHaveBeenCalledTimes(1)
 
-    expect(context.saleLines().map(line => line.identity)).toEqual([sugarIdentity])
+    holdScans('036000291452')
+    TestBed.tick()
+
+    expect(updateSaleLines).toHaveBeenCalledTimes(2)
+    expect(sentBarcodes(1)).toEqual(['4006381333931'])
+    expect(sentScanBatchId(1)).toBe(sentScanBatchId(0))
+
+    callbacksOf(1).onSuccess!(sessionRefusing())
+    TestBed.tick()
+
+    expect(updateSaleLines).toHaveBeenCalledTimes(3)
+    expect(sentBarcodes(2)).toEqual(['036000291452'])
+    expect(sentScanBatchId(2)).not.toBe(sentScanBatchId(0))
   })
 
-  it('sends a new product as an addition with no removals', () => {
-    context.sendLineRequest({newProduct: {id: 'tea-product'} as ProductForSale})
+  it('forgets a failed batch when another session loads', () => {
+    holdScans('4006381333931')
+    TestBed.tick()
+    callbacksOf(0).onFail!(new HttpErrorResponse({status: 504, error: {message: 'Gateway timeout'}}))
 
-    expect(updateSaleLines).toHaveBeenCalledOnceWith(
-      {additions: [{locationProductId: 'tea-product', quantity: 1}], updates: [], removals: []},
-      jasmine.anything()
-    )
+    saleFormContext.loadSession({...defaultSaleSession(), id: 'session-2'})
+    TestBed.tick()
+
+    expect(updateSaleLines).toHaveBeenCalledTimes(1)
   })
 
-  it('sends no removals with an ordinary line request', () => {
-    context.sendLineRequest()
+  it('forgets held scans when another session loads', () => {
+    sessionRequestLoading.set(true)
+    holdScans('4006381333931')
 
-    expect(updateSaleLines).toHaveBeenCalledOnceWith(
-      {additions: [], updates: [], removals: []},
-      jasmine.anything()
-    )
+    saleFormContext.loadSession({...defaultSaleSession(), id: 'session-2'})
+    sessionRequestLoading.set(false)
+    TestBed.tick()
+
+    expect(updateSaleLines).not.toHaveBeenCalled()
   })
 })

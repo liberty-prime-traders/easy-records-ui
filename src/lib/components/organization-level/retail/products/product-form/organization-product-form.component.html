@@ -1,12 +1,27 @@
 <esr-loading-container [loading]="dependenciesLoading()">
-  <form class="flex flex-column gap-2" [ngClass]="productFormValue().id ? '' : 'filled-background'" >
-    @let labelSize = originalProduct() ? 3 : 2;
+  <div class="flex form-container flex-column gap-2 filled-background"
+        esrFormActions
+        [signalForm]="productForm()"
+        [processingStatus]="processingStatus()"
+        [fieldMap]="productFormFields"
+        [failureMessages]="failureMessages()">
 
-    <esr-form-field [required]="true" label="Product Name" for="productName" [labelColumnSize]="labelSize">
+    @if (!productIsInactive()) {
+      <div class="flex justify-content-end gap-2 mx-4">
+        <button pButton esrResetAction severity="secondary" (activated)="resetForm()">
+          <i class="pi pi-times"></i> Reset
+        </button>
+        <button pButton esrSaveAction severity="primary" (activated)="upsertProduct()">
+          <i class="pi pi-check"></i> Save
+        </button>
+      </div>
+    }
+
+    <esr-form-field [required]="true" label="Product Name" for="productName">
       <input id="productName" class="flex-grow-1" pInputText [formField]="productForm.productName" />
     </esr-form-field>
 
-    <esr-form-field [required]="true" label="Product Group" for="productGroupId"  [labelColumnSize]="labelSize">
+    <esr-form-field [required]="true" label="Product Group" for="productGroupId">
       <p-select id="productGroupId"
                 class="flex-grow-1"
                 [options]="productGroups()"
@@ -20,7 +35,7 @@
     </esr-form-field>
 
     @if (!originalProduct()) {
-      <esr-form-field [required]="true" label="Base Unit Group" for="baseUnitGroupId" [labelColumnSize]="labelSize">
+      <esr-form-field [required]="true" label="Base Unit Group" for="baseUnitGroupId">
         <p-select id="baseUnitGroupId"
                   class="flex-grow-1"
                   [options]="unitGroups()"
@@ -33,7 +48,7 @@
         </p-select>
       </esr-form-field>
 
-      <esr-form-field [required]="true" label="Base Unit" for="baseUnitId" [labelColumnSize]="labelSize">
+      <esr-form-field [required]="true" label="Base Unit" for="baseUnitId">
         <p-select id="baseUnitId"
                   class="flex-grow-1"
                   [options]="unitValues()"
@@ -45,9 +60,15 @@
       </esr-form-field>
     }
 
-    <esr-form-field  label="Description" for="description" [labelColumnSize]="labelSize">
+    <esr-form-field  label="Description" for="description">
       <input id="description" pInputText [formField]="productForm.description" />
     </esr-form-field>
+
+    <esr-form-feedback class="mx-4"/>
+
+    <esr-product-barcode-panel [productId]="originalProduct()?.id"
+                               [(stagedBarcodeValues)]="stagedBarcodeValues">
+    </esr-product-barcode-panel>
 
     <p-panel class="m-4" header="Assign tags to product" toggleable [collapsed]="true">
       <p-pick-list
@@ -73,25 +94,20 @@
       </p-pick-list>
     </p-panel>
 
-    @if (productIsInactive()) {
-      <button pButton type="button" (click)="reactivateProduct()" severity="success">Reactivate</button>
+    <div class="flex gap-2 justify-content-between mx-4">
+      @if (productIsInactive()) {
+        <button pButton type="button" (click)="reactivateProduct()" class="w-fit" severity="success">
+          Reactivate
+        </button>
 
-    } @else {
-      <esr-forms-buttons [disableReset]="!productForm().dirty"
-                         [disableSave]="productForm().invalid() || !productForm().dirty"
-                         [hideDelete]="!originalProduct()?.id"
-                         [signalForm]="productForm()"
-                         [fieldMap]="productFormFields"
-                         [processingStatus]="processingStatus()"
-                         [failureMessages]="failureMessages()"
-                         deleteLabel="Deactivate"
-                         deleteWarning="Confirm Deactivation of Product?"
-                         deleteInProgressMessage="Deactivating Product..."
-                         (delete)="deactivateProduct()"
-                         (save)="upsertProduct()"
-                         (resetAction)="resetForm()">
-      </esr-forms-buttons>
-    }
+      } @else if(originalProduct()?.id) {
+        <esr-delete-action label="Deactivate"
+                           warning="Confirm Deactivation of Product?"
+                           inProgressMessage="Deactivating Product..."
+                           (confirmed)="deactivateProduct()">
+        </esr-delete-action>
+      }
+    </div>
 
-  </form>
+  </div>
 </esr-loading-container>

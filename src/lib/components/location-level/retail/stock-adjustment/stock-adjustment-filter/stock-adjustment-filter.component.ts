@@ -11,7 +11,7 @@ import {StockAdjustmentCategory} from '../../../../../api/location-level/retail/
 import {EnumToDropdownPipe} from '../../../../../utils/pipes/enum-to-dropdown.pipe'
 import {FormFieldLayout} from '../../../../reusable/form-field/form-field-layout'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
-import {PurchaseProductLookupComponent} from '../../location-product-lookup/purchase-product-lookup/purchase-product-lookup.component'
+import {LOCATION_PRODUCT_LOOKUP} from '../../location-product-lookup/location-product-lookup-providers.directive'
 import {StockAdjustmentFilterState} from './stock-adjustment-filter.state'
 
 @Component({
@@ -26,7 +26,7 @@ import {StockAdjustmentFilterState} from './stock-adjustment-filter.state'
     FormField,
     Select,
     EnumToDropdownPipe,
-    PurchaseProductLookupComponent,
+    ...LOCATION_PRODUCT_LOOKUP,
     FormFieldComponent
   ]
 })

@@ -1,7 +1,10 @@
 import {Component, computed, inject, input, OnInit} from '@angular/core'
 import {FormsModule, ReactiveFormsModule} from '@angular/forms'
 import {ButtonDirective} from 'primeng/button'
+import {Chip} from 'primeng/chip'
 import {Checkbox} from 'primeng/checkbox'
+import {InputGroup} from 'primeng/inputgroup'
+import {InputGroupAddon} from 'primeng/inputgroupaddon'
 import {InputText} from 'primeng/inputtext'
 import {Select} from 'primeng/select'
 import {ProductDetail} from '../../../../../api/cross-tier/retail/product/product-detail.model'
@@ -13,12 +16,16 @@ import {SchemaLevel} from '../../../../../api/platform-level/table-registry/sche
 import {EnumToDropdownPipe} from '../../../../../utils/pipes/enum-to-dropdown.pipe'
 import {FormFieldLayout} from '../../../../reusable/form-field/form-field-layout'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
+import {BarcodeScanDirective} from '../../../../reusable/barcode-scan/barcode-scan.directive'
+import {BarcodeScanIndicatorComponent} from '../../../../reusable/barcode-scan/barcode-scan-indicator.component'
 import {ProductFilterService} from '../product-filter.service'
 
 @Component({
   selector: 'esr-product-filter',
   templateUrl: './product-filter.component.html',
   imports: [
+    InputGroup,
+    InputGroupAddon,
     FormFieldComponent,
     FormsModule,
     InputText,
@@ -26,7 +33,10 @@ import {ProductFilterService} from '../product-filter.service'
     Select,
     EnumToDropdownPipe,
     Checkbox,
-    ButtonDirective
+    ButtonDirective,
+    Chip,
+    BarcodeScanDirective,
+    BarcodeScanIndicatorComponent
   ]
 })
 export class ProductFilterComponent<PRODUCT extends ProductDetail> implements OnInit {
@@ -43,6 +53,8 @@ export class ProductFilterComponent<PRODUCT extends ProductDetail> implements On
 
   readonly productCategories = this.productCategoryService.selectAll
   readonly productTags = this.tagService.productTags
+
+  readonly barcodeValues = this.productFilterService.barcodeValues
 
   readonly referenceNumberPlaceholder = computed(() =>
     this.productFilterService.requireClientSideFilter() ? 'Contains ...' : 'Starts with...'

@@ -18,9 +18,7 @@ import {BaseFormComponent} from '../../../../reusable/base-form.component'
 import {FormButtonsComponent} from '../../../../reusable/form-buttons/form-buttons.component'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
-import {
-  PurchaseProductLookupComponent
-} from '../../location-product-lookup/purchase-product-lookup/purchase-product-lookup.component'
+import {LOCATION_PRODUCT_LOOKUP} from '../../location-product-lookup/location-product-lookup-providers.directive'
 import {StockAdjustmentFormDefinition} from './stock-adjustment-form.definition'
 
 @Component({
@@ -34,7 +32,7 @@ import {StockAdjustmentFormDefinition} from './stock-adjustment-form.definition'
     InputText,
     Select,
     AlternativeUnitsFinderPipe,
-    PurchaseProductLookupComponent,
+    ...LOCATION_PRODUCT_LOOKUP,
     LoadingContainerComponent
   ]
 })
