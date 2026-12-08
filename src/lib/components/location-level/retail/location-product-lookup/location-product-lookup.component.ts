@@ -31,6 +31,8 @@ import {FormFieldComponent} from '../../../reusable/form-field/form-field.compon
 import {HasFilteredDataComponent} from '../../../reusable/has-filtered-data.component'
 import {LocationProductLookupKind, LocationProductLookupKinds} from './location-product-lookup-kinds'
 import {ProductLookupFilterService} from './product-lookup-filter.service'
+import {Module} from '../../../../api/platform-level/organization/module.enum'
+import {ModuleService} from '../../../../utils/access/module.service'
 
 @Component({
   selector: 'esr-location-product-lookup',
@@ -67,6 +69,9 @@ export class LocationProductLookupComponent<KIND extends LocationProductLookupKi
     inject<PaginatedBaseService<LocationProductLookupKinds[KIND], ProductSearchParameters>>(PaginatedBaseService)
 
   private readonly unitConversionGraphService = inject(UnitConversionGraphService)
+
+  private readonly moduleService = inject(ModuleService)
+  protected readonly barcodeScanningGranted = computed(() => this.moduleService.has(Module.BARCODE_SCANNING))
 
   private readonly productFilterService =
     inject<ProductLookupFilterService<LocationProductLookupKinds[KIND]>>(ProductLookupFilterService)

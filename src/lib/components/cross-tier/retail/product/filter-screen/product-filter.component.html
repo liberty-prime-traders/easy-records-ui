@@ -8,37 +8,39 @@
            formControlName="referenceNumber" />
   </esr-form-field>
 
-  <esr-form-field label="Barcodes" for="barcodeValueInput" [layout]="FormFieldDirection.VERTICAL" contentClass="col-12">
-    <div class="flex flex-column gap-2 flex-grow-1">
-      @if (barcodeValues().length > 0) {
-        <div class="flex flex-wrap gap-1">
-          @for (barcodeValue of barcodeValues(); track barcodeValue) {
-            <p-chip [label]="barcodeValue"
-                    [removable]="true"
-                    (onRemove)="productFilterService.removeBarcodeValue(barcodeValue)">
-            </p-chip>
-          }
-        </div>
-      }
+  @if (barcodeScanningGranted()) {
+    <esr-form-field label="Barcodes" for="barcodeValueInput" [layout]="FormFieldDirection.VERTICAL" contentClass="col-12">
+      <div class="flex flex-column gap-2 flex-grow-1">
+        @if (barcodeValues().length > 0) {
+          <div class="flex flex-wrap gap-1">
+            @for (barcodeValue of barcodeValues(); track barcodeValue) {
+              <p-chip [label]="barcodeValue"
+                      [removable]="true"
+                      (onRemove)="productFilterService.removeBarcodeValue(barcodeValue)">
+              </p-chip>
+            }
+          </div>
+        }
 
-      <p-inputgroup>
-        <p-inputgroup-addon>
-          <esr-barcode-scan-indicator [barcodeScanDirective]="barcodeScan"/>
-        </p-inputgroup-addon>
-        <input id="barcodeValueInput"
-               #barcodeValueInput
-               pInputText
-               esrBarcodeScan
-               #barcodeScan="esrBarcodeScan"
-               [activelyListenForScans]="barcodeValues().length < productFilterService.maxBarcodeValues"
-               (barcodeScanned)="productFilterService.addBarcodeValues($event)"
-               placeholder="Scan or type a barcode, press Enter"
-               [disabled]="barcodeValues().length >= productFilterService.maxBarcodeValues"
-               (keydown.enter)="productFilterService.addBarcodeValues(barcodeValueInput.value); barcodeValueInput.value = ''"
-               (paste)="productFilterService.addBarcodeValues($event.clipboardData?.getData('text') ?? ''); $event.preventDefault()"/>
-      </p-inputgroup>
-    </div>
-  </esr-form-field>
+        <p-inputgroup>
+          <p-inputgroup-addon>
+            <esr-barcode-scan-indicator [barcodeScanDirective]="barcodeScan"/>
+          </p-inputgroup-addon>
+          <input id="barcodeValueInput"
+                 #barcodeValueInput
+                 pInputText
+                 esrBarcodeScan
+                 #barcodeScan="esrBarcodeScan"
+                 [activelyListenForScans]="barcodeValues().length < productFilterService.maxBarcodeValues"
+                 (barcodeScanned)="productFilterService.addBarcodeValues($event)"
+                 placeholder="Scan or type a barcode, press Enter"
+                 [disabled]="barcodeValues().length >= productFilterService.maxBarcodeValues"
+                 (keydown.enter)="productFilterService.addBarcodeValues(barcodeValueInput.value); barcodeValueInput.value = ''"
+                 (paste)="productFilterService.addBarcodeValues($event.clipboardData?.getData('text') ?? ''); $event.preventDefault()"/>
+        </p-inputgroup>
+      </div>
+    </esr-form-field>
+  }
 
   <esr-form-field label="Product Categories" for="categoryIds" [layout]="FormFieldDirection.VERTICAL" contentClass="col-12">
     <p-select id="categoryIds"

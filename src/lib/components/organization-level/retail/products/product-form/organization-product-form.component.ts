@@ -47,6 +47,8 @@ import {LoadingContainerComponent} from '../../../../reusable/loading-container/
 import {OrganizationProductFormDefinition} from './organization-product-form.definition'
 import {ProductBarcodePanelComponent} from './product-barcode-panel.component'
 import {ProductFormTagDisplayComponent} from './tag-display.component'
+import {Module} from '../../../../../api/platform-level/organization/module.enum'
+import {ModuleService} from '../../../../../utils/access/module.service'
 
 @Component({
   selector: 'esr-organization-product-form',
@@ -78,6 +80,8 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
   private readonly unitValueService = inject(UnitValueService)
   private readonly unitGroupService = inject(UnitGroupService)
   private readonly tagService = inject(TagService)
+  private readonly moduleService = inject(ModuleService)
+  protected readonly barcodeScanningGranted = computed(() => this.moduleService.has(Module.BARCODE_SCANNING))
   protected override apiService: OrganizationProductService =  this.productService
 
   readonly productCreated = output<EntityId>()

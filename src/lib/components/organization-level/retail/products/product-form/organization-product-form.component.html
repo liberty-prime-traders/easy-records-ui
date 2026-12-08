@@ -66,9 +66,11 @@
 
     <esr-form-feedback class="mx-4"/>
 
-    <esr-product-barcode-panel [productId]="originalProduct()?.id"
-                               [(stagedBarcodeValues)]="stagedBarcodeValues">
-    </esr-product-barcode-panel>
+    @if (barcodeScanningGranted()) {
+      <esr-product-barcode-panel [productId]="originalProduct()?.id"
+                                 [(stagedBarcodeValues)]="stagedBarcodeValues">
+      </esr-product-barcode-panel>
+    }
 
     <p-panel class="m-4" header="Assign tags to product" toggleable [collapsed]="true">
       <p-pick-list
