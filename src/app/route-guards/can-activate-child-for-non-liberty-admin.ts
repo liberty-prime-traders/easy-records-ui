@@ -10,7 +10,7 @@ const LOCATION_DASHBOARD_URL = '/secure/location-dashboard'
 
 const ALLOWED_CHILD_PATHS_BY_DASHBOARD_URL: Record<string, string[]> = {
   [ORGANIZATION_DASHBOARD_URL]: ['summary'],
-  [LOCATION_DASHBOARD_URL]: ['', 'products', 'sales']
+  [LOCATION_DASHBOARD_URL]: ['', 'products', 'sales', 'stock-counts']
 }
 
 @Injectable({providedIn: 'root'})
