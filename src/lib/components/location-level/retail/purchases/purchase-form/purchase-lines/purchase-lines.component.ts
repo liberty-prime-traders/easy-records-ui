@@ -53,6 +53,8 @@ import {LOCATION_PRODUCT_LOOKUP} from '../../../location-product-lookup/location
 import {PurchaseFormContext} from '../form-utils/purchase-form-context'
 import {PurchaseLineFormDefinition} from '../form-utils/purchase-line-form.definition'
 import PurchaseLineModel = PurchaseLineFormDefinition.PurchaseLineModel
+import {Module} from '../../../../../../api/platform-level/organization/module.enum'
+import {ModuleService} from '../../../../../../utils/access/module.service'
 
 @Component({
   selector: 'esr-purchase-lines',
@@ -89,6 +91,8 @@ export class PurchaseLinesComponent {
   private readonly unitConversionGraphService = inject(UnitConversionGraphService)
   private readonly sequentialIdGenerator = inject(SequentialIdGenerator)
   private readonly purchaseBarcodeScanService = inject(PurchaseBarcodeScanService)
+  private readonly moduleService = inject(ModuleService)
+  protected readonly barcodeScanningGranted = computed(() => this.moduleService.has(Module.BARCODE_SCANNING))
   private readonly messageService = inject(MessageService)
 
   private readonly scannedProductLoading = this.purchaseBarcodeScanService.selectLoading

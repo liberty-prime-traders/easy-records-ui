@@ -51,19 +51,21 @@
               </ng-template>
             </esr-location-product-lookup>
 
-            <esr-scanned-barcode-registration documentName="sale">
-              <ng-template #productPicker>
-                <esr-location-product-lookup
-                  kind="sale"
-                  appendTo="body"
-                  [layout]="compactLayout"
-                  (productSelected)="registerScannedBarcode($event)">
-                  <ng-template #productOption let-product>
-                    <esr-sale-product-option [product]="product"/>
-                  </ng-template>
-                </esr-location-product-lookup>
-              </ng-template>
-            </esr-scanned-barcode-registration>
+            @if (barcodeScanningGranted()) {
+              <esr-scanned-barcode-registration documentName="sale">
+                <ng-template #productPicker>
+                  <esr-location-product-lookup
+                    kind="sale"
+                    appendTo="body"
+                    [layout]="compactLayout"
+                    (productSelected)="registerScannedBarcode($event)">
+                    <ng-template #productOption let-product>
+                      <esr-sale-product-option [product]="product"/>
+                    </ng-template>
+                  </esr-location-product-lookup>
+                </ng-template>
+              </esr-scanned-barcode-registration>
+            }
           }
 
           <esr-sale-form-tabs class="flex-grow-1 z-0"/>
