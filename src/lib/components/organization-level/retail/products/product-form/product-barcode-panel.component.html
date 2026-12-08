@@ -12,7 +12,7 @@
              placeholder="Scan or type a barcode"
              [ngModel]="draftBarcodeValue()"
              (ngModelChange)="draftBarcodeValue.set($event)"
-             (keydown.enter)="addBarcode()"/>
+             (keydown.enter)="addBarcode()">
       <button pButton type="button" severity="secondary" (click)="addBarcode()">
         <i class="pi pi-plus"></i> Add
       </button>

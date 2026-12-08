@@ -24,9 +24,7 @@ import {
 } from '../../../../../api/organization-level/retail/unit-conversion/unit-conversion-graph.service'
 import {NullSafePipe} from '../../../../../utils/pipes/null-safe.pipe'
 import {EmptyRowComponent} from '../../../../reusable/empty-row/empty-row.component'
-import {
-  AvailableProductLookupComponent
-} from '../../location-product-lookup/available-product-lookup/available-product-lookup.component'
+import {LOCATION_PRODUCT_LOOKUP} from '../../location-product-lookup/location-product-lookup-providers.directive'
 import {StockTransferFormContext} from '../stock-transfer-form/stock-transfer-form-context'
 import {StockTransferLineFormDefinition} from './stock-transfer-line-form.definition'
 import {StockTransferLineHasChangedPipe} from './stock-transfer-line-has-changed.pipe'
@@ -47,7 +45,7 @@ import StockTransferLineFormModel = StockTransferLineFormDefinition.StockTransfe
     UnitDescriptionPipe,
     EmptyRowComponent,
     StockTransferLineHasChangedPipe,
-    AvailableProductLookupComponent,
+    ...LOCATION_PRODUCT_LOOKUP,
     Badge,
     Chip
   ]

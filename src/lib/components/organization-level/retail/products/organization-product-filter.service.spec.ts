@@ -37,6 +37,7 @@ describe('OrganizationProductFilterService in client-side mode', () => {
 
   afterEach(() => {
     filterSubscription.unsubscribe()
+    httpTestingController.verify()
   })
 
   it('reloads when the status filter asks for a status the loaded products were not fetched with', fakeAsync(() => {

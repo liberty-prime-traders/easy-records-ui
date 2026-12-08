@@ -31,8 +31,7 @@ export interface BarcodeKeyOutcome {
 const DIGIT_CODE = /^(?:Digit|Numpad)([0-9])$/
 const TERMINATOR_CODES = new Set(['Enter', 'NumpadEnter', 'Tab'])
 
-// Read from the physical key, so a scanner is recognised on AZERTY and other layouts where the
-// digit row types symbols; typedText keeps what the key really typed, for giving it back
+// Read from the physical key, so a scanner is recognised on AZERTY and other layouts where the digit row types symbols
 export function scanKeyOf(keyboardEvent: KeyboardEvent): ScanKey {
   const digit = DIGIT_CODE.exec(keyboardEvent.code)?.[1]
   return {
@@ -42,8 +41,8 @@ export function scanKeyOf(keyboardEvent: KeyboardEvent): ScanKey {
   }
 }
 
-// The first key of a burst always reaches the page, since nothing tells it apart from typing yet;
-// every later fast digit is held back, and given back as releasedText if the burst is not a scan
+// The first key of a burst is not held here, since nothing tells it apart from typing yet; the registry holds it
+// only for a focused widget that is not a text field
 export class BarcodeScanDetector {
 
   private burstDigits = ''

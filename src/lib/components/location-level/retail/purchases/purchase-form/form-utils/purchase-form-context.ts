@@ -29,6 +29,7 @@ export class PurchaseFormContext {
 
   readonly keysForLinesBeingEdited = signal<Record<string, boolean>>({})
   readonly isEditingLines = computed(() => Object.keys(this.keysForLinesBeingEdited()).length > 0)
+  private readonly removedLineIds = signal<string[]>([])
 
   readonly isDraftOrNew = computed(() => {
     const purchaseStatus = this.purchaseStatus()
@@ -54,6 +55,7 @@ export class PurchaseFormContext {
       this.formIsVisible.set(true)
       this.originalPurchase.set(purchase)
       this.purchaseForm().reset(PurchaseFormDefinition.convertToFormModel(purchase, this.zonedDatesService))
+      this.clearLineChangesOutsideTheForm()
     }
   }
 
@@ -61,6 +63,7 @@ export class PurchaseFormContext {
     this.formIsVisible.set(true)
     this.originalPurchase.set(null)
     this.purchaseForm().reset(PurchaseFormDefinition.createDefaultPurchaseFormModel())
+    this.clearLineChangesOutsideTheForm()
   }
 
   hideForm() {
@@ -69,10 +72,30 @@ export class PurchaseFormContext {
 
   resetForm() {
     this.purchaseForm().reset(PurchaseFormDefinition.convertToFormModel(this.originalPurchase(), this.zonedDatesService))
+    this.clearLineChangesOutsideTheForm()
   }
 
   getSavableFormValue(): Partial<Purchase> {
-    return PurchaseFormDefinition.convertToBackendModel(this.purchaseFormValue(), this.zonedDatesService)
+    return PurchaseFormDefinition.convertToBackendModel(
+      this.purchaseFormValue(), this.removedLineIds(), this.zonedDatesService
+    )
+  }
+
+  removeLine(referenceNumber: string) {
+    const removedLine = this.purchaseLinesArray().find(line => line.referenceNumber === referenceNumber)
+    if (!removedLine) {
+      return
+    }
+    if (removedLine.id) {
+      this.removedLineIds.update(lineIds => [...lineIds, removedLine.id])
+    }
+    this.purchaseForm.purchaseLines().value.update(lines => lines.filter(line => line !== removedLine))
+    this.purchaseForm.purchaseLines().markAsDirty()
+  }
+
+  private clearLineChangesOutsideTheForm() {
+    this.keysForLinesBeingEdited.set({})
+    this.removedLineIds.set([])
   }
 
 }

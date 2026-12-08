@@ -24,6 +24,9 @@ export class BarcodeScanRegistry {
   private readonly barcodeScanDetector = new BarcodeScanDetector()
   private releaseTimer?: ReturnType<typeof setTimeout>
   private burstStartSnapshot?: EditableFieldSnapshot
+  private heldWidgetKeydowns: KeyboardEvent[] = []
+  private replayingHeldKeydowns = false
+  private lastScanAt = Number.NEGATIVE_INFINITY
 
   // Capture phase, so a scan is taken before any focused field or shortcut handler sees its keys
   private readonly keydownListener = (keyboardEvent: KeyboardEvent) => this.onKeydown(keyboardEvent)
@@ -50,6 +53,9 @@ export class BarcodeScanRegistry {
   }
 
   private onKeydown(keyboardEvent: KeyboardEvent) {
+    if (this.replayingHeldKeydowns) {
+      return
+    }
     const ignoreEvent = keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.altKey
       || keyboardEvent.isComposing || keyboardEvent.repeat
     if (ignoreEvent) {
@@ -57,7 +63,16 @@ export class BarcodeScanRegistry {
       return
     }
 
-    const barcodeKeyOutcome = this.barcodeScanDetector.onKey(scanKeyOf(keyboardEvent), keyboardEvent.timeStamp)
+    const scanKey = scanKeyOf(keyboardEvent)
+    // Scanners with a CR+LF or Enter+Tab suffix send a second terminator, which would submit a form or open a select
+    if (scanKey.isTerminator && this.followsScan(keyboardEvent.timeStamp)) {
+      this.swallow(keyboardEvent)
+      return
+    }
+    const barcodeKeyOutcome = this.barcodeScanDetector.onKey(scanKey, keyboardEvent.timeStamp)
+    if (barcodeKeyOutcome.decision === 'start' || barcodeKeyOutcome.decision === 'pass') {
+      this.replayHeldWidgetKeydowns()
+    }
     if (barcodeKeyOutcome.decision !== 'scan') {
       this.insertIntoFocusedField(barcodeKeyOutcome.releasedText)
     }
@@ -66,14 +81,23 @@ export class BarcodeScanRegistry {
       case 'start':
         this.burstStartSnapshot = this.snapshotFocusedField()
         this.cancelRelease()
+        if (!this.burstStartSnapshot && this.topVisibleReceiver()) {
+          this.holdWidgetKeydown(keyboardEvent)
+          this.scheduleRelease()
+        }
         return
       case 'hold':
         this.swallow(keyboardEvent)
+        if (this.heldWidgetKeydowns.length > 0) {
+          this.heldWidgetKeydowns.push(keyboardEvent)
+        }
         this.scheduleRelease()
         return
       case 'scan': {
         this.swallow(keyboardEvent)
         this.cancelRelease()
+        this.heldWidgetKeydowns = []
+        this.lastScanAt = keyboardEvent.timeStamp
         const topVisibleReceiver = this.topVisibleReceiver()
         if (!topVisibleReceiver) {
           // No scanner on screen: the barcode stays typed, but its Enter must not submit a form
@@ -91,6 +115,10 @@ export class BarcodeScanRegistry {
       case 'pass':
         this.cancelRelease()
     }
+  }
+
+  private followsScan(timestamp: number): boolean {
+    return timestamp - this.lastScanAt <= DEFAULT_BARCODE_SCAN_TIMING.maxTerminatorGapMs
   }
 
   private topVisibleReceiver(): BarcodeScanReceiver | undefined {
@@ -116,8 +144,42 @@ export class BarcodeScanRegistry {
     this.releaseTimer = undefined
   }
 
+  private holdWidgetKeydown(keyboardEvent: KeyboardEvent) {
+    this.swallow(keyboardEvent)
+    this.heldWidgetKeydowns = [keyboardEvent]
+  }
+
+  // Replayed keydowns are untrusted, so they reach the widget's own key handlers but type nothing by default
+  private replayHeldWidgetKeydowns() {
+    const heldWidgetKeydowns = this.heldWidgetKeydowns
+    this.heldWidgetKeydowns = []
+    this.replayingHeldKeydowns = true
+    try {
+      heldWidgetKeydowns.forEach(heldKeydown => heldKeydown.target?.dispatchEvent(this.copyOf(heldKeydown)))
+    } finally {
+      this.replayingHeldKeydowns = false
+    }
+  }
+
+  private copyOf(keyboardEvent: KeyboardEvent): KeyboardEvent {
+    return new KeyboardEvent(keyboardEvent.type, {
+      key: keyboardEvent.key,
+      code: keyboardEvent.code,
+      location: keyboardEvent.location,
+      shiftKey: keyboardEvent.shiftKey,
+      bubbles: true,
+      cancelable: true,
+      composed: true
+    })
+  }
+
   private releaseHeldText() {
     this.cancelRelease()
+    if (this.heldWidgetKeydowns.length > 0) {
+      this.barcodeScanDetector.flush()
+      this.replayHeldWidgetKeydowns()
+      return
+    }
     if (this.barcodeScanDetector.isHolding) {
       this.insertIntoFocusedField(this.barcodeScanDetector.flush())
     } else {
