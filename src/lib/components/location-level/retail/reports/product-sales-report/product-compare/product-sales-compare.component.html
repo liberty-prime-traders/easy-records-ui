@@ -9,11 +9,15 @@
   <div class="flex gap-3 align-items-center">
     <div class="flex flex-column gap-2 flex-grow-1">
       @if (canAddProduct()) {
-        <esr-available-product-lookup class="flex-grow-1"
-                                      [layout]="FormFieldLayout.COMPACT"
-                                      [selectedProductIds]="selectedIds()"
-                                      (productSelected)="addProduct($event)">
-        </esr-available-product-lookup>
+        <esr-location-product-lookup kind="available"
+                                     class="flex-grow-1"
+                                     [layout]="FormFieldLayout.COMPACT"
+                                     [selectedProductIds]="selectedIds()"
+                                     (productSelected)="addProduct($event)">
+          <ng-template #productOption let-product>
+            <esr-available-product-option [product]="product"/>
+          </ng-template>
+        </esr-location-product-lookup>
       }
 
       <div class="flex flex-wrap gap-2">

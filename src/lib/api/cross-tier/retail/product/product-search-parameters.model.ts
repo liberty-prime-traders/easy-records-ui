@@ -8,4 +8,5 @@ export interface ProductSearchParameters {
   tagIds?: string[]
   statusList?: ProductStatus[]
   excludeIds?: EntityId[]
+  barcodeValues?: string[]
 }

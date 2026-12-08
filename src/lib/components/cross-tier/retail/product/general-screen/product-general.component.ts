@@ -2,6 +2,7 @@ import {NgClass, NgTemplateOutlet} from '@angular/common'
 import {Component, computed, inject, input, signal} from '@angular/core'
 import {toSignal} from '@angular/core/rxjs-interop'
 import {FormControl, FormsModule} from '@angular/forms'
+import {EntityId} from '@ngrx/signals/entities'
 import {BlockUIModule} from 'primeng/blockui'
 import {ButtonDirective} from 'primeng/button'
 import {Divider} from 'primeng/divider'
@@ -18,6 +19,9 @@ import {
   OpeningStockBulkUploadComponent
 } from '../../../../location-level/retail/opening-stock/opening-stock-bulk-upload.component'
 import {BulkProductImportComponent} from '../../../../organization-level/retail/products/bulk-product-import/bulk-product-import.component'
+import {
+  OrganizationProductDetailComponent
+} from '../../../../organization-level/retail/products/product-detail/organization-product-detail.component'
 import {OrganizationProductFormComponent} from '../../../../organization-level/retail/products/product-form/organization-product-form.component'
 import {AutoStretchDirective} from '../../../../reusable/auto-stretch.directive'
 import {HasFilteredDataComponent} from '../../../../reusable/has-filtered-data.component'
@@ -37,6 +41,7 @@ import {ProductGridComponent} from '../product-grid/product-grid.component'
     ButtonDirective,
     BulkProductImportComponent,
     OrganizationProductFormComponent,
+    OrganizationProductDetailComponent,
     ProductFilterComponent,
     SearchComponent,
     Message,
@@ -64,6 +69,7 @@ export class ProductGeneralComponent<PRODUCT extends ProductDetail> extends HasF
   readonly SchemaLevel = SchemaLevel
   readonly schemaLevel = input.required<SchemaLevel>()
 
+  readonly selectedProductId = signal<EntityId | undefined>(undefined)
   readonly addingNewProductIsActive = signal(false)
   readonly rowIsExpanded = signal<boolean>(false)
   readonly showBulkImportScreen = signal(false)
@@ -83,6 +89,11 @@ export class ProductGeneralComponent<PRODUCT extends ProductDetail> extends HasF
 
   hideScreenThatAddsNewProduct() {
     this.addingNewProductIsActive.set(false)
+  }
+
+  openCreatedProduct(createdProductId: EntityId) {
+    this.hideScreenThatAddsNewProduct()
+    this.selectedProductId.set(createdProductId)
   }
 
   toggleBulkImport() {

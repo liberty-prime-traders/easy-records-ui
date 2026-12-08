@@ -15,6 +15,8 @@ export interface SaleSessionLineRequest {
   additions: SaleSessionLineAddRequest[]
   updates: SaleSessionLineUpdateRequest[]
   removals: SessionIdentity[]
+  barcodesToAddOrIncrement?: string[]
+  scanBatchId?: string
 }
 
 export interface SaleSessionLineAddRequest {

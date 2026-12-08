@@ -57,6 +57,18 @@ export namespace PurchaseLineFormDefinition {
     }
   }
 
+  export const withQuantitiesRecalculated = (line: PurchaseLineModel): PurchaseLineModel => {
+    const quantityNetOrdered = line.quantityOrdered - (line.quantityCanceled ?? 0)
+    const quantityPendingDelivery = quantityNetOrdered - (line.quantityDelivered ?? 0)
+    return {
+      ...line,
+      quantityNetOrdered,
+      quantityPendingDelivery,
+      canceledWithoutSingleDelivery: quantityPendingDelivery + (line.quantityDelivered ?? 0) === 0,
+      lineTotal: quantityNetOrdered * line.unitCost
+    }
+  }
+
   export const convertLinesToFormModel = (lines: Partial<PurchaseLine>[]): PurchaseLineModel[] =>
     lines.map(line => ({
       id: line.id as string ?? '',

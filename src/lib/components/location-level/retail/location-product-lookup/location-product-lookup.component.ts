@@ -1,34 +1,80 @@
-import {Component, computed, effect, inject, input, OnInit, output, TemplateRef, untracked} from '@angular/core'
+import {NgTemplateOutlet} from '@angular/common'
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  contentChild,
+  effect,
+  inject,
+  input,
+  OnInit,
+  output,
+  TemplateRef,
+  untracked,
+  viewChild
+} from '@angular/core'
 import {EntityId} from '@ngrx/signals/entities'
-import {ProductCore} from '../../../../api/cross-tier/retail/product/product-core.model'
+import {InputGroup} from 'primeng/inputgroup'
+import {InputGroupAddon} from 'primeng/inputgroupaddon'
+import {Select} from 'primeng/select'
+import {Skeleton} from 'primeng/skeleton'
+import {AppendTo} from 'primeng/types/shared'
 import {ProductSearchParameters} from '../../../../api/cross-tier/retail/product/product-search-parameters.model'
 import {UnitConversionGraphService} from '../../../../api/organization-level/retail/unit-conversion/unit-conversion-graph.service'
 import {PaginatedBaseService} from '../../../../api/util/paginated-api/paginated-base.service'
-import {PaginatedModel} from '../../../../api/util/paginated-api/paginated.model'
 import {ProductLabelPipe} from '../../../../utils/pipes/product-label.pipe'
 import {toSelectItems} from '../../../../utils/types/select-item.type'
+import {BarcodeScanDirective} from '../../../reusable/barcode-scan/barcode-scan.directive'
+import {BarcodeScanIndicatorComponent} from '../../../reusable/barcode-scan/barcode-scan-indicator.component'
 import {FormFieldLayout} from '../../../reusable/form-field/form-field-layout'
+import {FormFieldComponent} from '../../../reusable/form-field/form-field.component'
 import {HasFilteredDataComponent} from '../../../reusable/has-filtered-data.component'
+import {LocationProductLookupKind, LocationProductLookupKinds} from './location-product-lookup-kinds'
 import {ProductLookupFilterService} from './product-lookup-filter.service'
 
-@Component({selector: 'esr-product-lookup', template: ''})
-export abstract class LocationProductLookupComponent<LOOKUP extends ProductCore & PaginatedModel>
+@Component({
+  selector: 'esr-location-product-lookup',
+  templateUrl: 'location-product-lookup.component.html',
+  imports: [
+    FormFieldComponent,
+    Select,
+    Skeleton,
+    InputGroup,
+    InputGroupAddon,
+    NgTemplateOutlet,
+    BarcodeScanDirective,
+    BarcodeScanIndicatorComponent
+  ]
+})
+export class LocationProductLookupComponent<KIND extends LocationProductLookupKind>
   extends HasFilteredDataComponent implements OnInit {
 
+  readonly kind = input.required<KIND>()
   readonly layout = input(FormFieldLayout.HORIZONTAL)
-  readonly contentClass = computed(() => this.layout() === FormFieldLayout.COMPACT ? 'w-full' : 'col-5')
-  readonly templateRef = input<TemplateRef<unknown>>()
   readonly selectedProductIds = input<string[]>([])
-  readonly productSelected = output<LOOKUP>()
+  readonly appendTo = input<AppendTo>()
+  readonly productSelected = output<LocationProductLookupKinds[KIND]>()
+  readonly supportsBarcodeScanning = input(false, {transform: booleanAttribute})
+  readonly pauseScans = input(false)
+
+  readonly barcodeScanned = output<string>()
+  readonly productOptionTemplate = contentChild<TemplateRef<unknown>>('productOption')
+  private readonly productSelect = viewChild.required(Select)
+
+  readonly contentClass = computed(() => this.layout() === FormFieldLayout.COMPACT ? 'w-full' : 'col-5')
 
   private readonly productQuickSearchService =
-    inject<PaginatedBaseService<LOOKUP, ProductSearchParameters>>(PaginatedBaseService)
+    inject<PaginatedBaseService<LocationProductLookupKinds[KIND], ProductSearchParameters>>(PaginatedBaseService)
 
   private readonly unitConversionGraphService = inject(UnitConversionGraphService)
-  private readonly productFilterService = inject<ProductLookupFilterService<LOOKUP>>(ProductLookupFilterService)
+
+  private readonly productFilterService =
+    inject<ProductLookupFilterService<LocationProductLookupKinds[KIND]>>(ProductLookupFilterService)
   protected override readonly applyFilters$ = this.productFilterService.applyFilters$
 
   private readonly searchValueFormControl = this.productFilterService.filterForm.get('searchText')
+
+  readonly listenForScans = computed(() => !this.pauseScans())
 
   pushToSearch(searchText: string) {
     this.searchValueFormControl?.setValue(searchText)
@@ -39,7 +85,7 @@ export abstract class LocationProductLookupComponent<LOOKUP extends ProductCore 
   )
 
   readonly productsMap = computed(() => {
-    const map = new Map<EntityId, LOOKUP>()
+    const map = new Map<EntityId, LocationProductLookupKinds[KIND]>()
     this.productFilterService.filteredProducts().forEach(product => map.set(product.id, product))
     return map
   })
@@ -71,11 +117,11 @@ export abstract class LocationProductLookupComponent<LOOKUP extends ProductCore 
     super.ngOnInit()
   }
 
-  private readonly extractLabelFromProduct = (product: LOOKUP): string => {
+  private readonly extractLabelFromProduct = (product: LocationProductLookupKinds[KIND]): string => {
     return ProductLabelPipe.prototype.transform(product)
   }
 
-  private readonly extractValueFromProduct = (product: LOOKUP): EntityId => {
+  private readonly extractValueFromProduct = (product: LocationProductLookupKinds[KIND]): EntityId => {
     return product.id as EntityId
   }
 
@@ -83,6 +129,13 @@ export abstract class LocationProductLookupComponent<LOOKUP extends ProductCore 
     const selectedProduct = this.productsMap().get(locationProductId)
     if (selectedProduct && !selectedProduct.placeholder) {
       this.productSelected.emit(selectedProduct)
+    }
+  }
+
+  emitPickedProduct(locationProductId: EntityId) {
+    if (locationProductId) {
+      this.emitSelectedProduct(locationProductId)
+      this.productSelect().clear()
     }
   }
 }

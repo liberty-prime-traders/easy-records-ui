@@ -37,14 +37,36 @@
           </esr-form-field>
 
           @if (canAddProducts()) {
-            <esr-sale-product-lookup
-              class="px-3"
+            <esr-location-product-lookup
+              kind="sale"
+              class="px-3 z-1"
+              supportsBarcodeScanning
+              [pauseScans]="registrationIsOpen()"
+              (barcodeScanned)="holdScan($event)"
               (productSelected)="sendLineRequest($event)"
               [selectedProductIds]="selectedProductIds()">
-            </esr-sale-product-lookup>
+
+              <ng-template #productOption let-product>
+                <esr-sale-product-option [product]="product"/>
+              </ng-template>
+            </esr-location-product-lookup>
+
+            <esr-scanned-barcode-registration documentName="sale">
+              <ng-template #productPicker>
+                <esr-location-product-lookup
+                  kind="sale"
+                  appendTo="body"
+                  [layout]="compactLayout"
+                  (productSelected)="registerScannedBarcode($event)">
+                  <ng-template #productOption let-product>
+                    <esr-sale-product-option [product]="product"/>
+                  </ng-template>
+                </esr-location-product-lookup>
+              </ng-template>
+            </esr-scanned-barcode-registration>
           }
 
-          <esr-sale-form-tabs class="flex-grow-1"/>
+          <esr-sale-form-tabs class="flex-grow-1 z-0"/>
         </div>
 
         @if (isPendingConsolidation()) {
@@ -57,3 +79,4 @@
   }
 
 </esr-loading-container>
+

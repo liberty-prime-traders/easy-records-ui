@@ -6,7 +6,7 @@ import {toErrorMessages} from '../../../utils/form-validation'
   selector: 'esr-error-summary',
   styles: `
     ul {
-      padding-inline-start: 20px;
+      padding-inline-start: 20px
     }
   `,
   template: `
@@ -27,10 +27,22 @@ export class ErrorSummaryComponent<T> {
 
   readonly errorMessages = computed(() => {
     const messages = this.regularErrorMessages() ?? []
-    if (this.fieldMap()) {
-      return messages.concat(toErrorMessages(this.fieldMap()!, this.signalFormErrors()))
-    }
-    return messages
+    const fieldMap = this.fieldMap()
+
+    const allMessages = fieldMap
+      ? messages.concat(toErrorMessages(fieldMap, this.signalFormErrors()))
+      : messages
+
+    const seen = new Set<string>()
+
+    return allMessages.filter(message => {
+      const key = message.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+      if (seen.has(key)) return false
+
+      seen.add(key)
+      return true
+    })
   })
 
 }

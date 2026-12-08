@@ -1,4 +1,3 @@
-import {NgClass} from '@angular/common'
 import {
   Component,
   computed,
@@ -13,6 +12,7 @@ import {
   untracked
 } from '@angular/core'
 import {FormsModule} from '@angular/forms'
+import {EntityId} from '@ngrx/signals/entities'
 import {form, FormField} from '@angular/forms/signals'
 import {ButtonDirective} from 'primeng/button'
 import {InputText} from 'primeng/inputtext'
@@ -20,23 +20,32 @@ import {Panel} from 'primeng/panel'
 import {PickList} from 'primeng/picklist'
 import {Select} from 'primeng/select'
 import {ProductStatus} from '../../../../../api/cross-tier/retail/product/product-status.enum'
+import {Tag} from '../../../../../api/organization-level/core/tag/tag.model'
+import {TagService} from '../../../../../api/organization-level/core/tag/tag.service'
 import {ProductCategory} from '../../../../../api/organization-level/retail/product-category/product-category.model'
-import {ProductCategoryService} from '../../../../../api/organization-level/retail/product-category/product-category.service'
+import {
+  ProductCategoryService
+} from '../../../../../api/organization-level/retail/product-category/product-category.service'
 import {ProductGroup} from '../../../../../api/organization-level/retail/product-group/product-group.model'
 import {ProductGroupService} from '../../../../../api/organization-level/retail/product-group/product-group.service'
 import {OrganizationProduct} from '../../../../../api/organization-level/retail/product/organization-product.model'
-import {OrganizationProductService} from '../../../../../api/organization-level/retail/product/organization-product.service'
-import {Tag} from '../../../../../api/organization-level/core/tag/tag.model'
-import {TagService} from '../../../../../api/organization-level/core/tag/tag.service'
+import {
+  OrganizationProductService
+} from '../../../../../api/organization-level/retail/product/organization-product.service'
 import {UnitGroupService} from '../../../../../api/organization-level/retail/unit-group/unitgroup.service'
 import {UnitValue} from '../../../../../api/organization-level/retail/unit-value/unitvalue.model'
 import {UnitValueService} from '../../../../../api/organization-level/retail/unit-value/unitvalue.service'
 import {ToSelectItemOptions, toSelectItems} from '../../../../../utils/types/select-item.type'
 import {BaseFormComponent} from '../../../../reusable/base-form.component'
-import {FormButtonsComponent} from '../../../../reusable/form-buttons/form-buttons.component'
+import {DeleteActionComponent} from '../../../../reusable/form-actions/delete-action.component'
+import {FormActionsDirective} from '../../../../reusable/form-actions/form-actions.directive'
+import {FormFeedbackComponent} from '../../../../reusable/form-actions/form-feedback.component'
+import {ResetActionDirective} from '../../../../reusable/form-actions/reset-action.directive'
+import {SaveActionDirective} from '../../../../reusable/form-actions/save-action.directive'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
 import {OrganizationProductFormDefinition} from './organization-product-form.definition'
+import {ProductBarcodePanelComponent} from './product-barcode-panel.component'
 import {ProductFormTagDisplayComponent} from './tag-display.component'
 
 @Component({
@@ -44,13 +53,17 @@ import {ProductFormTagDisplayComponent} from './tag-display.component'
   templateUrl: 'organization-product-form.component.html',
   imports: [
     InputText,
-    FormButtonsComponent,
+    FormActionsDirective,
+    SaveActionDirective,
+    ResetActionDirective,
+    DeleteActionComponent,
+    FormFeedbackComponent,
     FormFieldComponent,
     Select,
     FormField,
     Panel,
     ProductFormTagDisplayComponent,
-    NgClass,
+    ProductBarcodePanelComponent,
     FormsModule,
     PickList,
     ButtonDirective,
@@ -67,7 +80,7 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
   private readonly tagService = inject(TagService)
   protected override apiService: OrganizationProductService =  this.productService
 
-  readonly productCreated = output<void>()
+  readonly productCreated = output<EntityId>()
   readonly productUpdated = output<void>()
 
   @Input()
@@ -80,6 +93,7 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
   }
 
   readonly originalProduct = signal<OrganizationProduct|undefined>(undefined)
+  readonly stagedBarcodeValues = signal<string[]>([])
   private readonly selectedBaseUnitGroupId = computed(() => this.productFormValue().baseUnitGroupId)
   private readonly productTags = this.tagService.productTags
   readonly unitGroups = this.unitGroupService.selectAll
@@ -143,6 +157,7 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
   resetForm() {
     this.productFormValue.set(OrganizationProductFormDefinition.convertToFormModel(this.originalProduct()))
     this.selectedTags.set(Array.from(this.originalProduct()?.activeTags ?? []))
+    this.stagedBarcodeValues.set([])
   }
 
   onTagMove() {
@@ -154,8 +169,16 @@ export class OrganizationProductFormComponent extends BaseFormComponent<Organiza
     const updatedProduct: Partial<OrganizationProduct> = OrganizationProductFormDefinition.convertToBackendModel(this.productFormValue())
     if (updatedProduct.id) {
       this.productService.put(updatedProduct, {onSuccess: () => this.productUpdated.emit()})
+    } else if (this.stagedBarcodeValues().length > 0) {
+      this.productService.createWithBarcodes(
+        {...updatedProduct, barcodeValues: this.stagedBarcodeValues()},
+        {onSuccess: createdProduct => this.productCreated.emit(createdProduct.id)}
+      )
     } else {
-      this.productService.post(updatedProduct, {onSuccess: () => this.productCreated.emit()})
+      this.productService.post(
+        updatedProduct,
+        {onSuccess: createdProduct => this.productCreated.emit(createdProduct.id)}
+      )
     }
   }
 

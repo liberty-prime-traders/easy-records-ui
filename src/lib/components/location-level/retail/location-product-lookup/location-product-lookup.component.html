@@ -1,18 +1,35 @@
-<esr-form-field label="Search Products"
-                [layout]="layout()"
-                [contentClass]="contentClass()">
+<esr-form-field label="Search Products" [layout]="layout()" [contentClass]="contentClass()">
+  @if (supportsBarcodeScanning()) {
+    <p-inputgroup esrBarcodeScan
+                  #lookupScan="esrBarcodeScan"
+                  [activelyListenForScans]="listenForScans()"
+                  (barcodeScanned)="barcodeScanned.emit($event)">
+      <p-inputgroup-addon>
+        <esr-barcode-scan-indicator [barcodeScanDirective]="lookupScan"/>
+      </p-inputgroup-addon>
+
+      <ng-container *ngTemplateOutlet="productSelectTemplate"/>
+    </p-inputgroup>
+  } @else {
+    <ng-container *ngTemplateOutlet="productSelectTemplate"/>
+  }
+</esr-form-field>
+
+<ng-template #productSelectTemplate>
   <p-select [options]="productOptions()"
             [loading]="dependenciesLoading()"
             [filter]="true"
+            [appendTo]="appendTo()"
             (onFilter)="pushToSearch($event.filter)"
-            (onClick)="emitSelectedProduct(productSelect.value); productSelect.clear()"
-            #productSelect
+            (onChange)="emitPickedProduct($event.value)"
             class="w-full"
             dataKey="value">
 
-    @if (templateRef()) {
-      <ng-template let-product #item>
-        <ng-container *ngTemplateOutlet="templateRef(); context: {$implicit: productsMap().get(product.value)}"/>
+    @if (productOptionTemplate(); as productOptionTemplate) {
+      <ng-template let-selectItem #item>
+        @if (productsMap().get(selectItem.value); as lookupProduct) {
+          <ng-container *ngTemplateOutlet="productOptionTemplate; context: {$implicit: lookupProduct}"/>
+        }
       </ng-template>
     }
 
@@ -23,6 +40,5 @@
         No products found.
       }
     </ng-template>
-
   </p-select>
-</esr-form-field>
+</ng-template>

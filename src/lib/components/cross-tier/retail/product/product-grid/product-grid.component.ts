@@ -1,6 +1,7 @@
 import {CurrencyPipe, NgClass, NgTemplateOutlet} from '@angular/common'
-import {Component, computed, effect, inject, input, signal, viewChild} from '@angular/core'
+import {Component, computed, effect, inject, input, output, signal, viewChild} from '@angular/core'
 import {FormsModule} from '@angular/forms'
+import {EntityId} from '@ngrx/signals/entities'
 import {ButtonDirective} from 'primeng/button'
 import {Skeleton} from 'primeng/skeleton'
 import {Table, TableModule} from 'primeng/table'
@@ -18,9 +19,6 @@ import {NullishToZeroPipe} from '../../../../../utils/pipes/nullish-to-zero.pipe
 import {
   LocationProductFormComponent
 } from '../../../../location-level/retail/location-products/location-product-form/location-product-form.component'
-import {
-  OrganizationProductFormComponent
-} from '../../../../organization-level/retail/products/product-form/organization-product-form.component'
 import {AutoStretchDirective} from '../../../../reusable/auto-stretch.directive'
 import {EmptyRowComponent} from '../../../../reusable/empty-row/empty-row.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
@@ -37,7 +35,6 @@ import {ProductFilterService} from '../product-filter.service'
     NgClass,
     Tag,
     NgTemplateOutlet,
-    OrganizationProductFormComponent,
     LocationProductFormComponent,
     Skeleton,
     AutoStretchDirective,
@@ -56,6 +53,7 @@ export class ProductGridComponent<PRODUCT extends ProductDetail> {
   protected readonly table = viewChild.required(Table)
   readonly schemaLevel = input.required<SchemaLevel>()
 
+  readonly productSelected = output<EntityId>()
   readonly rowIsExpanded = signal<boolean>(false)
   readonly products = this.productFilterService.filteredProducts
   protected readonly loading = this.productSearchService.selectLoading
