@@ -36,6 +36,9 @@ export class OrganizationNavContentComponent {
   launchOrganization(domain?: string) {
     const alreadySelected = domain === this.sessionContextService.selectedOrganization()?.subdomain
     if (alreadySelected) return
-    this.organizationLaunchService.launchOrganization(domain, () => window.location.reload())
+    this.organizationLaunchService.launchOrganization(domain, () => {
+      this.closePopOver.emit()
+      window.location.reload()
+    })
   }
 }

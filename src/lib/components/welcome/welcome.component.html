@@ -16,18 +16,25 @@
       </div>
 
     } @else {
-      <div class="w-full flex justify-content-between align-items-center">
+      <div class="w-full flex flex-column md:flex-row justify-content-between align-items-stretch md:align-items-center gap-2">
         @if (isLoggedIn()) {
           @if (screenSizeService.isMobileNavigation$ | async) {
-            <button
-              pButton
-              class="mobile-menu-button"
-              (click)="toggleMobileMenu()"
-              aria-label="Open navigation menu"
-              aria-controls="welcome-mobile-navigation"
-              [attr.aria-expanded]="mobileMenuOpen()">
-              <i class="pi pi-bars"></i>
-            </button>
+            <div class="mobile-header w-full flex align-items-center justify-content-between p-2">
+              <button
+                pButton
+                text
+                class="m-2"
+                (click)="toggleMobileMenu()"
+                aria-label="Open navigation menu"
+                aria-controls="welcome-mobile-navigation"
+                [attr.aria-expanded]="mobileMenuOpen()">
+                <i class="pi pi-bars"></i>
+              </button>
+
+              <img ngSrc="assets/images/logo.svg" alt="Liberty" height="28" width="140" priority/>
+
+              <span class="w-2rem" aria-hidden="true"></span>
+            </div>
           } @else {
             <p-splitter gutterSize="1" class="border-noround flex-grow-1 p-2">
               <ng-template #panel>
@@ -67,31 +74,65 @@
               [modal]="true"
               id="welcome-mobile-navigation"
               aria-label="Mobile navigation">
-              <nav class="flex flex-column gap-1" aria-label="Mobile navigation">
+              <nav class="h-full flex flex-column gap-1" aria-label="Mobile navigation">
                 <span class="text-xs text-color-secondary">Go to</span>
                 @if (isPlatformAdmin()) {
-                  <button pButton text class="mobile-menu-item" (click)="navigateFromMobileMenu('/secure/manage-platform')">
+                  <button pButton text class="justify-content-start w-full" (click)="navigateFromMobileMenu('/secure/manage-platform')">
                     Platform
                   </button>
                 }
-                <button pButton text class="mobile-menu-item" (click)="navigateFromMobileMenu('/secure/manage-organization')">
+                <button pButton text class="justify-content-start w-full" (click)="navigateFromMobileMenu('/secure/manage-organization')">
                   Organization data
                 </button>
-                <button pButton text class="mobile-menu-item" (click)="navigateFromMobileMenu('/secure/location-dashboard')">
+                <button pButton text class="justify-content-start w-full" (click)="navigateFromMobileMenu('/secure/location-dashboard')">
                   Location data
                 </button>
-                <span class="text-xs text-color-secondary">Change organization</span>
-                <esr-scope-pill [config]="OrganizationPillConfig"><esr-organization-nav-content/></esr-scope-pill>
-                <span class="text-xs text-color-secondary">Change location</span>
-                <esr-scope-pill [config]="LocationPillConfig"><esr-location-nav-content/></esr-scope-pill>
-                <button pButton text class="mobile-menu-item" (click)="navigateFromMobileMenu('/secure/create-organization')">
+                <button pButton text class="justify-content-start w-full" (click)="openOrganizationPicker()">
+                  Change organization
+                </button>
+                <button pButton text class="justify-content-start w-full" (click)="openLocationPicker()">
+                  Change location
+                </button>
+                <button pButton text class="justify-content-start w-full" (click)="navigateFromMobileMenu('/secure/create-organization')">
                   Create a new organization
                 </button>
-                <button pButton text class="mobile-menu-item" (click)="navigateFromMobileMenu('/secure/my-join-requests')">
+                <button pButton text class="justify-content-start w-full" (click)="navigateFromMobileMenu('/secure/my-join-requests')">
                   View requested organizations
                 </button>
-                <esr-user-account-nav-content/>
+                <div class="flex align-items-center justify-content-start gap-2 mt-auto pt-4 border-top-1 surface-border">
+                  <esr-user-account-nav-content/>
+                  <span class="text-sm text-color-secondary">Signed in</span>
+                </div>
               </nav>
+            </p-drawer>
+
+            <button pButton
+                    outlined
+                    class="w-full justify-content-start border-1 surface-border border-round-md"
+                    (click)="openOrganizationPicker()"
+                    aria-label="Change organization and location">
+              <span class="font-semibold">{{ selectedOrganizationName() }}</span>
+              <span class="text-color-secondary">· {{ selectedLocationName() }}</span>
+            </button>
+
+            <p-drawer
+              [(visible)]="organizationPickerOpen"
+              position="bottom"
+              [modal]="true"
+              styleClass="max-h-30rem"
+              header="Organization"
+              aria-label="Organization picker">
+              <esr-organization-nav-content (closePopOver)="organizationPickerOpen.set(false)"/>
+            </p-drawer>
+
+            <p-drawer
+              [(visible)]="locationPickerOpen"
+              position="bottom"
+              [modal]="true"
+              styleClass="max-h-30rem"
+              header="Location"
+              aria-label="Location picker">
+              <esr-location-nav-content (closePopOver)="locationPickerOpen.set(false)"/>
             </p-drawer>
           }
         }

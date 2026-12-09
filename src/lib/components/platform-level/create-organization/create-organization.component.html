@@ -1,24 +1,24 @@
 <p-block-ui [blocked]="organizationIsLoading()" [target]="organizationFormContainer"/>
 
 <div class="flex h-full justify-content-center align-items-center">
-  <p-card class="col-11 md:col-6 lg:col-5" #organizationFormContainer>
+  <p-card class="w-full md:col-6 lg:col-5" #organizationFormContainer>
     <h1 class="text-xl text-center m-0 mt-3">Create New Organization</h1>
 
     <form class="py-4">
-      <esr-form-field for="name" label="Name" [required]="true" contentClass="col-11" [layout]="FormFieldDirection.VERTICAL">
+      <esr-form-field for="name" label="Name" [required]="true" contentClass="w-full" [layout]="FormFieldDirection.VERTICAL">
         <input id="name" pInputText [formField]="organizationForm.name"/>
       </esr-form-field>
 
-      <esr-form-field for="description" label="Description" contentClass="col-11" [layout]="FormFieldDirection.VERTICAL">
+      <esr-form-field for="description" label="Description" contentClass="w-full" [layout]="FormFieldDirection.VERTICAL">
         <textarea id="description" pInputText [formField]="organizationForm.description" class="w-full"></textarea>
       </esr-form-field>
 
-      <div class="flex align-items-center gap-2 justify-content-between">
+      <div class="flex flex-column md:flex-row align-items-stretch md:align-items-center gap-2 justify-content-between">
         <esr-form-field for="subdomain"
                         [required]="true"
                         label="Domain"
-                        class="col-9 p-0"
-                        contentClass="col-11"
+                        class="w-full md:col-9 p-0"
+                        contentClass="w-full"
                         [layout]="FormFieldDirection.VERTICAL">
           <input id="subdomain" pInputText [formField]="organizationForm.subdomain" (keyup)="resetDomainVerification()"/>
         </esr-form-field>
@@ -57,13 +57,14 @@
 
       <esr-form-field for="signupTemplate"
                       label="What kind of business is this?"
-                      contentClass="col-11"
+                      contentClass="w-full"
                       [layout]="FormFieldDirection.VERTICAL">
         <p-select id="signupTemplate"
                   class="w-full"
                   [formField]="organizationForm.signupTemplate"
                   [options]="SignupTemplate | enumToDropdown"
                   [showClear]="true"
+                  appendTo="body"
                   placeholder="Not sure yet">
           <ng-template let-option #item>
             <div>
@@ -77,7 +78,7 @@
         </small>
       </esr-form-field>
 
-      <esr-form-field for="passCode" label="Pass Code" [required]="true" contentClass="col-11" [layout]="FormFieldDirection.VERTICAL">
+      <esr-form-field for="passCode" label="Pass Code" [required]="true" contentClass="w-full" [layout]="FormFieldDirection.VERTICAL">
         <input id="passCode" pInputText [formField]="organizationForm.passCode"/>
       </esr-form-field>
 
@@ -101,7 +102,9 @@
                            [failureMessages]="organizationFailureMessages()"
                            saveLabel="Create"
                            (save)="createOrganization()"
-                           (resetAction)="resetForm()">
+                           (resetAction)="resetForm()"
+                           [stackActionsOnMobile]="true"
+                           contentClass="p-4 pb-1">
         </esr-forms-buttons>
       </div>
     </form>

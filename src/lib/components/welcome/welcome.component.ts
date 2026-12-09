@@ -1,5 +1,5 @@
 import {AsyncPipe, NgClass, NgOptimizedImage} from '@angular/common'
-import {Component, inject, model, OnInit, signal} from '@angular/core'
+import {Component, computed, inject, model, OnInit, signal} from '@angular/core'
 import {FormsModule} from '@angular/forms'
 import {Router, RouterOutlet} from '@angular/router'
 import {NgxResizeObserverModule} from 'ngx-resize-observer'
@@ -59,6 +59,8 @@ export class WelcomeComponent implements OnInit {
   readonly darkMode = model(false)
   readonly fullScreen = signal(false)
   readonly mobileMenuOpen = signal(false)
+  readonly organizationPickerOpen = model(false)
+  readonly locationPickerOpen = model(false)
 
   readonly isAuthenticating = this.authenticationService.isAuthenticating
   readonly isLoggedIn = this.authenticationService.isLoggedIn
@@ -66,6 +68,12 @@ export class WelcomeComponent implements OnInit {
   readonly PlatformPillConfig = PlatformPillConfig
   readonly OrganizationPillConfig = OrganizationPillConfig
   readonly LocationPillConfig = LocationPillConfig
+  readonly selectedOrganizationName = computed(() =>
+    this.sessionContextService.selectedOrganization()?.name ?? 'Select organization'
+  )
+  readonly selectedLocationName = computed(() =>
+    this.sessionContextService.selectedLocation()?.name ?? 'Select location'
+  )
 
 
   ngOnInit() {
@@ -90,8 +98,22 @@ export class WelcomeComponent implements OnInit {
     this.mobileMenuOpen.set(false)
   }
 
+  openOrganizationPicker(): void {
+    this.closeMobileMenu()
+    this.locationPickerOpen.set(false)
+    this.organizationPickerOpen.set(true)
+  }
+
+  openLocationPicker(): void {
+    this.closeMobileMenu()
+    this.organizationPickerOpen.set(false)
+    this.locationPickerOpen.set(true)
+  }
+
   navigateFromMobileMenu(url: string): void {
     this.closeMobileMenu()
+    this.organizationPickerOpen.set(false)
+    this.locationPickerOpen.set(false)
     this.router.navigateByUrl(url).then()
   }
 
