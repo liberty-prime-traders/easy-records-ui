@@ -9,15 +9,17 @@
       [selectedProductIds]="selectedProductIds()">
     </esr-location-product-lookup>
 
-    <esr-scanned-barcode-registration documentName="purchase">
-      <ng-template #productPicker>
-        <esr-location-product-lookup kind="purchase"
-                                     appendTo="body"
-                                     [layout]="compactLayout"
-                                     (productSelected)="registerScannedBarcode($event)">
-        </esr-location-product-lookup>
-      </ng-template>
-    </esr-scanned-barcode-registration>
+    @if (barcodeScanningGranted()) {
+      <esr-scanned-barcode-registration documentName="purchase">
+        <ng-template #productPicker>
+          <esr-location-product-lookup kind="purchase"
+                                       appendTo="body"
+                                       [layout]="compactLayout"
+                                       (productSelected)="registerScannedBarcode($event)">
+          </esr-location-product-lookup>
+        </ng-template>
+      </esr-scanned-barcode-registration>
+    }
   }
 
   <p-table [value]="purchaseLinesArray()"

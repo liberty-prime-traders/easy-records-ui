@@ -19,6 +19,8 @@ import {FormFieldComponent} from '../../../../reusable/form-field/form-field.com
 import {BarcodeScanDirective} from '../../../../reusable/barcode-scan/barcode-scan.directive'
 import {BarcodeScanIndicatorComponent} from '../../../../reusable/barcode-scan/barcode-scan-indicator.component'
 import {ProductFilterService} from '../product-filter.service'
+import {Module} from '../../../../../api/platform-level/organization/module.enum'
+import {ModuleService} from '../../../../../utils/access/module.service'
 
 @Component({
   selector: 'esr-product-filter',
@@ -44,6 +46,8 @@ export class ProductFilterComponent<PRODUCT extends ProductDetail> implements On
   private readonly productGroupService = inject(ProductGroupService)
   private readonly tagService = inject(TagService)
   readonly productFilterService: ProductFilterService<PRODUCT> = inject(ProductFilterService<PRODUCT>)
+  private readonly moduleService = inject(ModuleService)
+  protected readonly barcodeScanningGranted = computed(() => this.moduleService.has(Module.BARCODE_SCANNING))
 
   readonly schemaLevel = input.required<SchemaLevel>()
 

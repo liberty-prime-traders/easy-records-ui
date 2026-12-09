@@ -31,6 +31,8 @@ import {SaleFormTabsComponent} from '../sale-form-tabs/sale-form-tabs.component'
 import {SaleConsolidationPanelComponent} from '../sale-consolidation-panel/sale-consolidation-panel.component'
 import {SaleFormSummaryComponent} from '../sale-form-summary/sale-form-summary.component'
 import {UnsavedCartsComponent} from '../unsaved-carts/unsaved-carts.component'
+import {Module} from '../../../../../api/platform-level/organization/module.enum'
+import {ModuleService} from '../../../../../utils/access/module.service'
 
 @Component({
   selector: 'esr-new-sale',
@@ -60,6 +62,8 @@ export class SaleFormComponent extends HasSubscriptionComponent implements OnIni
   private readonly navigator = inject(SaleFormNavigator)
   private readonly saleSessionService = inject(SaleSessionService)
   private readonly saleSessionSummaryService = inject(UnsavedCartsSummaryService)
+  private readonly moduleService = inject(ModuleService)
+  protected readonly barcodeScanningGranted = computed(() => this.moduleService.has(Module.BARCODE_SCANNING))
 
   readonly compactLayout = FormFieldLayout.COMPACT
   readonly customers = this.contactService.customers

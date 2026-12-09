@@ -1,5 +1,5 @@
 <esr-form-field label="Search Products" [layout]="layout()" [contentClass]="contentClass()">
-  @if (supportsBarcodeScanning()) {
+  @if (supportsBarcodeScanning() && barcodeScanningGranted()) {
     <p-inputgroup esrBarcodeScan
                   #lookupScan="esrBarcodeScan"
                   [activelyListenForScans]="listenForScans()"
