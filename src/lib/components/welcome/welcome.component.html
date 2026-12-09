@@ -67,8 +67,8 @@
               [modal]="true"
               id="welcome-mobile-navigation"
               aria-label="Mobile navigation">
-              <nav class="mobile-menu" aria-label="Mobile navigation">
-                <span class="mobile-menu-section">Go to</span>
+              <nav class="flex flex-column gap-1" aria-label="Mobile navigation">
+                <span class="text-xs text-color-secondary">Go to</span>
                 @if (isPlatformAdmin()) {
                   <button pButton text class="mobile-menu-item" (click)="navigateFromMobileMenu('/secure/manage-platform')">
                     Platform
@@ -80,9 +80,9 @@
                 <button pButton text class="mobile-menu-item" (click)="navigateFromMobileMenu('/secure/location-dashboard')">
                   Location data
                 </button>
-                <span class="mobile-menu-section">Change organization</span>
+                <span class="text-xs text-color-secondary">Change organization</span>
                 <esr-scope-pill [config]="OrganizationPillConfig"><esr-organization-nav-content/></esr-scope-pill>
-                <span class="mobile-menu-section">Change location</span>
+                <span class="text-xs text-color-secondary">Change location</span>
                 <esr-scope-pill [config]="LocationPillConfig"><esr-location-nav-content/></esr-scope-pill>
                 <button pButton text class="mobile-menu-item" (click)="navigateFromMobileMenu('/secure/create-organization')">
                   Create a new organization
