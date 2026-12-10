@@ -47,6 +47,7 @@ export class FormButtonsComponent<T> {
   readonly deleteIcon = input('pi pi-trash')
   readonly deleteSeverity = input<ButtonSeverity>('danger')
   readonly contentClass = input('p-4 pb-1')
+  readonly stackActionsOnMobile = input(false)
 
   readonly processingStatus = model<ProcessingStatus|undefined|null>(ProcessingStatus.IDLE)
   readonly deleteInProgressMessage = input('Deleting...')
@@ -57,6 +58,17 @@ export class FormButtonsComponent<T> {
   readonly ProcessingStatus = ProcessingStatus
 
   readonly processingIsUnderway = computed(() => this.processingStatus() === ProcessingStatus.IN_PROGRESS)
+  readonly actionRowClass = computed(() =>
+    `flex justify-content-between gap-2 ${this.stackActionsOnMobile() ? 'flex-column md:flex-row align-items-stretch md:align-items-center' : ''}`
+  )
+  readonly errorSummaryClass = computed(() =>
+    this.stackActionsOnMobile() ? 'w-full mt-2' : ''
+  )
+  readonly buttonGroupClass = computed(() =>
+    this.stackActionsOnMobile()
+      ? 'flex gap-2 align-items-center flex-grow-1 justify-content-between md:justify-content-end'
+      : 'flex gap-2 align-items-center flex-grow-1 justify-content-end'
+  )
   readonly latestFormAction = signal<FormAction|undefined>(undefined)
   readonly deleteIsActive = signal(false)
 
