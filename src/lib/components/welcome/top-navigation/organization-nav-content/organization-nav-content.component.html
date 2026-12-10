@@ -6,10 +6,11 @@
       @for (org of knownOrganizations(); track org.id) {
 
         @if (org.id === selectedOrgId()) {
-          <div class="flex justify-content-between text-green-400" >
-            <a> {{ org.name }} </a>
+          <a class="p-button p-button-text justify-content-between w-full text-green-400"
+             (click)="launchOrganization(org.subdomain)">
+            <span>{{ org.name }}</span>
             <i class="pi pi-check"></i>
-          </div>
+          </a>
 
         } @else {
           <a class="p-button p-button-secondary p-button-text justify-content-start"

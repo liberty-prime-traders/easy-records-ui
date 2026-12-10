@@ -62,11 +62,11 @@ export class FormButtonsComponent<T> {
     `flex justify-content-between gap-2 ${this.stackActionsOnMobile() ? 'flex-column md:flex-row align-items-stretch md:align-items-center' : ''}`
   )
   readonly errorSummaryClass = computed(() =>
-    this.stackActionsOnMobile() ? 'order-2 md:order-none' : ''
+    this.stackActionsOnMobile() ? 'w-full mt-2' : ''
   )
   readonly buttonGroupClass = computed(() =>
     this.stackActionsOnMobile()
-      ? 'flex gap-2 align-items-center flex-grow-1 order-1 md:order-none justify-content-between md:justify-content-end'
+      ? 'flex gap-2 align-items-center flex-grow-1 justify-content-between md:justify-content-end'
       : 'flex gap-2 align-items-center flex-grow-1 justify-content-end'
   )
   readonly latestFormAction = signal<FormAction|undefined>(undefined)

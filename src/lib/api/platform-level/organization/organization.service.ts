@@ -24,4 +24,11 @@ export class OrganizationService extends BaseService<Organization> {
       catchError(error => throwError(() => error))
     )
   }
+
+  fetchMemberships$(): Observable<Organization[]> {
+    return this.localHttpClient.get<Organization[]>(`/secured/${this.store.basePath}/memberships`).pipe(
+      first(),
+      catchError(error => throwError(() => error))
+    )
+  }
 }

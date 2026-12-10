@@ -1,7 +1,7 @@
 <p-block-ui [blocked]="organizationIsLoading()" [target]="organizationFormContainer"/>
 
 <div class="flex h-full justify-content-center align-items-center">
-  <p-card class="w-full md:col-6 lg:col-5" #organizationFormContainer>
+  <p-card class="col-12 md:col-6 lg:col-5" #organizationFormContainer>
     <h1 class="text-xl text-center m-0 mt-3">Create New Organization</h1>
 
     <form class="py-4">
@@ -17,7 +17,7 @@
         <esr-form-field for="subdomain"
                         [required]="true"
                         label="Domain"
-                        class="w-full md:col-9 p-0"
+                        class="col-12 md:col-9 p-0"
                         contentClass="w-full"
                         [layout]="FormFieldDirection.VERTICAL">
           <input id="subdomain" pInputText [formField]="organizationForm.subdomain" (keyup)="resetDomainVerification()"/>
@@ -82,31 +82,19 @@
         <input id="passCode" pInputText [formField]="organizationForm.passCode"/>
       </esr-form-field>
 
-      <div class="flex justify-content-between">
-        <button pButton
-                type="button"
-                class="mt-4 px-4"
-                severity="secondary"
-                routerLink=".."
-                (click)="cancel()">
-          Cancel
-        </button>
-
-        <esr-forms-buttons [disableReset]="!organizationForm().dirty"
-                           [disableSave]="organizationForm().invalid() || !organizationForm().dirty"
-                           [hideReset]="true"
+      <esr-forms-buttons [disableSave]="organizationForm().invalid() || !organizationForm().dirty"
                            [hideDelete]="true"
                            [fieldMap]="formFields"
                            [signalForm]="organizationForm()"
                            [processingStatus]="organizationProcessingStatus()"
                            [failureMessages]="organizationFailureMessages()"
+                           resetLabel="Cancel"
                            saveLabel="Create"
                            (save)="createOrganization()"
-                           (resetAction)="resetForm()"
+                           (resetAction)="cancel()"
                            [stackActionsOnMobile]="true"
-                           contentClass="p-4 pb-1">
-        </esr-forms-buttons>
-      </div>
+                           contentClass="pt-4 pb-1">
+      </esr-forms-buttons>
     </form>
   </p-card>
 </div>

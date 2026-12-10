@@ -25,9 +25,11 @@
 
     @if (!deleteIsActive()) {
 
-      @if (fieldMap(); as fieldMap) {
-        @if (signalForm()?.dirty()) {
-          <esr-error-summary [class]="errorSummaryClass()" [signalFormErrors]="signalForm()?.errorSummary()" [fieldMap]="fieldMap"/>
+      @if (!stackActionsOnMobile()) {
+        @if (fieldMap(); as fieldMap) {
+          @if (signalForm()?.dirty()) {
+            <esr-error-summary [signalFormErrors]="signalForm()?.errorSummary()" [fieldMap]="fieldMap"/>
+          }
         }
       }
 
@@ -66,4 +68,12 @@
       </div>
     }
   </div>
+
+  @if (stackActionsOnMobile() && !deleteIsActive()) {
+    @if (fieldMap(); as fieldMap) {
+      @if (signalForm()?.dirty()) {
+        <esr-error-summary [class]="errorSummaryClass()" [signalFormErrors]="signalForm()?.errorSummary()" [fieldMap]="fieldMap"/>
+      }
+    }
+  }
 </div>
