@@ -1,10 +1,18 @@
 export enum TaxTrigger {
   SALE = 'SALE',
-  SALE_VOID = 'SALE_VOID',
-  SALE_RETURN = 'SALE_RETURN',
-  CREDIT_NOTE = 'CREDIT_NOTE',
-  DELIVERY = 'DELIVERY',
-  PURCHASE_RETURN = 'PURCHASE_RETURN',
-  WRITE_OFF = 'WRITE_OFF',
-  STOCK_ADJUSTMENT = 'STOCK_ADJUSTMENT'
+  DELIVERY = 'DELIVERY'
 }
+
+export interface TaxTriggerOption {
+  value: TaxTrigger
+  label: string
+  chargesSomeone: boolean
+}
+
+export const TaxTriggerOptions: TaxTriggerOption[] = [
+  {value: TaxTrigger.SALE, label: 'Sale (Sales module)', chargesSomeone: true},
+  {value: TaxTrigger.DELIVERY, label: 'Delivery (Inventory module)', chargesSomeone: false}
+]
+
+export const chargesSomeone = (trigger: TaxTrigger | '' | undefined): boolean =>
+  TaxTriggerOptions.find(option => option.value === trigger)?.chargesSomeone ?? false

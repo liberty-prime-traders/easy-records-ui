@@ -27,6 +27,7 @@ export class ManagePlatformComponent implements OnInit {
   private readonly legalMenuItems: MenuItem[] = [
     {label: 'Jurisdiction Types', icon: 'pi pi-map', routerLink: 'jurisdiction-types'},
     {label: 'Tax Types', icon: 'pi pi-percentage', routerLink: 'tax-types'},
+    {label: 'Tax Triggers', icon: 'pi pi-bolt', routerLink: 'tax-triggers'},
     {label: 'Jurisdictions', icon: 'pi pi-hammer', routerLink: 'jurisdictions'},
   ]
 

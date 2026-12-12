@@ -1,8 +1,8 @@
 import {BaseModel} from '../../util/base-api/base.model'
 import {CalculationMethod} from './calculation-method.enum'
 import {TaxApplicationLevel} from './tax-application-level.enum'
+import {TaxCategory} from './tax-category.enum'
 import {TaxRecoveryType} from './tax-recovery-type.enum'
-import {TaxTrigger} from './tax-trigger.enum'
 
 
 export interface TaxType extends BaseModel {
@@ -11,6 +11,6 @@ export interface TaxType extends BaseModel {
   calculationMethod: CalculationMethod
   taxRecoveryType: TaxRecoveryType
   taxApplicationLevel: TaxApplicationLevel
-  taxTriggers: TaxTrigger[]
+  supportedTaxCategories: TaxCategory[]
   createdOn?: string
 }

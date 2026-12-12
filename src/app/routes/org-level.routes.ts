@@ -35,6 +35,7 @@ import {
   OrgTaxTypeComponent
 } from '../../lib/components/organization-level/core/org-tax-type/org-tax-type.component'
 import {TaxRateComponent} from '../../lib/components/organization-level/core/tax-rate/tax-rate.component'
+import {OrgPricingComponent} from '../../lib/components/organization-level/core/org-pricing/org-pricing.component'
 import {ChartOfAccountsComponent} from '../../lib/components/organization-level/core/chart-of-accounts/chart-of-accounts.component'
 import {ExpenseTypeComponent} from '../../lib/components/organization-level/core/expense-type/expense-type.component'
 import {
@@ -68,6 +69,7 @@ export const orgManagementRoutes: Routes = [
   {path: 'users', component: OrganizationUserComponent},
   {path: 'tax-types', component: OrgTaxTypeComponent},
   {path: 'tax-rates', component: TaxRateComponent},
+  {path: 'org-pricing', component: OrgPricingComponent},
   {path: 'modules', component: OrganizationModulesComponent},
   {path: 'location-modules', component: LocationModulesComponent},
   {path: 'chart-of-accounts', component: ChartOfAccountsComponent},

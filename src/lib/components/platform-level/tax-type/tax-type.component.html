@@ -44,7 +44,6 @@
           <th pSortableColumn="calculationMethod">Calculation Method</th>
           <th pSortableColumn="taxRecoveryType">Tax Recovery Type</th>
           <th pSortableColumn="taxApplicationLevel">Tax Application Level</th>
-          <th>Tax Triggers</th>
           <th style="width: 5rem"></th>
         </tr>
       </ng-template>
@@ -57,7 +56,6 @@
           <td>{{ taxType?.calculationMethod | prettifyEnum }}</td>
           <td>{{ taxType?.taxRecoveryType | prettifyEnum }}</td>
           <td>{{ taxType?.taxApplicationLevel | prettifyEnum }}</td>
-          <td>{{ taxType?.taxTriggers | joinEnum }}</td>
           <td>
             <button pButton
                     rounded

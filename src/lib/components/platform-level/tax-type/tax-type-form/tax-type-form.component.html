@@ -32,24 +32,26 @@
     </p-select>
   </esr-form-field>
 
-  <esr-form-field label="Tax Triggers" labelClass="align-self-start">
-    <div class="flex flex-column gap-2">
-      @for (trigger of (TaxTrigger | enumToDropdown); track trigger) {
-        <div class="flex gap-2">
-          <p-check-box [id]="trigger.value"
-                       [value]="trigger.value"
-                       (onChange)="onTriggerChecked()"
-                       [(ngModel)]="selectedTriggers">
-          </p-check-box>
-          <label [for]="trigger">{{ trigger.label }}</label>
-        </div>
-      }
-    </div>
-  </esr-form-field>
-
   <esr-form-field label="Description" for="description">
     <input id="description" pInputText [formField]="taxTypeForm.description"/>
   </esr-form-field>
+
+  @if (supportedTaxCategoriesVisible()) {
+    <esr-form-field [required]="true" label="Supported Tax Categories" labelClass="align-self-start">
+      <div class="flex flex-column gap-2">
+        @for (taxCategoryOption of TaxCategoryOptions; track taxCategoryOption.value) {
+          <div class="flex gap-2">
+            <p-check-box [id]="'taxCategory-' + taxCategoryOption.value"
+                         [value]="taxCategoryOption.value"
+                         (onChange)="onTaxCategoryChecked()"
+                         [(ngModel)]="selectedTaxCategories">
+            </p-check-box>
+            <label [for]="'taxCategory-' + taxCategoryOption.value">{{ taxCategoryOption.label }}</label>
+          </div>
+        }
+      </div>
+    </esr-form-field>
+  }
 
   <esr-forms-buttons [disableReset]="!taxTypeForm().dirty()"
                      [disableSave]="taxTypeForm().invalid() || !taxTypeForm().dirty()"

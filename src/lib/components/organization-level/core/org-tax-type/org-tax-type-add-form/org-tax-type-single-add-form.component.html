@@ -1,0 +1,80 @@
+<esr-loading-container [loading]="dependenciesLoading()">
+  <div class="flex flex-column gap-3 p-4 filled-background border-round"
+       esrFormActions
+       [signalForm]="addForm()"
+       [processingStatus]="processingStatus()"
+       [fieldMap]="fieldMap"
+       [failureMessages]="failureMessages()">
+
+    <div class="flex flex-column gap-4">
+      <esr-form-field [required]="true" label="Tax Type" for="jurisdictionTaxTypeId">
+        <p-tree-select id="jurisdictionTaxTypeId"
+                       class="flex-grow-1"
+                       [options]="availableTaxTypes()"
+                       [loading]="taxTypeTreeIsLoading()"
+                       appendTo="body"
+                       placeholder="Select a tax"
+                       [ngModel]="selectedTaxTypeNode()"
+                       (ngModelChange)="onTaxTypeChange($event)">
+        </p-tree-select>
+      </esr-form-field>
+
+      @if (taxCategoryChoiceVisible()) {
+      <esr-form-field [required]="true" label="Default Tax Category" for="defaultTaxCategory">
+        <div id="defaultTaxCategory" class="flex flex-column gap-2">
+          <div class="flex flex-wrap gap-3">
+            @for (option of taxCategoryOptions(); track option.value) {
+              <label class="flex align-items-center gap-2 cursor-pointer">
+                <p-radiobutton name="taxCategory"
+                               [value]="option.value"
+                               [ngModel]="formValue().defaultTaxCategory"
+                               (ngModelChange)="onTaxCategoryChange($event)">
+                </p-radiobutton>
+                {{ option.label }}
+              </label>
+            }
+          </div>
+          <small class="text-color-secondary">Used for every product that does not have its own setting.</small>
+        </div>
+      </esr-form-field>
+      }
+
+      <esr-form-field [required]="true" label="Payable Account" for="payableAccountCode">
+        <p-tree-select id="payableAccountCode"
+                       class="flex-grow-1"
+                       [options]="payableAccounts()"
+                       [loading]="accountTreesLoading()"
+                       appendTo="body"
+                       placeholder="Select a payable account"
+                       [ngModel]="selectedPayableNode()"
+                       (ngModelChange)="onPayableChange($event)">
+        </p-tree-select>
+      </esr-form-field>
+
+      @if (recoverableAccountVisible()) {
+        <esr-form-field [required]="true" label="Recoverable Account" for="recoverableAccountCode">
+          <p-tree-select id="recoverableAccountCode"
+                         class="flex-grow-1"
+                         [options]="recoverableAccounts()"
+                         [loading]="accountTreesLoading()"
+                         appendTo="body"
+                         placeholder="Select a recoverable account"
+                         [ngModel]="selectedRecoverableNode()"
+                         (ngModelChange)="onRecoverableChange($event)">
+          </p-tree-select>
+        </esr-form-field>
+      }
+    </div>
+
+    <div class="flex justify-content-end gap-2">
+      <button pButton esrResetAction severity="secondary" (activated)="resetForm()">
+        <i class="pi pi-times"></i> Reset
+      </button>
+      <button pButton esrSaveAction severity="primary" (activated)="saveTaxType()">
+        <i class="pi pi-check"></i> Save
+      </button>
+    </div>
+
+    <esr-form-feedback/>
+  </div>
+</esr-loading-container>

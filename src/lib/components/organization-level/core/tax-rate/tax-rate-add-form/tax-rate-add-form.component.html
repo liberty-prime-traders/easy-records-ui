@@ -12,6 +12,19 @@
     </p-select>
   </esr-form-field>
 
+  @if (!formValue().appliesToWholeTransaction) {
+    <esr-form-field [required]="true" label="Tax Category" for="taxCategory">
+      <p-select id="taxCategory"
+                class="flex-grow-1"
+                [options]="taxCategoryOptions()"
+                optionLabel="label"
+                optionValue="value"
+                [formField]="taxRateForm.taxCategory"
+                placeholder="Select tax category">
+      </p-select>
+    </esr-form-field>
+  }
+
   <esr-form-field [required]="true" label="Name" for="name">
     <input id="name" class="flex-grow-1" pInputText [formField]="taxRateForm.name"/>
   </esr-form-field>
@@ -62,20 +75,6 @@
       </p-input-number>
     </esr-form-field>
   }
-
-  <esr-form-field label="Billed to Customer Separately" for="taxIsBilledToCustomerSeparately">
-    <p-checkbox inputId="taxIsBilledToCustomerSeparately"
-                [binary]="true"
-                [formField]="taxRateForm.taxIsBilledToCustomerSeparately">
-    </p-checkbox>
-  </esr-form-field>
-
-  <esr-form-field label="Included in Taxable Amount" for="taxIsIncludedInTaxableAmount">
-    <p-checkbox inputId="taxIsIncludedInTaxableAmount"
-                [binary]="true"
-                [formField]="taxRateForm.taxIsIncludedInTaxableAmount">
-    </p-checkbox>
-  </esr-form-field>
 
   <esr-forms-buttons [disableReset]="!taxRateForm().dirty()"
                      [disableSave]="taxRateForm().invalid() || !taxRateForm().dirty()"

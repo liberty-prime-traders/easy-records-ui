@@ -1,5 +1,5 @@
-<esr-loading-container [loading]="orgTaxTypesLoading()" class="block h-full">
-  <div class="flex gap-4 h-full">
+<esr-loading-container [loading]="orgTaxTypesLoading()">
+  <div class="flex gap-4">
     <div class="flex col-7 flex-column gap-4">
       <div class="flex gap-5 align-items-center">
         <p-tree-select [options]="availableTaxTypes()"
@@ -35,6 +35,17 @@
                            placeholder="Payable Account"
                            class="col-4 p-0">
             </p-tree-select>
+
+            @if (row.supportedTaxCategories | needsTaxCategoryChoice) {
+              <p-select class="col-2 p-0"
+                        [options]="row.supportedTaxCategories | taxCategoryOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        [ngModel]="row.defaultTaxCategory"
+                        (onChange)="onDefaultCategoryChange(row.jurisdictionTaxTypeId, $event.value)"
+                        placeholder="Tax Category">
+              </p-select>
+            }
 
             <div class="col-4 p-0">
               @if (row.taxRecoveryType === TaxRecoveryType.RECOVERABLE) {

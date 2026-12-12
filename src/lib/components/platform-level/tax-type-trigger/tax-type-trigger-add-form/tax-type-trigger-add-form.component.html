@@ -1,0 +1,74 @@
+<div class="flex flex-column gap-2 form-container filled-background">
+
+  <esr-form-field [required]="true" label="Tax Type" for="taxTypeId">
+    <p-select id="taxTypeId"
+              class="flex-grow-1"
+              [options]="taxTypes()"
+              optionLabel="name"
+              optionValue="id"
+              [formField]="triggerForm.taxTypeId"
+              placeholder="Select tax type">
+    </p-select>
+  </esr-form-field>
+
+  <esr-form-field [required]="true" label="Trigger" for="trigger">
+    <p-select id="trigger"
+              class="flex-grow-1"
+              [options]="TaxTriggerOptions"
+              optionLabel="label"
+              optionValue="value"
+              [formField]="triggerForm.trigger"
+              placeholder="What event does this tax apply to?">
+    </p-select>
+  </esr-form-field>
+
+  @if (payerAnswerVisible()) {
+    <esr-form-field [required]="true" label="Who pays" for="paidBy">
+      <div class="flex flex-column gap-1 flex-grow-1">
+        <p-select id="paidBy"
+                  [options]="paidByOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [formField]="triggerForm.paidBy"
+                  placeholder="Who pays this tax?">
+        </p-select>
+        <small>
+          Payer: the payer (a customer, student, guest or tenant) pays this tax. It is part of what they pay, whether
+          prices include it or it is added on top.
+          Business: the business pays it itself and the payer never sees it, as with TOT.
+        </small>
+      </div>
+    </esr-form-field>
+  }
+
+  <esr-form-field [required]="true" label="Start Date" for="startDate">
+    <p-date-picker id="startDate"
+                   class="flex-grow-1"
+                   [showIcon]="true"
+                   [formField]="triggerForm.startDate"
+                   placeholder="When does this start applying?">
+    </p-date-picker>
+  </esr-form-field>
+
+  <esr-form-field label="End Date" for="endDate">
+    <p-date-picker id="endDate"
+                   class="flex-grow-1"
+                   [showIcon]="true"
+                   [minDate]="endDateMin()"
+                   [formField]="triggerForm.endDate"
+                   placeholder="Stop applying after this date">
+    </p-date-picker>
+  </esr-form-field>
+
+  <esr-forms-buttons [disableReset]="!triggerForm().dirty()"
+                     [disableSave]="triggerForm().invalid() || !triggerForm().dirty()"
+                     [hideDelete]="true"
+                     [signalForm]="triggerForm()"
+                     [fieldMap]="fieldMap"
+                     [processingStatus]="processingStatus()"
+                     [failureMessages]="failureMessages()"
+                     (save)="save()"
+                     (resetAction)="resetForm()">
+  </esr-forms-buttons>
+
+</div>

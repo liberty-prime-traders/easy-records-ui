@@ -1,0 +1,89 @@
+<div class="flex flex-column gap-4 flex-grow-1" id="taxTypeTriggers" esrAutoStretch="taxTypeTriggers">
+  @if (addingIsActive()) {
+    <div class="flex justify-content-between align-items-center">
+      <span class="text-lg font-medium">Add Tax Trigger</span>
+      <esr-new-form-cancel-button (onCancel)="setAddingActiveFalse()"/>
+    </div>
+    <esr-tax-type-trigger-add-form (taxTypeTriggerCreated)="closeAddRow()"/>
+
+  } @else {
+    <p-table [loading]="loading() && !addingIsActive()"
+             rowExpandMode="single"
+             dataKey="id"
+             scrollHeight="flex"
+             [scrollable]="true"
+             (onRowExpand)="rowIsExpanded.set(true)"
+             (onRowCollapse)="rowIsExpanded.set(false)"
+             [value]="taxTypeTriggers()">
+
+      <ng-template #caption>
+        <div class="flex justify-content-between align-items-center">
+          <h3 class="font-bold">Tax Triggers</h3>
+
+          <p-select [options]="taxTypes()"
+                    optionLabel="name"
+                    optionValue="id"
+                    [showClear]="true"
+                    [ngModel]="taxTypeFilter()"
+                    (ngModelChange)="taxTypeFilter.set($event)"
+                    placeholder="Tax Type">
+          </p-select>
+
+          <button pButton (click)="setAddingActiveTrue()"
+                  [disabled]="loading() || addingIsActive()"
+                  rounded
+                  severity="secondary">
+            + Add Tax Trigger
+          </button>
+        </div>
+      </ng-template>
+
+      <ng-template #header>
+        <tr>
+          <th>Tax Type</th>
+          <th>Trigger</th>
+          <th>Who pays</th>
+          <th>From</th>
+          <th>To</th>
+          <th>Status</th>
+          <th style="width: 5rem"></th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-row let-expanded="expanded">
+        <tr [ngClass]="{ 'expanded-row': expanded }">
+          <td>{{ row?.taxTypeName | nullSafe }}</td>
+          <td>
+            {{ row?.trigger | prettifyEnum }}
+            <div class="text-sm text-color-secondary">{{ row?.owningModule | prettifyEnum }}</div>
+          </td>
+          <td>{{ row?.chargesSomeone ? (row?.paidBy === 'PAYER' ? 'Payer' : 'Business') : '–' }}</td>
+          <td>{{ row?.startDate | date: 'd MMM yyyy' }}</td>
+          <td>{{ row?.endDate ? (row?.endDate | date: 'd MMM yyyy') : '–' }}</td>
+          <td>{{ row?.status | prettifyEnum }}</td>
+          <td>
+            <button pButton
+                    rounded
+                    severity="secondary"
+                    [disabled]="loading() || addingIsActive() || !!row?.endDate"
+                    [pRowToggler]="row">
+              <i [class]="expanded ? 'pi pi-times' : 'pi pi-pen-to-square'"></i>
+            </button>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #expandedrow let-row>
+        <tr>
+          <td colspan="7" class="filled-background">
+            <esr-tax-type-trigger-end-form [taxTypeTrigger]="row" (ended)="closeAddRow()"/>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr esr-empty-row [colspan]="7" message="No Tax Triggers Were Found"></tr>
+      </ng-template>
+    </p-table>
+  }
+</div>

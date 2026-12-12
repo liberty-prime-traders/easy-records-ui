@@ -1,0 +1,42 @@
+<div class="flex flex-column gap-4 flex-grow-1">
+  @for (card of cards(); track card.id) {
+    <p-card>
+      <ng-template #header>
+        <div class="flex justify-content-between align-items-center p-3">
+          <div class="flex gap-3 align-items-center">
+            <h3 class="font-bold m-0">{{ card.heading }}</h3>
+            <p-tag [value]="chip(card) + (card.currentSince ? (card.currentSince | date: 'd MMM yyyy') : '')"/>
+          </div>
+          <button pButton rounded severity="secondary" (click)="toggle(card)">
+            <i [class]="editingCardId() === card.id ? 'pi pi-times' : 'pi pi-pen-to-square'"></i>
+          </button>
+        </div>
+      </ng-template>
+
+      @if (editingCardId() === card.id) {
+        <esr-org-pricing-form [orgPricingCard]="card" (saved)="editingCardId.set(null)"/>
+      }
+
+      <p-table [value]="card.rows" dataKey="id">
+        <ng-template #header>
+          <tr>
+            <th>Prices you enter</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Status</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>{{ basisLabel(row.priceBasis) }}</td>
+            <td>{{ row.startDate | date: 'd MMM yyyy' }}</td>
+            <td>{{ row.endDate ? (row.endDate | date: 'd MMM yyyy') : '–' }}</td>
+            <td>{{ row.status | prettifyEnum }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <p class="text-sm text-color-secondary">{{ example(card) }}</p>
+    </p-card>
+  }
+</div>

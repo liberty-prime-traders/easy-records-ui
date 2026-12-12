@@ -3,16 +3,23 @@ import {FormsModule} from '@angular/forms'
 import {applyEach, form} from '@angular/forms/signals'
 import {TreeNode} from 'primeng/api'
 import {ButtonDirective} from 'primeng/button'
+import {Select} from 'primeng/select'
 import {TreeSelect} from 'primeng/treeselect'
 import {AccountTreesService} from '../../../../../api/organization-level/core/account-trees/account-trees.service'
 import {
   AvailableTaxTypesService
 } from '../../../../../api/organization-level/core/available-tax-types/available-tax-types.service'
 import {OrgTaxTypeService} from '../../../../../api/organization-level/core/org-tax-type/org-tax-type.service'
+import {AvailableTaxType} from '../../../../../api/organization-level/core/available-tax-types/available-tax-type.model'
 import {TaxRecoveryType} from '../../../../../api/platform-level/tax-type/tax-recovery-type.enum'
 import {LibertyTreeNode} from '../../../../../utils/types/liberty-tree-node'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
+import {TaxCategory} from '../../../../../api/platform-level/tax-type/tax-category.enum'
+import {NeedsTaxCategoryChoicePipe} from '../../../../../utils/pipes/needs-tax-category-choice.pipe'
+import {TaxCategoryOptionsPipe} from '../../../../../utils/pipes/tax-category-options.pipe'
 import {OrgTaxTypeAddFormDefinition} from './org-tax-type-add-form.definition'
+
+type TaxTypeToAdd = OrgTaxTypeAddFormDefinition.FormModel & {label: string}
 
 @Component({
   selector: 'esr-org-tax-type-add-form',
@@ -21,7 +28,10 @@ import {OrgTaxTypeAddFormDefinition} from './org-tax-type-add-form.definition'
     ButtonDirective,
     TreeSelect,
     FormsModule,
-    LoadingContainerComponent
+    LoadingContainerComponent,
+    Select,
+    NeedsTaxCategoryChoicePipe,
+    TaxCategoryOptionsPipe
   ]
 })
 export class OrgTaxTypeAddFormComponent implements OnInit {
@@ -34,11 +44,11 @@ export class OrgTaxTypeAddFormComponent implements OnInit {
 
   readonly availableTaxTypes = this.availableTaxTypesService.selectAll
   readonly taxTypeTreeIsLoading = this.availableTaxTypesService.selectLoading
-  readonly selectedTaxNodes = model<LibertyTreeNode.EntityTreeNode<TaxRecoveryType>[]>([])
+  readonly selectedTaxNodes = model<LibertyTreeNode.EntityTreeNode<AvailableTaxType>[]>([])
   readonly processingStatus = this.orgJurisdictionTaxTypeService.selectProcessingStatus
   readonly failureMessages = this.orgJurisdictionTaxTypeService.selectFailureMessages
   readonly orgTaxTypesLoading = this.orgJurisdictionTaxTypeService.selectLoading
-  readonly taxTypesToAdd = signal<OrgTaxTypeAddFormDefinition.AddRowModel[]>([])
+  readonly taxTypesToAdd = signal<TaxTypeToAdd[]>([])
 
   readonly payableAccounts = this.accountTreesService.payable
   readonly recoverableAccounts = this.accountTreesService.recoverable
@@ -52,7 +62,7 @@ export class OrgTaxTypeAddFormComponent implements OnInit {
 
   readonly taxTypesToAddForm = form(
     this.taxTypesToAdd,
-    (path) => applyEach(path, OrgTaxTypeAddFormDefinition.rowFormSchema)
+    (path) => applyEach(path, OrgTaxTypeAddFormDefinition.formSchema)
   )
 
   ngOnInit() {
@@ -63,14 +73,14 @@ export class OrgTaxTypeAddFormComponent implements OnInit {
 
   confirmSelection() {
     const alreadyAddedNodeIds = new Set(this.taxTypesToAdd().map(row => row.jurisdictionTaxTypeId))
-    const newTaxTypes: OrgTaxTypeAddFormDefinition.AddRowModel[] = this.selectedTaxNodes()
+    const newTaxTypes: TaxTypeToAdd[] = this.selectedTaxNodes()
       .filter(node => !alreadyAddedNodeIds.has(node.key!))
       .map(node => ({
-        jurisdictionTaxTypeId: node.key!,
-        label: node.label!,
-        taxRecoveryType: node.data ?? '',
-        payableAccountCode: '',
-        recoverableAccountCode: ''
+        ...OrgTaxTypeAddFormDefinition.applyAvailableTaxType(
+          {...OrgTaxTypeAddFormDefinition.defaultFormModel(), jurisdictionTaxTypeId: node.key!},
+          node.data
+        ),
+        label: node.label!
       }))
 
     this.taxTypesToAdd.update(current => [...current, ...newTaxTypes])
@@ -94,6 +104,12 @@ export class OrgTaxTypeAddFormComponent implements OnInit {
       rows.map((row) =>
         row.jurisdictionTaxTypeId === jurisdictionTaxTypeId ? {...row, recoverableAccountCode: node?.key ?? ''} : row
       )
+    )
+  }
+
+  onDefaultCategoryChange(jurisdictionTaxTypeId: string, taxCategory: TaxCategory) {
+    this.taxTypesToAdd.update(rows =>
+      rows.map(row => row.jurisdictionTaxTypeId === jurisdictionTaxTypeId ? {...row, defaultTaxCategory: taxCategory} : row)
     )
   }
 

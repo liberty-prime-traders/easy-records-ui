@@ -1,0 +1,29 @@
+<div class="flex flex-column gap-2 form-container filled-background">
+
+  <span class="font-medium">
+    {{ row()?.taxTypeName }}, {{ row()?.trigger | prettifyEnum }}, from {{ row()?.startDate | date: 'd MMM yyyy' }}
+  </span>
+
+  <esr-form-field [required]="true" label="End Date" for="endDate">
+    <p-date-picker id="endDate"
+                   class="flex-grow-1"
+                   [showIcon]="true"
+                   [minDate]="endDateMin()"
+                   [disabled]="alreadyEnded()"
+                   [formField]="endForm.endDate"
+                   placeholder="Stop applying after this date">
+    </p-date-picker>
+  </esr-form-field>
+
+  <esr-forms-buttons [disableReset]="!endForm().dirty()"
+                     [disableSave]="alreadyEnded() || endForm().invalid() || !endForm().dirty()"
+                     [hideDelete]="true"
+                     [signalForm]="endForm()"
+                     [fieldMap]="fieldMap"
+                     [processingStatus]="processingStatus()"
+                     [failureMessages]="failureMessages()"
+                     (save)="save()"
+                     (resetAction)="resetForm()">
+  </esr-forms-buttons>
+
+</div>

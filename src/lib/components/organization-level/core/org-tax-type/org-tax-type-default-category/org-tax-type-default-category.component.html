@@ -1,0 +1,137 @@
+@if (!appliesToWholeTransaction()) {
+<div class="flex flex-column gap-3 pb-4">
+  <p-panel>
+    <ng-template #header>
+      <div class="flex flex-column gap-1">
+        <div class="flex justify-content-between align-items-center w-full">
+          <div class="flex align-items-center gap-2">
+          <span class="font-bold">Default Tax Category</span>
+          @if (defaultRateIsMissing()) {
+            <p-tag value="No rate configured" severity="warn"/>
+          }
+        </div>
+          @if (!onlySupportedTaxCategoryLabel()) {
+            <button pButton rounded
+                    severity="secondary" type="button"
+                    [attr.aria-label]="changing() ? 'Close change form' : 'Change default tax category'"
+                    (click)="changing.set(!changing())">
+              <i [class]="changing() ? 'pi pi-times' : 'pi pi-pen-line'"></i>
+            </button>
+          }
+        </div>
+        <div class="text-sm">
+          A tax category determines how a tax is applied: Standard, Reduced, Zero rated or Exempt.
+          The default is the category used for everything you buy or sell, unless that item has its own setting.
+          This is usually Standard, the usual rate. When you add new taxable goods or services, they automatically
+          start using the default category.
+          If the item you are adding needs to be taxed differently, such as bread at 0% or an exempt service, you will
+          have the opportunity to set the category of that specific item. All others continue using the default that is displayed here.
+          If the default changes, they change with it.
+        </div>
+      </div>
+
+    </ng-template>
+
+    @if (changing()) {
+      <div class="flex flex-column gap-3">
+        <p class="m-0 text-color-secondary">
+          Saving ends the current default the day before the new one starts. Products with their own setting are not affected.
+        </p>
+
+        <div class="flex flex-column gap-2 filled-background form-container"
+             esrFormActions
+             [signalForm]="defaultCategoryForm()"
+             [processingStatus]="processingStatus()"
+             [fieldMap]="fieldMap"
+             [failureMessages]="failureMessages()">
+
+          <esr-form-field [required]="true" label="Tax Category" for="defaultTaxCategory">
+            <p-select id="defaultTaxCategory"
+                      class="flex-grow-1"
+                      [options]="taxCategoryOptions()"
+                      optionLabel="label"
+                      optionValue="value"
+                      [formField]="defaultCategoryForm.taxCategory"
+                      placeholder="Select a Tax Category">
+            </p-select>
+            <small class="text-color-secondary">Used for every product that does not have its own setting.</small>
+          </esr-form-field>
+
+          <esr-form-field [required]="true" label="Starts on" for="defaultStartsOn">
+            <p-datepicker id="defaultStartsOn"
+                          dateFormat="yy-mm-dd"
+                          [showIcon]="true"
+                          [formField]="defaultCategoryForm.startDate">
+            </p-datepicker>
+            <small class="text-color-secondary">Saving ends the current default the day before this date.</small>
+          </esr-form-field>
+
+          <div class="flex justify-content-between">
+            <esr-form-feedback/>
+
+            <div class="flex justify-content-end gap-2">
+              <button pButton esrResetAction severity="secondary" (activated)="resetForm()">
+                <i class="pi pi-times"></i> Reset
+              </button>
+              <button pButton esrSaveAction severity="primary" (activated)="saveDefault()">
+                <i class="pi pi-check"></i> Save
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    } @else {
+      <esr-loading-container [loading]="apiService.selectLoading()">
+        <p-table [value]="history()" dataKey="id">
+          <ng-template #header>
+            <tr>
+              <th>Tax Category</th>
+              <th>From</th>
+              <th>To</th>
+              <th>Status</th>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-row>
+            <tr>
+              <td>{{ row.taxCategoryLabel }}</td>
+              <td>{{ row.startDate | date : 'mediumDate' }}</td>
+              <td>{{ row.endDate | date : 'mediumDate' | nullSafe }}</td>
+              <td>{{ row.status | prettifyEnum }}</td>
+            </tr>
+          </ng-template>
+
+          <ng-template #emptymessage>
+            <tr><td colspan="4">No default has been set for this tax type.</td></tr>
+          </ng-template>
+        </p-table>
+      </esr-loading-container>
+    }
+  </p-panel>
+
+  <p-panel header="Available Tax Categories" toggleable>
+    <p-table [value]="currentTaxCategories()" dataKey="id">
+      <ng-template #header>
+        <tr>
+          <th>Category</th>
+          <th>Current Rate</th>
+          <th>Used by</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-row>
+        <tr>
+          <td>{{ row.taxCategory | prettifyEnum }}</td>
+          <td>{{ row | currentRateLabel }}</td>
+          <td>{{ row | taxCategoryUsedByLabel }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr><td colspan="3">No tax categories.</td></tr>
+      </ng-template>
+    </p-table>
+  </p-panel>
+</div>
+}

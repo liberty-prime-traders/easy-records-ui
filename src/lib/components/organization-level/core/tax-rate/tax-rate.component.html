@@ -41,8 +41,6 @@
             <p-sort-icon field="name"/>
           </th>
           <th>Value</th>
-          <th>Billed Separately</th>
-          <th>Included in Taxable Amount</th>
           <th pSortableColumn="startDate">Start Date
             <p-sort-icon field="startDate"/>
           </th>
@@ -67,8 +65,6 @@
               --
             }
           </td>
-          <td>{{ taxRate?.taxIsBilledToCustomerSeparately | booleanToText }}</td>
-          <td>{{ taxRate?.taxIsIncludedInTaxableAmount | booleanToText }}</td>
           <td>{{ taxRate?.startDate | nullSafe }}</td>
           <td>{{ taxRate?.endDate | nullSafe }}</td>
           <td>

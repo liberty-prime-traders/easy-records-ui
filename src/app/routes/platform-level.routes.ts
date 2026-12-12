@@ -19,6 +19,7 @@ import {
 } from '../../lib/components/platform-level/jurisdiction-type/jurisdiction-type.component'
 import {OrganizationComponent} from '../../lib/components/platform-level/organization/organization.component'
 import {TaxTypeComponent} from '../../lib/components/platform-level/tax-type/tax-type.component'
+import {TaxTypeTriggerComponent} from '../../lib/components/platform-level/tax-type-trigger/tax-type-trigger.component'
 import {TableRegistryComponent} from '../../lib/components/platform-level/table-registry/table-registry.component'
 
 const dbMigrationsRoutes: Routes = [
@@ -35,6 +36,7 @@ export const platformManagementRoutes: Routes = [
   {path: 'jurisdiction-types', component: JurisdictionTypeComponent},
   {path: 'jurisdictions', component: JurisdictionComponent},
   {path: 'tax-types', component: TaxTypeComponent},
+  {path: 'tax-triggers', component: TaxTypeTriggerComponent},
   {path: 'access-control', component: AccessControlComponent},
   {
     path: 'db-migrations',

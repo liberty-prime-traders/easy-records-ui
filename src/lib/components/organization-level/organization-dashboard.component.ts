@@ -10,6 +10,7 @@ import {
   GatedMenuItem,
   INVENTORY_MANAGEMENT_REQUIRED,
   LOANS_REQUIRED,
+  PRICING_REQUIRED,
   TAXES_REQUIRED
 } from '../../utils/access/access-requirement.model'
 import {AccessRequirementService} from '../../utils/access/access-requirement.service'
@@ -114,7 +115,8 @@ export class OrganizationDashboardComponent implements OnInit {
       requires: ACCOUNTING_REQUIRED
     },
     {label: 'Tax Types', icon: 'pi pi-receipt', routerLink: 'tax-types', requires: TAXES_REQUIRED},
-    {label: 'Tax Rates', icon: 'pi pi-calculator', routerLink: 'tax-rates', requires: TAXES_REQUIRED}
+    {label: 'Tax Rates', icon: 'pi pi-calculator', routerLink: 'tax-rates', requires: TAXES_REQUIRED},
+    {label: 'Pricing Defaults', icon: 'pi pi-tag', routerLink: 'org-pricing', requires: PRICING_REQUIRED}
   ]
 
   private readonly reportingMenuItems: GatedMenuItem[] = [

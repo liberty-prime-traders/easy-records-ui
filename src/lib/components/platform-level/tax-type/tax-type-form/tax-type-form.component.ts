@@ -8,7 +8,7 @@ import {Select} from 'primeng/select'
 import {CalculationMethod} from '../../../../api/platform-level/tax-type/calculation-method.enum'
 import {TaxApplicationLevelOptions} from '../../../../api/platform-level/tax-type/tax-application-level.enum'
 import {TaxRecoveryType} from '../../../../api/platform-level/tax-type/tax-recovery-type.enum'
-import {TaxTrigger} from '../../../../api/platform-level/tax-type/tax-trigger.enum'
+import {TaxCategory, TaxCategoryOptions} from '../../../../api/platform-level/tax-type/tax-category.enum'
 import {TaxType} from '../../../../api/platform-level/tax-type/tax-type.model'
 import {TaxTypeService} from '../../../../api/platform-level/tax-type/tax-type.service'
 import {EnumToDropdownPipe} from '../../../../utils/pipes/enum-to-dropdown.pipe'
@@ -45,7 +45,7 @@ export class TaxTypeFormComponent extends BaseFormComponent<TaxTypeService> {
     if (taxType) {
       this.originalTaxType.set(taxType)
       this.taxTypeFormValue.set(TaxTypeFormDefinition.convertToFormModel(taxType))
-      this.selectedTriggers.set(taxType.taxTriggers ?? [])
+      this.selectedTaxCategories.set(taxType.supportedTaxCategories ?? [])
     }
   }
 
@@ -56,23 +56,24 @@ export class TaxTypeFormComponent extends BaseFormComponent<TaxTypeService> {
   )
 
   readonly isCreatingNewTaxType = computed(() => !this.taxTypeFormValue()?.id)
+  readonly supportedTaxCategoriesVisible = computed(() => !TaxTypeFormDefinition.appliesToWholeTransaction(this.taxTypeFormValue()))
   readonly taxTypeForm = form(this.taxTypeFormValue, TaxTypeFormDefinition.taxTypeFormSchema)
   readonly taxTypeFormFields = TaxTypeFormDefinition.fieldMap
   readonly CalculationMethod = CalculationMethod
   readonly TaxRecoveryType = TaxRecoveryType
-  readonly TaxTrigger = TaxTrigger
   readonly TaxApplicationLevelOptions = TaxApplicationLevelOptions
-  readonly selectedTriggers = model<TaxTrigger[]>([])
+  readonly TaxCategoryOptions = TaxCategoryOptions
+  readonly selectedTaxCategories = model<TaxCategory[]>([])
 
   resetForm() {
     this.taxTypeForm().reset(TaxTypeFormDefinition.convertToFormModel(this.originalTaxType()))
-    this.selectedTriggers.set(this.originalTaxType()?.taxTriggers ?? [])
+    this.selectedTaxCategories.set(this.originalTaxType()?.supportedTaxCategories ?? [])
   }
 
-  onTriggerChecked() {
+  onTaxCategoryChecked() {
     this.taxTypeFormValue.update(formValue => ({
       ...formValue,
-      taxTriggers: this.selectedTriggers()
+      supportedTaxCategories: this.selectedTaxCategories()
     }))
     this.taxTypeForm().markAsDirty()
   }

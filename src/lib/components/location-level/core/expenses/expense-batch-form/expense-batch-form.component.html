@@ -31,7 +31,7 @@
     </div>
 
     @if (isGrouped()) {
-      <button pButton type="button" class="w-fit" outlined (click)="addRow()">
+      <button pButton type="button" outlined (click)="addRow()">
         <i class="pi pi-plus"></i> Add expense
       </button>
     }
@@ -61,7 +61,7 @@
                     type="button"
                     severity="danger"
                     rounded
-                    class="w-fit"
+
                     [disabled]="rowCount() === 1"
                     (click)="removeRow($index)">
               <i class="pi pi-times"></i>

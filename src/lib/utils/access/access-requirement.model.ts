@@ -29,6 +29,10 @@ export const INVENTORY_MANAGEMENT_REQUIRED: AccessRequirement = accessRequiremen
   allOf: [Module.INVENTORY_MANAGEMENT]
 })
 
+export const PRICING_REQUIRED: AccessRequirement = accessRequirement({
+  anyOf: [Module.SALES, Module.INVENTORY_MANAGEMENT]
+})
+
 export const SALES_REQUIRED: AccessRequirement = accessRequirement({allOf: [Module.SALES]})
 
 export const PAYMENTS_REPORT_REQUIRED: AccessRequirement = accessRequirement({

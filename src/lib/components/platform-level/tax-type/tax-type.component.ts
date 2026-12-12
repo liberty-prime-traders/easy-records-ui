@@ -3,7 +3,6 @@ import {Component, inject} from '@angular/core'
 import {ButtonDirective} from 'primeng/button'
 import {TableModule} from 'primeng/table'
 import {TaxTypeService} from '../../../api/platform-level/tax-type/tax-type.service'
-import {JoinEnumPipe} from '../../../utils/pipes/join-enum.pipe'
 import {NullSafePipe} from '../../../utils/pipes/null-safe.pipe'
 import {PrettifyEnumPipe} from '../../../utils/pipes/prettify-enum.pipe'
 import {AutoStretchDirective} from '../../reusable/auto-stretch.directive'
@@ -25,7 +24,6 @@ import {TaxTypeFormComponent} from './tax-type-form/tax-type-form.component'
     EmptyRowComponent,
     NgClass,
     AutoStretchDirective,
-    JoinEnumPipe,
     PrettifyEnumPipe,
     NewFormCancelButtonComponent
   ]

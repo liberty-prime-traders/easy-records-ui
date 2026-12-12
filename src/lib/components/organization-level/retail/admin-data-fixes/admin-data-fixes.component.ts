@@ -4,6 +4,7 @@ import {ButtonDirective} from 'primeng/button'
 import {CardModule} from 'primeng/card'
 import {Divider} from 'primeng/divider'
 import {TableModule} from 'primeng/table'
+import {OrgTaxTypeDefaultCategoryBackfillService} from '../../../../api/organization-level/retail/admin-data-fixes/org-tax-type-default-category-backfill.service'
 import {SaleActivityBackfillDryRunService} from '../../../../api/organization-level/retail/admin-data-fixes/sale-activity-backfill-dry-run.service'
 import {SaleActivityBackfillOutcome} from '../../../../api/organization-level/retail/admin-data-fixes/sale-activity-backfill-outcome.model'
 import {SaleActivityBackfillService} from '../../../../api/organization-level/retail/admin-data-fixes/sale-activity-backfill.service'
@@ -20,6 +21,7 @@ export class AdminDataFixesComponent {
   private readonly seedDataApplierService = inject(SeedDataApplierService)
   private readonly saleActivityBackfillDryRunService = inject(SaleActivityBackfillDryRunService)
   private readonly saleActivityBackfillService = inject(SaleActivityBackfillService)
+  private readonly orgTaxTypeDefaultCategoryBackfillService = inject(OrgTaxTypeDefaultCategoryBackfillService)
   private readonly messageService = inject(MessageService)
 
   readonly saleActivityPreview = signal<SaleActivityBackfillOutcome | null>(null)
@@ -60,6 +62,17 @@ export class AdminDataFixesComponent {
       successDetail: 'Backfill started. Check the server log for completion',
       requestService: this.saleActivityBackfillService,
       isLoading: this.saleActivityBackfillService.isLoading
+    },
+    {
+      fix: AdminDataFix.ORG_TAX_TYPE_DEFAULT_CATEGORY_BACKFILL,
+      title: 'Tax Type Defaults',
+      description: 'Tax types added before default tax categories existed have no default. This gives each of them ' +
+        'a Standard default starting on the day the tax type was added. Tax types that already have a default ' +
+        'are skipped, so it is safe to run again.',
+      buttonLabel: 'Set Tax Type Defaults',
+      successDetail: 'Tax type defaults set',
+      requestService: this.orgTaxTypeDefaultCategoryBackfillService,
+      isLoading: this.orgTaxTypeDefaultCategoryBackfillService.isLoading
     }
   ]
 
