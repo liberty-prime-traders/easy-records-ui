@@ -28,7 +28,7 @@
 
   <div class="flex flex-column gap-4 flex-grow-1">
     @if (addingIsActive()) {
-      <button pButton (click)="setAddingActiveFalse()" severity="info" class="w-fit">
+      <button pButton (click)="setAddingActiveFalse()" severity="info">
         <i class="pi pi-times"></i> Cancel
       </button>
       <esr-tag-form (tagCreated)="tagCreated($event)"/>

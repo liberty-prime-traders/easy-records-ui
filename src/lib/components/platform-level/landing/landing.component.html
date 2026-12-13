@@ -1,43 +1,40 @@
-<div class="relative flex flex-column gap-2 h-full align-items-center">
+<div class="flex flex-column align-items-center gap-4">
+  <div class="text-center">
+    <h1 class="text-6xl m-0 text-teal-500">Welcome!</h1>
+    <p class="text-base text-gray-500">To Software Solutions By Liberty</p>
+  </div>
 
-  <div class="flex flex-column col-11 md:col-7 lg:col-6 xl:col-4 mt-8">
-    <div class="text-center mb-7">
-      <h1 class="text-6xl m-0 text-teal-500">Welcome!</h1>
-      <p class="text-base text-gray-500">To Software Solutions By Liberty</p>
+  <p-card>
+    <form [formGroup]="organizationDomainForm" class="px-0 md:px-4 md:mx-6 mt-4 flex flex-column gap-2">
+      <label for="domain">Enter your Organization's Domain:</label>
+
+      <esr-error-summary [regularErrorMessages]="errorMessages()"/>
+
+      <input id="domain" pInputText formControlName="domain" class="w-full" />
+    </form>
+
+    <div class="flex justify-content-end mr-6">
+      <esr-forms-buttons [disableReset]="!organizationDomainForm.dirty"
+                         [disableSave]="!organizationDomainForm.valid || !organizationDomainForm.dirty || launchingInProgress()"
+                         [hideReset]="true"
+                         [hideDelete]="true"
+                         saveInProgressMessage="Launching Organization"
+                         [processingStatus]="processingStatus()"
+                         saveLabel="Launch"
+                         (save)="launchOrganization()">
+      </esr-forms-buttons>
     </div>
 
-    <p-card class="w-full">
-      <form [formGroup]="organizationDomainForm" class="px-4 mx-6 mt-4 flex flex-column gap-2">
-        <label for="domain">Enter your Organization's Domain:</label>
-
-        <esr-error-summary [regularErrorMessages]="errorMessages()"/>
-
-        <input id="domain" pInputText formControlName="domain" class="w-full" />
-      </form>
-
-      <div class="flex justify-content-end mr-6">
-        <esr-forms-buttons [disableReset]="!organizationDomainForm.dirty"
-                           [disableSave]="!organizationDomainForm.valid || !organizationDomainForm.dirty || launchingInProgress()"
-                           [hideReset]="true"
-                           [hideDelete]="true"
-                           saveInProgressMessage="Launching Organization"
-                           [processingStatus]="processingStatus()"
-                           saveLabel="Launch"
-                           (save)="launchOrganization()">
-        </esr-forms-buttons>
-      </div>
-
-      <div class="px-4 flex flex-column justify-content-center align-items-center gap-3 my-4">
-        @if (canCreateOrganization()) {
-          <span routerLink="create-organization" class="font-italic text-cyan-600 cursor-pointer">
-            Create a New Organization
-          </span>
-        }
-
-        <span routerLink="my-join-requests" class="font-italic text-cyan-600 cursor-pointer">
-          View Requested Organizations
+    <div class="px-4 flex flex-column justify-content-center align-items-center gap-3 my-4">
+      @if (canCreateOrganization()) {
+        <span routerLink="create-organization" class="font-italic text-cyan-600 cursor-pointer">
+          Create a New Organization
         </span>
-      </div>
-    </p-card>
-  </div>
+      }
+
+      <span routerLink="my-join-requests" class="font-italic text-cyan-600 cursor-pointer">
+        View Requested Organizations
+      </span>
+    </div>
+  </p-card>
 </div>

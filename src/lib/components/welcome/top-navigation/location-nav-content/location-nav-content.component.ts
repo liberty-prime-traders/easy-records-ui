@@ -1,4 +1,4 @@
-import {Component, computed, inject, OnInit, Signal} from '@angular/core'
+import {Component, computed, inject, OnInit, output, Signal} from '@angular/core'
 import {Router} from '@angular/router'
 import {Location} from '../../../../api/organization-level/core/location/location.model'
 import {LocationService} from '../../../../api/organization-level/core/location/location.service'
@@ -20,9 +20,11 @@ export class LocationNavContentComponent implements OnInit{
   readonly locations: Signal<Location[]> = this.locationService.selectAll
   protected readonly loading = this.locationService.selectLoading
   readonly selectedLocationId = computed(() => this.sessionContextService.selectedLocation()?.id)
+  readonly closePopOver = output()
 
   selectLocation(location: Location) {
     this.sessionContextService.selectLocation(location)
+    this.closePopOver.emit()
     this.router.navigate(['/secure/location-dashboard']).then()
     setTimeout(() => window.location.reload(), 200)
   }

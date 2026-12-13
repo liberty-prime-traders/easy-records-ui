@@ -162,4 +162,43 @@ describe('LibertyHttpInterceptor session renewal and unauthorized retry', () => 
 
     expect(sessionReauthenticationService.awaitingSignIn()).toBeFalse()
   })
+
+  describe('expired session token', () => {
+    const jwtExpiringAt = (expiresAtEpochSeconds: number): string =>
+      `header.${btoa(JSON.stringify({exp: expiresAtEpochSeconds}))}.signature`
+    const nowEpochSeconds = () => Math.floor(Date.now() / 1000)
+
+    it('asks for sign-in without sending a request that carries the expired token', () => {
+      currentToken = jwtExpiringAt(nowEpochSeconds() - 60)
+      const responses: unknown[] = []
+
+      interceptSecured(rejectingToken('never-sent')).subscribe(response => responses.push(response))
+
+      expect(sessionReauthenticationService.awaitingSignIn()).toBeTrue()
+      expect(attemptedTokens).toEqual([])
+      expect(responses.length).toBe(0)
+    })
+
+    it('sends the request with the fresh token once sign-in completes', () => {
+      currentToken = jwtExpiringAt(nowEpochSeconds() - 60)
+      const responses: unknown[] = []
+      interceptSecured(rejectingToken('never-sent')).subscribe(response => responses.push(response))
+
+      currentToken = jwtExpiringAt(nowEpochSeconds() + 3600)
+      sessionReauthenticationService.completeSignIn()
+
+      expect(responses.length).toBe(1)
+      expect(attemptedTokens).toEqual([`Bearer ${currentToken}`])
+    })
+
+    it('sends a token that is still valid without asking for sign-in', () => {
+      currentToken = jwtExpiringAt(nowEpochSeconds() + 3600)
+      const responses: unknown[] = []
+
+      interceptSecured(rejectingToken('never-sent')).subscribe(response => responses.push(response))
+
+      expect(responses.length).toBe(1)
+      expect(sessionReauthenticationService.awaitingSignIn()).toBeFalse()
+    })
+  })
 })
