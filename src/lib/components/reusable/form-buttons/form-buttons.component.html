@@ -1,5 +1,5 @@
 <div [class]="contentClass()">
-  <div [class]="actionRowClass()">
+  <div class="flex justify-content-between gap-2">
     @if (!hideDelete()) {
       <div class="flex gap-2 flex-grow-1">
         <button pButton
@@ -25,15 +25,13 @@
 
     @if (!deleteIsActive()) {
 
-      @if (!stackActionsOnMobile()) {
-        @if (fieldMap(); as fieldMap) {
-          @if (signalForm()?.dirty()) {
-            <esr-error-summary [signalFormErrors]="signalForm()?.errorSummary()" [fieldMap]="fieldMap"/>
-          }
+      @if (fieldMap(); as fieldMap) {
+        @if (signalForm()?.dirty()) {
+          <esr-error-summary [signalFormErrors]="signalForm()?.errorSummary()" [fieldMap]="fieldMap"/>
         }
       }
 
-      <div [class]="buttonGroupClass()">
+      <div class="flex gap-2 align-items-center flex-grow-1 justify-content-end">
         @if (processingIsUnderway()) {
           <span class="font-light">{{inProgressMessage()}}</span>
           <p-progress-spinner [style]="{width: '25px', height: '25px'}"/>
@@ -68,12 +66,4 @@
       </div>
     }
   </div>
-
-  @if (stackActionsOnMobile() && !deleteIsActive()) {
-    @if (fieldMap(); as fieldMap) {
-      @if (signalForm()?.dirty()) {
-        <esr-error-summary [class]="errorSummaryClass()" [signalFormErrors]="signalForm()?.errorSummary()" [fieldMap]="fieldMap"/>
-      }
-    }
-  }
 </div>

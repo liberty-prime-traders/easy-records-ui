@@ -29,8 +29,7 @@ export class OrganizationNavContentComponent implements OnInit {
   readonly selectedOrgId = computed(() => this.sessionContextService.selectedOrganization()?.id)
   readonly launchingInProgress = this.organizationLaunchService.launchingInProgress
 
-  private readonly _membershipErrorMessages = signal<string[] | undefined>(undefined)
-  readonly membershipErrorMessages = this._membershipErrorMessages.asReadonly()
+  private readonly membershipErrorMessages = signal<string[] | undefined>(undefined)
   readonly errorMessages = computed(() => [
     ...(this.organizationLaunchService.errorMessages() ?? []),
     ...(this.membershipErrorMessages() ?? []),
@@ -39,10 +38,10 @@ export class OrganizationNavContentComponent implements OnInit {
   ngOnInit() {
     this.organizationService.fetchMemberships$().subscribe({
       next: organizations => {
-        this._membershipErrorMessages.set(undefined)
+        this.membershipErrorMessages.set(undefined)
         this.sessionContextService.setPublicOrganizations(organizations)
       },
-      error: error => this._membershipErrorMessages.set(parseError(error) ?? ['Failed to load organizations'])
+      error: error => this.membershipErrorMessages.set(parseError(error) ?? ['Failed to load organizations'])
     })
   }
 

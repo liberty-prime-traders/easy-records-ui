@@ -1,4 +1,4 @@
-import {Component} from '@angular/core'
+import {Component, inject} from '@angular/core'
 import {MessageService} from 'primeng/api'
 import {ToastModule} from 'primeng/toast'
 import {
@@ -6,6 +6,7 @@ import {
 } from '../lib/components/welcome/top-navigation/organization-nav-content/organization-launch.service'
 import {SessionExpiredDialogComponent} from '../lib/components/auth/session-expired/session-expired-dialog.component'
 import {WelcomeComponent} from '../lib/components/welcome/welcome.component'
+import {SessionRenewalService} from '../lib/utils/services/auth/session-renewal.service'
 
 @Component({
   selector: 'esr-root',
@@ -23,4 +24,5 @@ import {WelcomeComponent} from '../lib/components/welcome/welcome.component'
 })
 export class AppComponent {
   title = 'easy-records-ui'
+  private readonly sessionRenewalService = inject(SessionRenewalService)
 }

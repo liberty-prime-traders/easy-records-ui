@@ -1,7 +1,6 @@
 import {Component, computed, effect, inject, OnInit, signal} from '@angular/core'
 import {form, FormField} from '@angular/forms/signals'
 import {ActivatedRoute, Router} from '@angular/router'
-import {BlockUI} from 'primeng/blockui'
 import {ButtonDirective} from 'primeng/button'
 import {CardModule} from 'primeng/card'
 import {InputTextModule} from 'primeng/inputtext'
@@ -12,9 +11,13 @@ import {ReservedSubdomainService} from '../../../api/platform-level/reserved-sub
 import {EnumToDropdownPipe} from '../../../utils/pipes/enum-to-dropdown.pipe'
 import {SessionContextService} from '../../../utils/services/session-context.service'
 import {ProcessingStatus} from '../../../utils/types/processing-status.enum'
-import {FormButtonsComponent} from '../../reusable/form-buttons/form-buttons.component'
+import {FormActionsDirective} from '../../reusable/form-actions/form-actions.directive'
+import {FormFeedbackComponent} from '../../reusable/form-actions/form-feedback.component'
+import {ResetActionDirective} from '../../reusable/form-actions/reset-action.directive'
+import {SaveActionDirective} from '../../reusable/form-actions/save-action.directive'
 import {FormFieldLayout} from '../../reusable/form-field/form-field-layout'
 import {FormFieldComponent} from '../../reusable/form-field/form-field.component'
+import {LoadingContainerComponent} from '../../reusable/loading-container/loading-container.component'
 import {CreateOrganizationFormDefinition} from './create-organization-form.definition'
 
 @Component({
@@ -24,12 +27,15 @@ import {CreateOrganizationFormDefinition} from './create-organization-form.defin
     ButtonDirective,
     InputTextModule,
     CardModule,
-    FormButtonsComponent,
+    FormActionsDirective,
+    FormFeedbackComponent,
+    ResetActionDirective,
+    SaveActionDirective,
     FormFieldComponent,
-    BlockUI,
     FormField,
     Select,
     EnumToDropdownPipe,
+    LoadingContainerComponent
   ]
 })
 export class CreateOrganizationComponent implements OnInit {

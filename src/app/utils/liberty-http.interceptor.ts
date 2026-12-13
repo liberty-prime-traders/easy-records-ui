@@ -15,8 +15,10 @@ import {AuthenticationService} from '../../lib/api/platform-level/authentication
 import {UserContextService} from '../../lib/utils/services/auth/user-context.service'
 import {SessionReauthenticationService} from '../../lib/utils/services/auth/session-reauthentication.service'
 import {SessionContextService} from '../../lib/utils/services/session-context.service'
+import {isJwtExpired} from '../../lib/utils/services/auth/jwt-expiry'
 
 const RENEWED_TOKEN_HEADER = 'X-Renewed-Token'
+const SESSION_EXPIRY_SKEW_SECONDS = 30
 
 @Injectable()
 export class LibertyHttpInterceptor implements HttpInterceptor {
@@ -30,11 +32,23 @@ export class LibertyHttpInterceptor implements HttpInterceptor {
     if (!req.url.startsWith('/secured')) {
       return next.handle(resultingRequest)
     }
+    return this.sessionReauthenticationService.whenSignedIn(
+      () => this.sendSecured(next, resultingRequest, true)
+    )
+  }
+
+  // An expired token is never sent: the sign-in is requested first, so the server sees no 401 for an idle user.
+  private sendSecured(next: HttpHandler, request: HttpRequest<any>, checkExpiry: boolean): Observable<HttpEvent<any>> {
     const sessionToken = this.userContextService.token()
-    return this.send(next, resultingRequest, sessionToken).pipe(
+    if (checkExpiry && isJwtExpired(sessionToken, SESSION_EXPIRY_SKEW_SECONDS)) {
+      return this.sessionReauthenticationService.requestSignIn(
+        () => this.sendSecured(next, request, false)
+      )
+    }
+    return this.send(next, request, sessionToken).pipe(
       catchError((error: unknown) => {
         if (error instanceof HttpErrorResponse && error.status === 401) {
-          return this.retryAfterSignIn(next, resultingRequest, sessionToken, error)
+          return this.retryAfterSignIn(next, request, sessionToken, error)
         }
         return throwError(() => error)
       })

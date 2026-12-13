@@ -1,25 +1,25 @@
 <esr-loading-container [loading]="launchingInProgress()">
   <div class="flex flex-column gap-3">
-    <span class="text-lg font-semibold">Select Organization</span>
+    @if (knownOrganizations().length) {
+      <div class="flex flex-column gap-1">
+        @for (org of knownOrganizations(); track org.id) {
 
-    <div class="flex flex-column gap-1">
-      @for (org of knownOrganizations(); track org.id) {
+          @if (org.id === selectedOrgId()) {
+            <a class="p-button p-button-text justify-content-between w-full text-green-400"
+               (click)="launchOrganization(org.subdomain)">
+              <span>{{ org.name }}</span>
+              <i class="pi pi-check"></i>
+            </a>
 
-        @if (org.id === selectedOrgId()) {
-          <a class="p-button p-button-text justify-content-between w-full text-green-400"
-             (click)="launchOrganization(org.subdomain)">
-            <span>{{ org.name }}</span>
-            <i class="pi pi-check"></i>
-          </a>
-
-        } @else {
-          <a class="p-button p-button-secondary p-button-text justify-content-start"
-             (click)="launchOrganization(org.subdomain)">
-            {{ org.name }}
-          </a>
+          } @else {
+            <a class="p-button p-button-secondary p-button-text justify-content-start"
+               (click)="launchOrganization(org.subdomain)">
+              {{ org.name }}
+            </a>
+          }
         }
-      }
-    </div>
+      </div>
+    }
 
     <div>
       <p-divider class=""/>

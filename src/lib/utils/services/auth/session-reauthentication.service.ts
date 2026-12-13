@@ -15,8 +15,12 @@ export class SessionReauthenticationService {
     send: () => Observable<T>,
     unauthorizedError: HttpErrorResponse = new HttpErrorResponse({status: 401})
   ): Observable<T> {
-    this._awaitingSignIn.set(true)
+    this.beginSignIn()
     return this.afterOutcome(send, unauthorizedError)
+  }
+
+  beginSignIn(): void {
+    this._awaitingSignIn.set(true)
   }
 
   // Calls made while a sign-in is pending wait for its outcome, so they never fire with the stale token.

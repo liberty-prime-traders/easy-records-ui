@@ -5,7 +5,7 @@
   } @else if (showBulkImportScreen()) {
 
     <div class="flex flex-column gap-4 flex-grow-1">
-      <button pButton (click)="toggleBulkImport()" severity="info" class="w-fit">
+      <button pButton (click)="toggleBulkImport()" severity="info">
         <i class="pi pi-times"></i> Cancel
       </button>
       <esr-bulk-contact-import (successfulUpload)="finishBulkImport()"/>
@@ -14,7 +14,7 @@
   } @else if (addingIsActive()) {
 
     <div class="flex flex-column gap-4 flex-grow-1">
-      <button pButton (click)="setAddingActiveFalse()" severity="info" class="w-fit">
+      <button pButton (click)="setAddingActiveFalse()" severity="info">
         <i class="pi pi-times"></i> Cancel
       </button>
       <esr-contact-form (contactCreated)="setAddingActiveFalse()"/>

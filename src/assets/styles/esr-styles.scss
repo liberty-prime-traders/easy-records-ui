@@ -9,9 +9,13 @@ html, body {
   background-image: url("assets/images/bg.svg");
 }
 
-form, .form-container  {
-  padding-top: 1.5rem;
-  padding-bottom: 0.5rem;
+form, .form-container {
+  padding: 1.5rem 1.5rem 0.5rem;
+}
+
+button.p-button {
+  height: fit-content;
+  width: fit-content;
 }
 
 .required-label::before {
