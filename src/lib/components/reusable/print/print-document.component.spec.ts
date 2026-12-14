@@ -1,5 +1,7 @@
 import {Component, signal} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
+import * as path from 'path'
+import * as sass from 'sass'
 import {PRINT_DIRECTIVES} from './print-directives'
 import {PrintDocumentComponent} from './print-document.component'
 import {PrintPaperPreset} from './print-layout.model'
@@ -27,6 +29,16 @@ class HostComponent {
 }
 
 describe('PrintDocumentComponent', () => {
+  // jest-preset-angular strips styleUrls, so the component's own stylesheet must be injected for computed-style checks
+  const componentStyleElement = document.createElement('style')
+  componentStyleElement.textContent = sass.compile(path.resolve(__dirname, 'print-document.component.scss'), {
+    loadPaths: ['node_modules', 'src'],
+    quietDeps: true,
+    logger: sass.Logger.silent,
+  }).css
+  beforeAll(() => document.head.appendChild(componentStyleElement))
+  afterAll(() => componentStyleElement.remove())
+
   let fixture: ReturnType<typeof TestBed.createComponent<HostComponent>>
   let root: HTMLElement
   const query = (selector: string) => root.querySelector(selector)

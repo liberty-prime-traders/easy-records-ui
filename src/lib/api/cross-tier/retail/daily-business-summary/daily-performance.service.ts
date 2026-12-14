@@ -16,6 +16,6 @@ export class DailyPerformanceService extends BaseService<DailyPerformance, Daily
   }
 
   load(parameters: DailyBusinessSummaryParameters): Subscription {
-    return this.postRequest({body: parameters, config: {urlSuffix: 'performance'}})
+    return this.postRequest({body: parameters, config: {urlSuffix: 'performance', cancelsPreviousInFlight: true}})
   }
 }

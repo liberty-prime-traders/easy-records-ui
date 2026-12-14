@@ -26,7 +26,7 @@ describe('print layout', () => {
   })
 
   it('ships only valid presets', () => {
-    PRINT_LAYOUT_PRESETS.forEach(layout => expect(validatePrintLayout(layout)).withContext(layout.id).toEqual([]))
+    PRINT_LAYOUT_PRESETS.forEach(layout => expect({layoutId: layout.id, problems: validatePrintLayout(layout)}).toEqual({layoutId: layout.id, problems: []}))
   })
 
   it('swaps sheet dimensions for landscape', () => {
@@ -79,16 +79,16 @@ describe('print layout', () => {
       ...createPresetPrintLayout(PrintPaperPreset.RECEIPT_80MM),
       margins: uniformMargins(inches(1.5)) // 2 x 38.1mm > 80mm
     })
-    expect(problems.some(p => p.includes('printable width'))).toBeTrue()
+    expect(problems.some(p => p.includes('printable width'))).toBe(true)
   })
 
   it('rejects invalid custom layouts', () => {
     expect(() => createCustomPrintLayout({kind: PrintLayoutKind.PAGED, width: mm(100)}))
-      .toThrowError(PrintLayoutError)
+      .toThrow(PrintLayoutError)
     expect(() => createCustomPrintLayout({kind: PrintLayoutKind.RECEIPT, width: mm(-5)}))
-      .toThrowError(PrintLayoutError)
+      .toThrow(PrintLayoutError)
     expect(() => createCustomPrintLayout({kind: PrintLayoutKind.RECEIPT, width: mm(5000)}))
-      .toThrowError(PrintLayoutError)
+      .toThrow(PrintLayoutError)
   })
 
   it('rejects units that are not real units, even ones inherited from Object', () => {

@@ -7,12 +7,12 @@ import {ScannedBarcodeRegistrationComponent} from './scanned-barcode-registratio
 
 describe('ScannedBarcodeRegistrationComponent', () => {
   let scannedBarcodeRegistration: ScannedBarcodeRegistrationComponent
-  let productBarcodeService: jasmine.SpyObj<ProductBarcodeService>
-  let messageService: jasmine.SpyObj<MessageService>
+  let productBarcodeService: jest.Mocked<ProductBarcodeService>
+  let messageService: jest.Mocked<MessageService>
 
   beforeEach(() => {
-    productBarcodeService = jasmine.createSpyObj<ProductBarcodeService>('ProductBarcodeService', ['attach'])
-    messageService = jasmine.createSpyObj<MessageService>('MessageService', ['add'])
+    productBarcodeService = {attach: jest.fn()} as unknown as jest.Mocked<ProductBarcodeService>
+    messageService = {add: jest.fn()} as unknown as jest.Mocked<MessageService>
     TestBed.configureTestingModule({
       providers: [
         {provide: ProductBarcodeService, useValue: productBarcodeService},
@@ -31,7 +31,7 @@ describe('ScannedBarcodeRegistrationComponent', () => {
 
     expect(scannedBarcodeRegistration.unregisteredBarcodeValues()).toEqual(['5901234123457', '96385074'])
     expect(scannedBarcodeRegistration.activeBarcodeValue()).toBe('5901234123457')
-    expect(scannedBarcodeRegistration.isOpen()).toBeTrue()
+    expect(scannedBarcodeRegistration.isOpen()).toBe(true)
     expect(scannedBarcodeRegistration.register('milk-org-product')).toBe(3)
   })
 
@@ -43,12 +43,12 @@ describe('ScannedBarcodeRegistrationComponent', () => {
     scannedBarcodeRegistration.choose('96385074')
 
     expect(scannedBarcodeRegistration.register('tea-org-product')).toBe(2)
-    expect(productBarcodeService.attach)
-      .toHaveBeenCalledOnceWith('tea-org-product', '96385074', jasmine.any(Object))
+    expect(productBarcodeService.attach).toHaveBeenCalledTimes(1)
+    expect(productBarcodeService.attach).toHaveBeenCalledWith('tea-org-product', '96385074', expect.any(Object))
     expect(scannedBarcodeRegistration.activeBarcodeValue()).toBe('5901234123457')
 
     scannedBarcodeRegistration.skip('5901234123457')
-    expect(scannedBarcodeRegistration.isOpen()).toBeFalse()
+    expect(scannedBarcodeRegistration.isOpen()).toBe(false)
   })
 
   it('registers nothing when no barcode waits', () => {
@@ -67,12 +67,13 @@ describe('ScannedBarcodeRegistrationComponent', () => {
   it('says so when the barcode could not be attached', () => {
     scannedBarcodeRegistration.offer([{barcodeValue: '5901234123457', scanCount: 1}])
     scannedBarcodeRegistration.register('milk-org-product')
-    const attachCallbacks = productBarcodeService.attach.calls.mostRecent().args[2] as ApiCallbacks<unknown>
+    const attachCallbacks = productBarcodeService.attach.mock.lastCall![2] as ApiCallbacks<unknown>
 
     attachCallbacks.onFail!(new HttpErrorResponse({status: 409, error: {message: 'Barcode already registered'}}))
 
-    expect(messageService.add).toHaveBeenCalledOnceWith(
-      jasmine.objectContaining({summary: 'Barcode 5901234123457 was not registered'})
+    expect(messageService.add).toHaveBeenCalledTimes(1)
+    expect(messageService.add).toHaveBeenCalledWith(
+      expect.objectContaining({summary: 'Barcode 5901234123457 was not registered'})
     )
   })
 })

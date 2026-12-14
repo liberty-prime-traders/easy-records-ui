@@ -26,8 +26,8 @@ describe('summary range', () => {
   })
 
   it('rejects a range longer than the maximum', () => {
-    expect(isRangeTooLong({from: '2026-01-01', before: '2026-04-04'})).toBeTrue()
-    expect(isRangeTooLong({from: '2026-01-01', before: '2026-04-03'})).toBeFalse()
+    expect(isRangeTooLong({from: '2026-01-01', before: '2026-04-04'})).toBe(true)
+    expect(isRangeTooLong({from: '2026-01-01', before: '2026-04-03'})).toBe(false)
     expect(MAXIMUM_RANGE_DAYS).toBe(92)
   })
 })

@@ -14,7 +14,7 @@ export interface PurchaseBulkPaymentLine extends BaseModel {
   paymentStatus: PaymentStatus
   appliedAmount: number
   supplierPaymentId?: string
-  paymentReferenceNumber?: string
+  paymentReferenceNumber?: string | null
 }
 
 export interface PurchaseBulkPaymentSearchRequest {

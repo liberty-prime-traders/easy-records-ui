@@ -49,14 +49,14 @@ describe('PaymentsFilterComponent', () => {
   it('sends reference numbers keyed by type and omits types without any', () => {
     state.addReferenceNumbers(PaymentType.PURCHASE, 'PU000001')
 
-    const params = PaymentsFilterFormDefinition.convertToFilterParams(state.filterFormValue(), {atOrgZone: () => ''} as never)
+    const params = PaymentsFilterFormDefinition.convertToFilterParams(state.filterFormValue(), {pickedDateAtOrgZone: () => ''} as never)
     expect(params.referenceNumbersByType).toEqual({[PaymentType.PURCHASE]: ['PU000001']})
   })
 
   it('sends an empty types array when no type is checked', () => {
     state.filterForm.selectedTypes().value.set([])
 
-    const params = PaymentsFilterFormDefinition.convertToFilterParams(state.filterFormValue(), {atOrgZone: () => ''} as never)
+    const params = PaymentsFilterFormDefinition.convertToFilterParams(state.filterFormValue(), {pickedDateAtOrgZone: () => ''} as never)
     expect(params.types).toEqual([])
   })
 

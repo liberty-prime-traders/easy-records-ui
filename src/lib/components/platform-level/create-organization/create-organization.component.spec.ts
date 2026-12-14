@@ -11,46 +11,46 @@ import {CreateOrganizationComponent} from './create-organization.component'
 describe('CreateOrganizationComponent', () => {
   let component: CreateOrganizationComponent
   let organizationService: {
-    post: jasmine.Spy
-    resetProcessingStatus: jasmine.Spy
+    post: jest.Mock
+    resetProcessingStatus: jest.Mock
     selectProcessingStatus: ReturnType<typeof signal<ProcessingStatus>>
     selectLoading: ReturnType<typeof signal<boolean>>
     selectFailureMessages: ReturnType<typeof signal<string[] | undefined>>
-    selectFirst: jasmine.Spy
+    selectFirst: jest.Mock
   }
   let reservedSubdomainService: {
-    verifySubdomainAvailability: jasmine.Spy
-    resetProcessingStatus: jasmine.Spy
+    verifySubdomainAvailability: jest.Mock
+    resetProcessingStatus: jest.Mock
     selectProcessingStatus: ReturnType<typeof signal<ProcessingStatus>>
     selectLoading: ReturnType<typeof signal<boolean>>
     selectFailureMessages: ReturnType<typeof signal<string[] | undefined>>
-    selectFirst: jasmine.Spy
+    selectFirst: jest.Mock
   }
 
   beforeEach(() => {
     organizationService = {
-      post: jasmine.createSpy('post'),
-      resetProcessingStatus: jasmine.createSpy('resetProcessingStatus'),
+      post: jest.fn(),
+      resetProcessingStatus: jest.fn(),
       selectProcessingStatus: signal(ProcessingStatus.IDLE),
       selectLoading: signal(false),
       selectFailureMessages: signal<string[] | undefined>(undefined),
-      selectFirst: jasmine.createSpy('selectFirst')
+      selectFirst: jest.fn()
     }
     reservedSubdomainService = {
-      verifySubdomainAvailability: jasmine.createSpy('verifySubdomainAvailability'),
-      resetProcessingStatus: jasmine.createSpy('resetProcessingStatus'),
+      verifySubdomainAvailability: jest.fn(),
+      resetProcessingStatus: jest.fn(),
       selectProcessingStatus: signal(ProcessingStatus.IDLE),
       selectLoading: signal(false),
       selectFailureMessages: signal<string[] | undefined>(undefined),
-      selectFirst: jasmine.createSpy('selectFirst')
+      selectFirst: jest.fn()
     }
 
     TestBed.configureTestingModule({
       providers: [
         {provide: OrganizationService, useValue: organizationService},
         {provide: ReservedSubdomainService, useValue: reservedSubdomainService},
-        {provide: SessionContextService, useValue: {selectOrganization: jasmine.createSpy('selectOrganization')}},
-        {provide: Router, useValue: {navigate: jasmine.createSpy('navigate').and.resolveTo(true)}},
+        {provide: SessionContextService, useValue: {selectOrganization: jest.fn()}},
+        {provide: Router, useValue: {navigate: jest.fn().mockResolvedValue(true)}},
         {provide: ActivatedRoute, useValue: {}}
       ]
     })
@@ -69,7 +69,8 @@ describe('CreateOrganizationComponent', () => {
 
     component.createOrganization()
 
-    expect(organizationService.post).toHaveBeenCalledOnceWith({
+    expect(organizationService.post).toHaveBeenCalledTimes(1)
+    expect(organizationService.post).toHaveBeenCalledWith({
       name: 'Northfield Power Cooperative',
       description: 'Retail shop',
       subdomain: 'northfield',
@@ -83,8 +84,10 @@ describe('CreateOrganizationComponent', () => {
 
     component.verifyDomain()
 
-    expect(reservedSubdomainService.verifySubdomainAvailability).toHaveBeenCalledOnceWith('northfield')
-    expect(organizationService.resetProcessingStatus).toHaveBeenCalledOnceWith()
+    expect(reservedSubdomainService.verifySubdomainAvailability).toHaveBeenCalledTimes(1)
+    expect(reservedSubdomainService.verifySubdomainAvailability).toHaveBeenCalledWith('northfield')
+    expect(organizationService.resetProcessingStatus).toHaveBeenCalledTimes(1)
+    expect(organizationService.resetProcessingStatus).toHaveBeenCalledWith()
     expect(component.requestedSubdomain()).toBe('northfield')
   })
 

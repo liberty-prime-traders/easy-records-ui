@@ -50,8 +50,7 @@ describe('DailyBusinessSummaryComponent', () => {
   const flush = (request: TestRequest, body: object) => request.flush(body)
 
   beforeEach(() => {
-    jasmine.clock().install()
-    jasmine.clock().mockDate(new Date('2026-03-10T09:00:00Z'))
+    jest.useFakeTimers({now: new Date('2026-03-10T09:00:00Z')})
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -66,7 +65,7 @@ describe('DailyBusinessSummaryComponent', () => {
     fixture.detectChanges()
   })
 
-  afterEach(() => jasmine.clock().uninstall())
+  afterEach(() => jest.useRealTimers())
 
   it('defaults to yesterday, fires both requests together and focuses yesterday', () => {
     const {performance, balances} = pendingRequests()
@@ -83,8 +82,8 @@ describe('DailyBusinessSummaryComponent', () => {
 
     component.onPresetChange(DateRangePreset.LAST_7_DAYS)
 
-    expect(first.performance[0].cancelled).toBeTrue()
-    expect(first.balances[0].cancelled).toBeTrue()
+    expect(first.performance[0].cancelled).toBe(true)
+    expect(first.balances[0].cancelled).toBe(true)
     expect(pendingRequests().performance[0].request.body).toEqual({from: '2026-03-03', before: '2026-03-10'})
   })
 
@@ -93,8 +92,8 @@ describe('DailyBusinessSummaryComponent', () => {
     flush(performance[0], performanceFor(lastFourteenDays))
     fixture.detectChanges()
 
-    expect(component.performanceLoading()).toBeFalse()
-    expect(component.balancesLoading()).toBeTrue()
+    expect(component.performanceLoading()).toBe(false)
+    expect(component.balancesLoading()).toBe(true)
     expect(component.performanceFigures()).toBeDefined()
   })
 
@@ -104,8 +103,8 @@ describe('DailyBusinessSummaryComponent', () => {
     balances[0].flush({message: 'boom'}, {status: 500, statusText: 'Server Error'})
     fixture.detectChanges()
 
-    expect(component.balancesFailed()).toBeTrue()
-    expect(component.performanceFailed()).toBeFalse()
+    expect(component.balancesFailed()).toBe(true)
+    expect(component.performanceFailed()).toBe(false)
     expect(component.performance()?.days.length).toBe(14)
   })
 
@@ -156,7 +155,7 @@ describe('DailyBusinessSummaryComponent', () => {
     component.onPresetChange(DateRangePreset.CUSTOM)
     component.onCustomRangeChange([new Date(2026, 0, 1), new Date(2026, 3, 5)])
 
-    expect(component.customRangeTooLong()).toBeTrue()
+    expect(component.customRangeTooLong()).toBe(true)
     http.expectNone(request => request.url === PERFORMANCE_URL || request.url === BALANCES_URL)
   })
 
@@ -166,7 +165,7 @@ describe('DailyBusinessSummaryComponent', () => {
     component.onPresetChange(DateRangePreset.CUSTOM)
     component.onCustomRangeChange([new Date(2026, 2, 1), new Date(2026, 2, 5)])
 
-    expect(component.customRangeTooLong()).toBeFalse()
+    expect(component.customRangeTooLong()).toBe(false)
     expect(pendingRequests().performance[0].request.body).toEqual({from: '2026-03-01', before: '2026-03-06'})
   })
 

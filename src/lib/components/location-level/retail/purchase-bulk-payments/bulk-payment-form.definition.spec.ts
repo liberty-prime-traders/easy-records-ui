@@ -21,20 +21,20 @@ describe('BulkPaymentFormDefinition', () => {
 
     expect(formValue.orderedFrom).not.toBeNull()
     expect(formValue.orderedTo).not.toBeNull()
-    expect(BulkPaymentFormDefinition.hasSearchableRange(formValue)).toBeTrue()
+    expect(BulkPaymentFormDefinition.hasSearchableRange(formValue)).toBe(true)
   })
 
   it('refuses to search without both dates or over a range the server rejects', () => {
     const defaults = BulkPaymentFormDefinition.createDefaultBulkPaymentFormModel()
 
-    expect(BulkPaymentFormDefinition.hasSearchableRange({...defaults, orderedFrom: null})).toBeFalse()
-    expect(BulkPaymentFormDefinition.hasSearchableRange({...defaults, orderedTo: null})).toBeFalse()
+    expect(BulkPaymentFormDefinition.hasSearchableRange({...defaults, orderedFrom: null})).toBe(false)
+    expect(BulkPaymentFormDefinition.hasSearchableRange({...defaults, orderedTo: null})).toBe(false)
     expect(BulkPaymentFormDefinition.hasSearchableRange(
       {...defaults, orderedFrom: day(1, 1), orderedTo: new Date(2027, 0, 5)}
-    )).toBeFalse()
+    )).toBe(false)
     expect(BulkPaymentFormDefinition.hasSearchableRange(
       {...defaults, orderedFrom: day(11, 9), orderedTo: day(11, 1)}
-    )).toBeFalse()
+    )).toBe(false)
   })
 
   it('accepts a full calendar year, including a leap year, and rejects one day more', () => {
@@ -42,13 +42,13 @@ describe('BulkPaymentFormDefinition', () => {
 
     expect(BulkPaymentFormDefinition.hasSearchableRange(
       {...defaults, orderedFrom: new Date(2028, 0, 1), orderedTo: new Date(2028, 11, 31)}
-    )).toBeTrue()
+    )).toBe(true)
     expect(BulkPaymentFormDefinition.hasSearchableRange(
       {...defaults, orderedFrom: new Date(2027, 0, 1), orderedTo: new Date(2027, 11, 31)}
-    )).toBeTrue()
+    )).toBe(true)
     expect(BulkPaymentFormDefinition.hasSearchableRange(
       {...defaults, orderedFrom: new Date(2027, 0, 1), orderedTo: new Date(2028, 0, 1)}
-    )).toBeFalse()
+    )).toBe(false)
   })
 
   it('sends blank notes as absent and the selected purchases as given', () => {

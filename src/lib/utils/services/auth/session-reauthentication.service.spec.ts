@@ -13,7 +13,7 @@ describe('SessionReauthenticationService', () => {
 
   it('shows the sign-in prompt while a call is waiting', () => {
     service.requestSignIn(() => of(true)).subscribe()
-    expect(service.awaitingSignIn()).toBeTrue()
+    expect(service.awaitingSignIn()).toBe(true)
   })
 
   it('sends every waiting call once the one sign-in completes', () => {
@@ -24,7 +24,7 @@ describe('SessionReauthenticationService', () => {
     service.completeSignIn()
 
     expect(responses).toEqual(['first', 'second'])
-    expect(service.awaitingSignIn()).toBeFalse()
+    expect(service.awaitingSignIn()).toBe(false)
   })
 
   it('fails every waiting call with a 401 when the sign-in is cancelled', () => {
@@ -35,7 +35,7 @@ describe('SessionReauthenticationService', () => {
 
     expect(failures.length).toBe(1)
     expect(failures[0].status).toBe(401)
-    expect(service.awaitingSignIn()).toBeFalse()
+    expect(service.awaitingSignIn()).toBe(false)
   })
 
   it('sends a call straight away when no sign-in is pending', () => {

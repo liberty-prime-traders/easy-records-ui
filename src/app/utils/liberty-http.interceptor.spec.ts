@@ -46,8 +46,8 @@ describe('LibertyHttpInterceptor location header', () => {
 
 describe('LibertyHttpInterceptor session renewal and unauthorized retry', () => {
   let currentToken: string
-  let userContextService: {token: () => string; signOut: jasmine.Spy}
-  let authenticationService: {renewSessionToken: jasmine.Spy}
+  let userContextService: {token: () => string; signOut: jest.Mock}
+  let authenticationService: {renewSessionToken: jest.Mock}
   let sessionReauthenticationService: SessionReauthenticationService
   let attemptedTokens: string[]
 
@@ -69,9 +69,9 @@ describe('LibertyHttpInterceptor session renewal and unauthorized retry', () => 
     attemptedTokens = []
     userContextService = {
       token: () => currentToken,
-      signOut: jasmine.createSpy('signOut')
+      signOut: jest.fn()
     }
-    authenticationService = {renewSessionToken: jasmine.createSpy('renewSessionToken')}
+    authenticationService = {renewSessionToken: jest.fn()}
 
     TestBed.configureTestingModule({
       providers: [
@@ -94,7 +94,8 @@ describe('LibertyHttpInterceptor session renewal and unauthorized retry', () => 
 
     interceptSecured(handler).subscribe()
 
-    expect(authenticationService.renewSessionToken).toHaveBeenCalledOnceWith('renewed-token')
+    expect(authenticationService.renewSessionToken).toHaveBeenCalledTimes(1)
+    expect(authenticationService.renewSessionToken).toHaveBeenCalledWith('renewed-token')
   })
 
   it('leaves the session token alone when a secured response has no renewed token', () => {
@@ -106,7 +107,7 @@ describe('LibertyHttpInterceptor session renewal and unauthorized retry', () => 
   it('keeps the page and asks for sign-in on a 401, without signing out', () => {
     interceptSecured(rejectingToken('token')).subscribe({error: () => {}})
 
-    expect(sessionReauthenticationService.awaitingSignIn()).toBeTrue()
+    expect(sessionReauthenticationService.awaitingSignIn()).toBe(true)
     expect(userContextService.signOut).not.toHaveBeenCalled()
   })
 
@@ -139,7 +140,7 @@ describe('LibertyHttpInterceptor session renewal and unauthorized retry', () => 
 
     sessionReauthenticationService.cancelSignIn()
 
-    expect(failure).toEqual(jasmine.any(HttpErrorResponse))
+    expect(failure).toEqual(expect.any(HttpErrorResponse))
     expect((failure as HttpErrorResponse).status).toBe(401)
   })
 
@@ -153,14 +154,14 @@ describe('LibertyHttpInterceptor session renewal and unauthorized retry', () => 
 
     expect(responses.length).toBe(1)
     expect(attemptedTokens).toEqual(['Bearer stale-token', 'Bearer fresh-token'])
-    expect(sessionReauthenticationService.awaitingSignIn()).toBeFalse()
+    expect(sessionReauthenticationService.awaitingSignIn()).toBe(false)
   })
 
   it('does not ask for sign-in on errors other than 401', () => {
     interceptSecured({handle: () => throwError(() => new HttpErrorResponse({status: 500}))} as HttpHandler)
       .subscribe({error: () => {}})
 
-    expect(sessionReauthenticationService.awaitingSignIn()).toBeFalse()
+    expect(sessionReauthenticationService.awaitingSignIn()).toBe(false)
   })
 
   describe('expired session token', () => {
@@ -174,7 +175,7 @@ describe('LibertyHttpInterceptor session renewal and unauthorized retry', () => 
 
       interceptSecured(rejectingToken('never-sent')).subscribe(response => responses.push(response))
 
-      expect(sessionReauthenticationService.awaitingSignIn()).toBeTrue()
+      expect(sessionReauthenticationService.awaitingSignIn()).toBe(true)
       expect(attemptedTokens).toEqual([])
       expect(responses.length).toBe(0)
     })
@@ -198,7 +199,7 @@ describe('LibertyHttpInterceptor session renewal and unauthorized retry', () => 
       interceptSecured(rejectingToken('never-sent')).subscribe(response => responses.push(response))
 
       expect(responses.length).toBe(1)
-      expect(sessionReauthenticationService.awaitingSignIn()).toBeFalse()
+      expect(sessionReauthenticationService.awaitingSignIn()).toBe(false)
     })
   })
 })

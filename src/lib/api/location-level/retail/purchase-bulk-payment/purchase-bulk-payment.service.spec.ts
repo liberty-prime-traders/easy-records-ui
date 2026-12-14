@@ -33,9 +33,9 @@ describe('PurchaseBulkPaymentService', () => {
     http.expectOne('/secured/purchases/bulk-payment/search').flush(loaded)
   }
 
-  const recordPayment = (recorded: PurchaseBulkPaymentLine[]) => {
+  const recordPayment = (recorded: PurchaseBulkPaymentLine[], purchaseIds: string[] = ['a']) => {
     service.recordPayment({
-      supplierId: 'supplier', purchaseIds: ['a'], amount: 50, paymentMethodId: 'method', paymentDate: '2026-11-09T00:00:00+03:00'
+      supplierId: 'supplier', purchaseIds, amount: 50, paymentMethodId: 'method', paymentDate: '2026-11-09T00:00:00+03:00'
     })
     const request = http.expectOne('/secured/purchases/bulk-payment')
     expect(request.request.method).toBe('POST')
@@ -88,25 +88,32 @@ describe('PurchaseBulkPaymentService', () => {
 
   
 
-  it('clears the applied amount of rows from an earlier save that this save did not touch', () => {
-    loadPayable([
-      line('a', {appliedAmount: 40, supplierPaymentId: 'p1', paymentReferenceNumber: 'PAY0'}),
-      line('b')
-    ])
+  it('keeps the payment a row got in an earlier save when a later save does not pay it', () => {
+    loadPayable([line('a'), line('b')])
+    recordPayment([line('a', {appliedAmount: 40, supplierPaymentId: 'p1', paymentReferenceNumber: 'PAY0'})], ['a'])
 
-    recordPayment([line('b', {appliedAmount: 10})])
+    recordPayment([line('b', {appliedAmount: 10, supplierPaymentId: 'p2', paymentReferenceNumber: 'PAY1'})], ['b'])
 
-    expect(service.selectForId('a')?.appliedAmount).toBe(0)
-    expect(service.selectForId('a')?.supplierPaymentId).toBeUndefined()
-    expect(service.selectForId('a')?.paymentReferenceNumber).toBeUndefined()
-    expect(service.selectForId('b')?.appliedAmount).toBe(10)
+    expect(service.selectForId('a')?.supplierPaymentId).toBe('p1')
+    expect(service.selectForId('a')?.paymentReferenceNumber).toBe('PAY0')
+    expect(service.selectForId('b')?.paymentReferenceNumber).toBe('PAY1')
   })
 
-  it('drops the payment reference a selected row had when the save leaves it unpaid', () => {
-    loadPayable([line('a', {appliedAmount: 40, paymentReferenceNumber: 'PAY0'})])
+  it('keeps the payment reference of a selected row whose save returns it without a new payment', () => {
+    loadPayable([line('a')])
+    recordPayment([line('a', {appliedAmount: 40, supplierPaymentId: 'p1', paymentReferenceNumber: 'PAY0'})])
 
-    recordPayment([line('a')])
+    recordPayment([line('a', {paymentReferenceNumber: null})])
 
-    expect(service.selectForId('a')?.paymentReferenceNumber).toBeUndefined()
+    expect(service.selectForId('a')?.supplierPaymentId).toBe('p1')
+    expect(service.selectForId('a')?.paymentReferenceNumber).toBe('PAY0')
+  })
+
+  it('does not invent a payment reference for a row that has none stored', () => {
+    loadPayable([line('a')])
+
+    recordPayment([line('a', {paymentReferenceNumber: null})])
+
+    expect(service.selectForId('a')?.paymentReferenceNumber).toBeNull()
   })
 })

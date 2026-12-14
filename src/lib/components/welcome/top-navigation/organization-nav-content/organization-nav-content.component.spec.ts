@@ -16,19 +16,19 @@ describe('OrganizationNavContentComponent', () => {
   } as Organization
 
   let organizationLaunchService: {
-    launchOrganization: jasmine.Spy
+    launchOrganization: jest.Mock
     launchingInProgress: ReturnType<typeof signal<boolean>>
     errorMessages: ReturnType<typeof signal<string[] | undefined>>
   }
-  let fetchMemberships$: jasmine.Spy
+  let fetchMemberships$: jest.Mock
 
   beforeEach(() => {
     organizationLaunchService = {
-      launchOrganization: jasmine.createSpy('launchOrganization'),
+      launchOrganization: jest.fn(),
       launchingInProgress: signal(false),
       errorMessages: signal<string[] | undefined>(undefined)
     }
-    fetchMemberships$ = jasmine.createSpy('fetchMemberships$').and.returnValue(of([selectedOrganization]))
+    fetchMemberships$ = jest.fn().mockReturnValue(of([selectedOrganization]))
 
     TestBed.configureTestingModule({
       providers: [
@@ -37,12 +37,12 @@ describe('OrganizationNavContentComponent', () => {
           useValue: {
             knownOrganizations: signal([selectedOrganization]),
             selectedOrganization: signal(selectedOrganization),
-            setPublicOrganizations: jasmine.createSpy('setPublicOrganizations')
+            setPublicOrganizations: jest.fn()
           }
         },
         {provide: OrganizationLaunchService, useValue: organizationLaunchService},
         {provide: OrganizationService, useValue: {fetchMemberships$}},
-        {provide: Router, useValue: {navigate: jasmine.createSpy('navigate')}}
+        {provide: Router, useValue: {navigate: jest.fn()}}
       ]
     })
   })
@@ -51,31 +51,33 @@ describe('OrganizationNavContentComponent', () => {
 
   it('closes the picker when the current organization is selected again', () => {
     const component = createComponent()
-    const closePicker = spyOn(component.closePopOver, 'emit')
+    const closePicker = jest.spyOn(component.closePopOver, 'emit')
 
     component.launchOrganization('northfield')
 
-    expect(closePicker).toHaveBeenCalledOnceWith()
+    expect(closePicker).toHaveBeenCalledTimes(1)
+    expect(closePicker).toHaveBeenCalledWith()
     expect(organizationLaunchService.launchOrganization).not.toHaveBeenCalled()
   })
 
   it('loads and publishes the user organization memberships on initialization', () => {
     const component = createComponent()
     const sessionContext = TestBed.inject(SessionContextService) as unknown as {
-      setPublicOrganizations: jasmine.Spy
+      setPublicOrganizations: jest.Mock
     }
 
     component.ngOnInit()
 
-    expect(sessionContext.setPublicOrganizations).toHaveBeenCalledOnceWith([selectedOrganization])
+    expect(sessionContext.setPublicOrganizations).toHaveBeenCalledTimes(1)
+    expect(sessionContext.setPublicOrganizations).toHaveBeenCalledWith([selectedOrganization])
     expect(component.errorMessages()).toEqual([])
   })
 
   it('surfaces a membership load failure without clearing known organizations', () => {
-    fetchMemberships$.and.returnValue(throwError(() => ({error: 'Unable to load memberships'})))
+    fetchMemberships$.mockReturnValue(throwError(() => ({error: 'Unable to load memberships'})))
     const component = createComponent()
     const sessionContext = TestBed.inject(SessionContextService) as unknown as {
-      setPublicOrganizations: jasmine.Spy
+      setPublicOrganizations: jest.Mock
     }
 
     component.ngOnInit()
@@ -85,13 +87,12 @@ describe('OrganizationNavContentComponent', () => {
   })
 
   it('clears a previous membership error when a later fetch succeeds', () => {
-    fetchMemberships$.and.returnValues(
-      throwError(() => ({error: 'Unable to load memberships'})),
-      of([selectedOrganization])
-    )
+    fetchMemberships$
+      .mockReturnValueOnce(throwError(() => ({error: 'Unable to load memberships'})))
+      .mockReturnValueOnce(of([selectedOrganization]))
     const component = createComponent()
     const sessionContext = TestBed.inject(SessionContextService) as unknown as {
-      setPublicOrganizations: jasmine.Spy
+      setPublicOrganizations: jest.Mock
     }
 
     component.ngOnInit()
@@ -107,6 +108,7 @@ describe('OrganizationNavContentComponent', () => {
 
     component.launchOrganization('other-org')
 
-    expect(organizationLaunchService.launchOrganization).toHaveBeenCalledOnceWith('other-org', jasmine.any(Function))
+    expect(organizationLaunchService.launchOrganization).toHaveBeenCalledTimes(1)
+    expect(organizationLaunchService.launchOrganization).toHaveBeenCalledWith('other-org', expect.any(Function))
   })
 })
