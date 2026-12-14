@@ -10,14 +10,14 @@ import {RefusedScanBatch, SaleFormContext} from './sale-form-context'
 
 describe('SaleFormContext held scans', () => {
   let saleFormContext: SaleFormContext
-  let updateSaleLines: jasmine.Spy
+  let updateSaleLines: jest.Mock
   let refusedScanBatches: RefusedScanBatch[]
   const sessionRequestLoading = signal(false)
 
   const sentBarcodes = (callIndex: number): string[] =>
-    updateSaleLines.calls.argsFor(callIndex)[0].barcodesToAddOrIncrement
-  const sentScanBatchId = (callIndex: number): string => updateSaleLines.calls.argsFor(callIndex)[0].scanBatchId
-  const callbacksOf = (callIndex: number): ApiCallbacks<SaleSession> => updateSaleLines.calls.argsFor(callIndex)[1]
+    updateSaleLines.mock.calls[callIndex][0].barcodesToAddOrIncrement
+  const sentScanBatchId = (callIndex: number): string => updateSaleLines.mock.calls[callIndex][0].scanBatchId
+  const callbacksOf = (callIndex: number): ApiCallbacks<SaleSession> => updateSaleLines.mock.calls[callIndex][1]
   const sessionRefusing = (...refusedBarcodes: {barcodeValue: string, canRegisterBarcode: boolean}[]): SaleSession => ({
     ...defaultSaleSession(),
     id: 'session-1',
@@ -28,13 +28,13 @@ describe('SaleFormContext held scans', () => {
     barcodeValues.forEach(barcodeValue => saleFormContext.holdScan(barcodeValue))
 
   beforeEach(() => {
-    updateSaleLines = jasmine.createSpy('updateSaleLines')
+    updateSaleLines = jest.fn()
     refusedScanBatches = []
     sessionRequestLoading.set(false)
     TestBed.configureTestingModule({
       providers: [
         {provide: SaleSessionService, useValue: {updateSaleLines, selectLoading: sessionRequestLoading}},
-        {provide: SaleActivityService, useValue: {refreshIfLoaded: jasmine.createSpy('refreshIfLoaded')}}
+        {provide: SaleActivityService, useValue: {refreshIfLoaded: jest.fn()}}
       ]
     })
     saleFormContext = TestBed.inject(SaleFormContext)
@@ -68,8 +68,8 @@ describe('SaleFormContext held scans', () => {
     expect(refusedScanBatches).toEqual([
       {
         refusedBarcodes: [
-          jasmine.objectContaining({barcodeValue: '5901234123457', canRegisterBarcode: true}),
-          jasmine.objectContaining({barcodeValue: '4006381333932', canRegisterBarcode: false})
+          expect.objectContaining({barcodeValue: '5901234123457', canRegisterBarcode: true}),
+          expect.objectContaining({barcodeValue: '4006381333932', canRegisterBarcode: false})
         ],
         sentBarcodeValues: ['5901234123457', '4006381333931', '4006381333932', '5901234123457']
       }
@@ -101,7 +101,9 @@ describe('SaleFormContext held scans', () => {
     expect(sentBarcodes(1)).toEqual(['4006381333931'])
     expect(sentScanBatchId(1)).toBe(sentScanBatchId(0))
 
+    sessionRequestLoading.set(true)
     callbacksOf(1).onSuccess!(sessionRefusing())
+    sessionRequestLoading.set(false)
     TestBed.tick()
 
     expect(updateSaleLines).toHaveBeenCalledTimes(3)

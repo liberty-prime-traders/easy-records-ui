@@ -26,6 +26,9 @@ export abstract class BaseService<RESPONSE extends BaseModel, PAYLOAD = Partial<
   }
 
   postRequest(apiRequest: ApiRequest<PAYLOAD, RESPONSE>): Subscription {
+    if (apiRequest.config?.cancelsPreviousInFlight) {
+      this.releaseInFlight('POST')
+    }
     const subscription = this.whenSessionReady(apiRequest.config, () => this.sendPost(apiRequest)).subscribe()
     return this.captureInFlight('POST', subscription)
   }

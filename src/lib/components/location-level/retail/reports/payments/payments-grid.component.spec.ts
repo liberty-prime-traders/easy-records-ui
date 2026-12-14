@@ -14,7 +14,7 @@ describe('PaymentsGridComponent', () => {
   const row = (overrides: Partial<PaymentRow>): PaymentRow => ({
     id: 'row-1',
     type: PaymentType.SALE,
-    referenceNumber: 'SL000001',
+    parentReferenceNumber: 'SL000001',
     contactName: 'Jane',
     paymentMethodName: 'CASH',
     amount: 100,
@@ -28,7 +28,19 @@ describe('PaymentsGridComponent', () => {
 
   const bodyRows = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'))
 
+  afterEach(() => jest.restoreAllMocks())
+
+  // lazy tables defer virtual-scroll rendering by virtualScrollDelay (250 ms), so wait for that timer before reading rows
+  const renderAfterVirtualScrollDelay = async () => {
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+  }
+
   beforeEach(() => {
+    // jsdom has no layout, so the virtual scroller would render no rows without a viewport height
+    jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600)
+    jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600)
     TestBed.configureTestingModule({
       providers: [
         {provide: TIMEZONE_TOKEN, useValue: 'UTC'},
@@ -47,9 +59,9 @@ describe('PaymentsGridComponent', () => {
     fixture = TestBed.createComponent(PaymentsGridComponent)
   })
 
-  it('shows Ref# and Contact headers and each row\'s own reference number for both types', () => {
-    rows.set([row({}), row({id: 'row-2', type: PaymentType.PURCHASE, referenceNumber: 'PU000007', contactName: 'Acme'})])
-    fixture.detectChanges()
+  it('shows Ref# and Contact headers and each row\'s own reference number for both types', async () => {
+    rows.set([row({}), row({id: 'row-2', type: PaymentType.PURCHASE, parentReferenceNumber: 'PU000007', contactName: 'Acme'})])
+    await renderAfterVirtualScrollDelay()
 
     const headers = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('th')).map(th => th.textContent?.trim())
     expect(headers.slice(0, 2)).toEqual(['Ref#', 'Contact'])
@@ -59,21 +71,21 @@ describe('PaymentsGridComponent', () => {
     expect(text).toContain('Acme')
   })
 
-  it('colours the amount money-in for sales and money-out for purchases', () => {
+  it('colours the amount money-in for sales and money-out for purchases', async () => {
     rows.set([row({}), row({id: 'row-2', type: PaymentType.PURCHASE, balanceEffect: BalanceEffect.SUBTRACTS})])
-    fixture.detectChanges()
+    await renderAfterVirtualScrollDelay()
 
     const [saleRow, purchaseRow] = bodyRows()
     expect(saleRow.querySelector('.money-in')).not.toBeNull()
     expect(purchaseRow.querySelector('.money-out')).not.toBeNull()
   })
 
-  it('strikes through voided rows and drops the balance colour while keeping the void reason', () => {
+  it('strikes through voided rows and drops the balance colour while keeping the void reason', async () => {
     rows.set([row({voided: true, voidedReason: 'Wrong amount'})])
-    fixture.detectChanges()
+    await renderAfterVirtualScrollDelay()
 
     const [voidedRow] = bodyRows()
-    expect(voidedRow.classList.contains('strike-through')).toBeTrue()
+    expect(voidedRow.classList.contains('strike-through')).toBe(true)
     expect(voidedRow.querySelector('.money-in, .money-out')).toBeNull()
     expect(voidedRow.textContent).toContain('Wrong amount')
   })

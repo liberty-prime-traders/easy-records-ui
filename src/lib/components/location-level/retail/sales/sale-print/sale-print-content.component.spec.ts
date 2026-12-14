@@ -145,7 +145,7 @@ describe('SalePrintContentComponent', () => {
   it('does not show the original price of an overridden line on receipts', () => {
     for (const preset of [PrintPaperPreset.RECEIPT_80MM, PrintPaperPreset.RECEIPT_58MM]) {
       render(preset)
-      expect(root.querySelectorAll('.receipt .was').length).withContext(preset).toBe(0)
+      expect({preset, originalPriceCount: root.querySelectorAll('.receipt .was').length}).toEqual({preset, originalPriceCount: 0})
     }
   })
 
@@ -171,18 +171,20 @@ describe('SalePrintContentComponent', () => {
     it(`does not overflow horizontally on ${preset} with a long item name and large amounts`, () => {
       render(preset)
       const surface = root.querySelector('esr-print-document') as HTMLElement
-      expect(surface.scrollWidth).withContext('document').toBeLessThanOrEqual(surface.clientWidth + 1)
+      const documentOverflowPx = Math.max(0, surface.scrollWidth - surface.clientWidth - 1)
+      expect({documentOverflowPx}).toEqual({documentOverflowPx: 0})
 
       root.querySelectorAll<HTMLElement>('.receipt .money').forEach(money => {
-        expect(money.getBoundingClientRect().right).withContext('amount inside paper')
-          .toBeLessThanOrEqual(surface.getBoundingClientRect().right + 1)
+        const amountOverflowPx = Math.max(0, money.getBoundingClientRect().right - surface.getBoundingClientRect().right - 1)
+        expect({amountOverflowPx}).toEqual({amountOverflowPx: 0})
       })
       root.querySelectorAll<HTMLElement>('.receipt .row').forEach(row => {
         const label = row.querySelector<HTMLElement>('.row-label')!.getBoundingClientRect()
         const money = row.querySelector<HTMLElement>('.money')!.getBoundingClientRect()
         const besideEachOther = label.right <= money.left + 1
         const amountBelowLabel = label.bottom <= money.top + 1
-        expect(besideEachOther || amountBelowLabel).withContext('label does not overlap amount').toBeTrue()
+        const labelOverlapsAmount = !(besideEachOther || amountBelowLabel)
+        expect({labelOverlapsAmount}).toEqual({labelOverlapsAmount: false})
       })
     })
   }

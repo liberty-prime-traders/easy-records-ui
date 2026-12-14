@@ -30,17 +30,17 @@ describe('jwt-expiry', () => {
     const at = (epochSeconds: number) => epochSeconds * 1000
 
     it('is expired once the current time reaches exp', () => {
-      expect(isJwtExpired(jwtWithClaims({exp}), 0, at(exp))).toBeTrue()
-      expect(isJwtExpired(jwtWithClaims({exp}), 0, at(exp - 1))).toBeFalse()
+      expect(isJwtExpired(jwtWithClaims({exp}), 0, at(exp))).toBe(true)
+      expect(isJwtExpired(jwtWithClaims({exp}), 0, at(exp - 1))).toBe(false)
     })
 
     it('treats the skew as already expired', () => {
-      expect(isJwtExpired(jwtWithClaims({exp}), 30, at(exp - 30))).toBeTrue()
-      expect(isJwtExpired(jwtWithClaims({exp}), 30, at(exp - 31))).toBeFalse()
+      expect(isJwtExpired(jwtWithClaims({exp}), 30, at(exp - 30))).toBe(true)
+      expect(isJwtExpired(jwtWithClaims({exp}), 30, at(exp - 31))).toBe(false)
     })
 
     it('does not treat an unreadable token as expired', () => {
-      expect(isJwtExpired('token', 30, at(exp))).toBeFalse()
+      expect(isJwtExpired('token', 30, at(exp))).toBe(false)
     })
   })
 })

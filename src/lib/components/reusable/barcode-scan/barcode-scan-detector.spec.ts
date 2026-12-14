@@ -15,7 +15,7 @@ describe('BarcodeScanDetector', () => {
     const outcomes = pressKeys(new BarcodeScanDetector(), [...digitKeysOf('4006381333931'), TERMINATOR], 8)
 
     expect(outcomes[0].decision).toBe('start')
-    expect(outcomes.slice(1, 13).every(outcome => outcome.decision === 'hold')).toBeTrue()
+    expect(outcomes.slice(1, 13).every(outcome => outcome.decision === 'hold')).toBe(true)
     expect(outcomes[13]).toEqual({decision: 'scan', releasedText: '006381333931', barcodeValue: '4006381333931'})
   })
 
@@ -41,8 +41,8 @@ describe('BarcodeScanDetector', () => {
   it('lets human-paced digits through untouched, even a full barcode followed by Enter', () => {
     const outcomes = pressKeys(new BarcodeScanDetector(), [...digitKeysOf('4006381333931'), TERMINATOR], 120)
 
-    expect(outcomes.slice(0, 13).every(outcome => outcome.decision === 'start')).toBeTrue()
-    expect(outcomes.every(outcome => outcome.releasedText === '')).toBeTrue()
+    expect(outcomes.slice(0, 13).every(outcome => outcome.decision === 'start')).toBe(true)
+    expect(outcomes.every(outcome => outcome.releasedText === '')).toBe(true)
     expect(outcomes[13].decision).toBe('pass')
   })
 
@@ -85,9 +85,9 @@ describe('BarcodeScanDetector', () => {
     const barcodeScanDetector = new BarcodeScanDetector()
     pressKeys(barcodeScanDetector, digitKeysOf('4006'), 8)
 
-    expect(barcodeScanDetector.isHolding).toBeTrue()
+    expect(barcodeScanDetector.isHolding).toBe(true)
     expect(barcodeScanDetector.flush()).toBe('006')
-    expect(barcodeScanDetector.isHolding).toBeFalse()
+    expect(barcodeScanDetector.isHolding).toBe(false)
     expect(barcodeScanDetector.onKey(TERMINATOR, 1040).decision).toBe('pass')
   })
 })
@@ -99,7 +99,7 @@ describe('scanKeyOf', () => {
       {digit: '7', typedText: 'è', isTerminator: false}
     )
     expect(scanKeyOf(new KeyboardEvent('keydown', {code: 'Numpad3', key: '3'})).digit).toBe('3')
-    expect(scanKeyOf(new KeyboardEvent('keydown', {code: 'NumpadEnter', key: 'Enter'})).isTerminator).toBeTrue()
+    expect(scanKeyOf(new KeyboardEvent('keydown', {code: 'NumpadEnter', key: 'Enter'})).isTerminator).toBe(true)
     expect(scanKeyOf(new KeyboardEvent('keydown', {code: 'Tab', key: 'Tab'}))).toEqual(
       {digit: undefined, typedText: '', isTerminator: true}
     )

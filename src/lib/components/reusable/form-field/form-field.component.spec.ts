@@ -7,13 +7,15 @@ describe('FormFieldComponent', () => {
     TestBed.configureTestingModule({imports: [FormFieldComponent]})
   })
 
-  it('makes breakpoint-only horizontal columns full width on mobile', () => {
+  it('keeps breakpoint-only horizontal columns as declared, without forcing full width on mobile', () => {
     const fixture = TestBed.createComponent(FormFieldComponent)
     fixture.componentRef.setInput('contentClass', 'md:col-9 p-0')
     fixture.detectChanges()
 
-    expect(fixture.componentInstance.effectiveContentClass()).toContain('w-full md:col-9')
-    expect(fixture.componentInstance.effectiveLabelClass()).toContain('w-full md:col-2')
+    expect(fixture.componentInstance.effectiveContentClass()).toContain('md:col-9')
+    expect(fixture.componentInstance.effectiveContentClass()).not.toContain('w-full')
+    expect(fixture.componentInstance.effectiveLabelClass()).toContain('col-2')
+    expect(fixture.componentInstance.effectiveLabelClass()).not.toContain('w-full')
     expect(fixture.componentInstance.rightPadding()).toBe(0)
   })
 

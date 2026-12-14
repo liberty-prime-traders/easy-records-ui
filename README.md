@@ -38,11 +38,13 @@ This will compile your project and store the build artifacts in the `dist/` dire
 
 ## Running unit tests
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+To execute unit tests with [Jest](https://jestjs.io) (via `jest-preset-angular`), use the following command:
 
 ```bash
-ng test
+npm test
 ```
+
+Use `npm run test:watch` to re-run on change and `npm run test:coverage` for a coverage report.
 
 ## Running end-to-end tests
 

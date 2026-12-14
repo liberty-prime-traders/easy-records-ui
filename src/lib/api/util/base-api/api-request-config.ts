@@ -2,6 +2,7 @@ import {EntityId} from '@ngrx/signals/entities'
 
 export interface ApiRequestConfig {
   upsertOnSuccess?: boolean
+  cancelsPreviousInFlight?: boolean
   urlSuffix: string
   urlPrefix: string
 }
