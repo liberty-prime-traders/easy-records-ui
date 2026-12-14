@@ -75,30 +75,33 @@
               </td>
             }
             <td>
-              <button pButton
-                      rounded
-                      severity="secondary"
-                      [pRowToggler]="product">
-                <i [class]="expanded ? 'pi pi-times' : 'pi pi-pen-to-square'"></i>
-              </button>
+              @if (isOrganizationLevel()) {
+                <button pButton rounded
+                        severity="secondary"
+                        (click)="productSelected.emit(product.id)">
+                  <i class="pi pi-pen-line"></i>
+                </button>
+              } @else {
+                <button pButton rounded
+                        severity="secondary"
+                        [pRowToggler]="product">
+                  <i [class]="expanded ? 'pi pi-times' : 'pi pi-pen-line'"></i>
+                </button>
+              }
             </td>
           </tr>
         }
       </ng-template>
 
-      <ng-template #expandedrow let-product>
-        <tr>
-          @if (isOrganizationLevel()){
-            <td [attr.colspan]="columnCount()" class="filled-background">
-              <esr-organization-product-form [product]="product"/>
-            </td>
-          } @else if (isLocationLevel()) {
+      @if (isLocationLevel()) {
+        <ng-template #expandedrow let-product>
+          <tr>
             <td [attr.colspan]="columnCount()" class="filled-background">
               <esr-location-product-form [locationProduct]="product"/>
             </td>
-          }
-        </tr>
-      </ng-template>
+          </tr>
+        </ng-template>
+      }
 
       <ng-template #emptymessage>
         <tr esr-empty-row [colspan]="columnCount()" message="No products found."></tr>

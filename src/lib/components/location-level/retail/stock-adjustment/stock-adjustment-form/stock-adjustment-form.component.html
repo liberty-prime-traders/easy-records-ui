@@ -1,6 +1,6 @@
 <esr-loading-container [loading]="categoriesLoading()">
   <div class="flex flex-column gap-2">
-    <esr-purchase-product-lookup (productSelected)="selectProduct($event)"/>
+    <esr-location-product-lookup kind="purchase" (productSelected)="selectProduct($event)"/>
 
     @if (stockAdjustmentFormValue().productLabel) {
       <esr-form-field>

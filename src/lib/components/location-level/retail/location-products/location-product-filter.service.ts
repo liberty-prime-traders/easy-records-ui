@@ -10,4 +10,8 @@ export class LocationProductFilterService extends ProductFilterService<LocationP
   constructor() {
     super(inject(LocationProductPaginatedSearchService))
   }
+
+  protected override orgProductIdOf(locationProduct: LocationProduct): string {
+    return locationProduct.orgProductId
+  }
 }

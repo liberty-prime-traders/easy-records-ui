@@ -1,6 +1,4 @@
 <div class="flex flex-column gap-3">
-  <span class="text-lg font-semibold">Select Location</span>
-
   <esr-loading-container [loading]="loading()">
     <div class="flex flex-column gap-1">
       @for (location of locations(); track location.id) {

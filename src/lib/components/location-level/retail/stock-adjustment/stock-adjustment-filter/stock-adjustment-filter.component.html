@@ -65,10 +65,11 @@
 
   <p-fieldset legend="Products" [toggleable]="true">
     <div class="flex flex-column gap-2">
-      <esr-purchase-product-lookup [layout]="FormFieldLayout.COMPACT"
+      <esr-location-product-lookup kind="purchase"
+                                   [layout]="FormFieldLayout.COMPACT"
                                    [selectedProductIds]="state.filterFormValue().locationProductIds"
                                    (productSelected)="state.addLocationProduct($event)">
-      </esr-purchase-product-lookup>
+      </esr-location-product-lookup>
 
       @if (state.selectedProducts().length) {
         <div class="flex flex-wrap gap-1">

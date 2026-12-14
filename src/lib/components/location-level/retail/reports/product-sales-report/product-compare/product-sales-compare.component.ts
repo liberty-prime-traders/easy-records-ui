@@ -20,9 +20,7 @@ import {ErrorSummaryComponent} from '../../../../../reusable/error-summary/error
 import {FormFieldLayout} from '../../../../../reusable/form-field/form-field-layout'
 import {FormFieldComponent} from '../../../../../reusable/form-field/form-field.component'
 import {LoadingContainerComponent} from '../../../../../reusable/loading-container/loading-container.component'
-import {
-  AvailableProductLookupComponent
-} from '../../../location-product-lookup/available-product-lookup/available-product-lookup.component'
+import {LOCATION_PRODUCT_LOOKUP} from '../../../location-product-lookup/location-product-lookup-providers.directive'
 import {GrossSalesSplitComponent} from '../shared/gross-sales-split.component'
 import {ProductSalesRangeFormDefinition} from '../shared/product-sales-range-form.definition'
 import {ProductSalesReportState} from '../shared/product-sales-report.state'
@@ -43,7 +41,7 @@ import {PercentFigurePipe} from '../shared/percent-figure.pipe'
     FormFieldComponent,
     ErrorSummaryComponent,
     LoadingContainerComponent,
-    AvailableProductLookupComponent,
+    ...LOCATION_PRODUCT_LOOKUP,
     GrossSalesSplitComponent,
     CurrencyPipe,
     DecimalPipe,

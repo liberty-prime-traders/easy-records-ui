@@ -1,0 +1,52 @@
+@if (activeBarcodeValue(); as activeBarcodeValue) {
+  <p-dialog [header]="unregisteredBarcodeValues().length > 1 ? 'Unregistered barcodes' : 'Unregistered barcode'"
+            [visible]="true"
+            (visibleChange)="onVisibleChange($event)"
+            [modal]="true"
+            [style]="{width: '40rem'}">
+    <div class="flex flex-column gap-3">
+      <span>
+        Pick the product for
+        @if (unregisteredBarcodeValues().length > 1) {
+          the highlighted barcode.
+        } @else {
+          <strong>{{ activeBarcodeValue }}</strong>.
+        }
+        It will also be added to this {{ documentName() }}.
+      </span>
+
+      @if (unregisteredBarcodeValues().length > 1) {
+        <ul class="list-none p-0 m-0 flex flex-column gap-2" aria-label="Unregistered barcodes">
+          @for (barcodeValue of unregisteredBarcodeValues(); track barcodeValue) {
+            <li class="flex align-items-center gap-2">
+              <button pButton
+                      type="button"
+                      class="flex-1 justify-content-start"
+                      [outlined]="barcodeValue !== activeBarcodeValue"
+                      [attr.aria-pressed]="barcodeValue === activeBarcodeValue"
+                      (click)="choose(barcodeValue)">
+                {{ barcodeValue }}
+              </button>
+              <button pButton
+                      type="button"
+                      severity="secondary"
+                      [text]="true"
+                      [attr.aria-label]="'Skip barcode ' + barcodeValue"
+                      (click)="skip(barcodeValue)">
+                Skip
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <ng-container *ngTemplateOutlet="productPickerTemplate()"/>
+    </div>
+
+    <ng-template #footer>
+      <button pButton type="button" severity="secondary" (click)="dismiss()">
+        {{ unregisteredBarcodeValues().length > 1 ? 'Skip all' : 'Cancel' }}
+      </button>
+    </ng-template>
+  </p-dialog>
+}

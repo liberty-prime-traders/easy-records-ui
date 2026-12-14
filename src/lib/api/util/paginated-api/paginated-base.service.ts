@@ -17,6 +17,7 @@ export abstract class PaginatedBaseService<RESPONSE extends PaginatedModel, PARA
   protected readonly urlSuffix: string = 'search'
 
   readonly requireClientSideFilter: Signal<boolean>
+  readonly lastSearchParams: Signal<PARAMETERS>
   private readonly paginatedEntities = signal<RESPONSE[]>(this.getPlaceholders(15))
   private readonly freshLoadCount = signal(0)
   private readonly pageMetadata = signal<METADATA | undefined>(undefined)
@@ -30,6 +31,7 @@ export abstract class PaginatedBaseService<RESPONSE extends PaginatedModel, PARA
   protected constructor(protected override readonly store: PaginatedBaseStore<RESPONSE, PARAMETERS>) {
     super(store)
     this.requireClientSideFilter = this.store.requireClientSideFilter
+    this.lastSearchParams = this.store.lastSearchParams
   }
 
   getPaginatedCount(): number {

@@ -10,4 +10,8 @@ export class OrganizationProductFilterService extends ProductFilterService<Organ
   constructor() {
     super(inject(OrganizationProductSearchService))
   }
+
+  protected override orgProductIdOf(organizationProduct: OrganizationProduct): string {
+    return String(organizationProduct.id)
+  }
 }

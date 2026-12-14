@@ -5,7 +5,7 @@ import {Chip} from 'primeng/chip'
 import {DatePicker} from 'primeng/datepicker'
 import {Fieldset} from 'primeng/fieldset'
 import {Select} from 'primeng/select'
-import {PurchaseProductLookupComponent} from '../../../location-product-lookup/purchase-product-lookup/purchase-product-lookup.component'
+import {LOCATION_PRODUCT_LOOKUP} from '../../../location-product-lookup/location-product-lookup-providers.directive'
 import {FormFieldLayout} from '../../../../../reusable/form-field/form-field-layout'
 import {ProductPurchasesReportFilterState} from './product-purchases-report-filter.state'
 
@@ -19,7 +19,7 @@ import {ProductPurchasesReportFilterState} from './product-purchases-report-filt
     DatePicker,
     Fieldset,
     Select,
-    PurchaseProductLookupComponent
+    ...LOCATION_PRODUCT_LOOKUP
   ]
 })
 export class ProductPurchasesReportFilterComponent {

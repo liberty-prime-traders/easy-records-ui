@@ -22,6 +22,7 @@ export interface Purchase extends BaseModel {
   lines: Partial<PurchaseLine>[]
   linesToAdd: Partial<PurchaseLine>[]
   linesToUpdate: Partial<PurchaseLine>[]
+  linesToRemove: string[]
   deliveries: PurchaseDelivery[]
 }
 

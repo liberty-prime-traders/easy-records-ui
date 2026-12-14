@@ -9,22 +9,22 @@ import {UserContextService} from '../../../utils/services/auth/user-context.serv
 import {SessionExpiredDialogComponent} from './session-expired-dialog.component'
 
 describe('SessionExpiredDialogComponent', () => {
-  let googleAuthService: {initialize: jasmine.Spy}
-  let authenticationService: {logInWithGoogle: jasmine.Spy; replaceLoginResponse: jasmine.Spy}
-  let userContextService: {signOut: jasmine.Spy}
-  let router: {navigate: jasmine.Spy}
+  let googleAuthService: {initialize: jest.Mock}
+  let authenticationService: {logInWithGoogle: jest.Mock; replaceLoginResponse: jest.Mock}
+  let userContextService: {signOut: jest.Mock}
+  let router: {navigate: jest.Mock}
   let sessionReauthenticationService: SessionReauthenticationService
 
   const createComponent = () => TestBed.runInInjectionContext(() => new SessionExpiredDialogComponent())
 
   beforeEach(() => {
-    googleAuthService = {initialize: jasmine.createSpy('initialize').and.resolveTo()}
+    googleAuthService = {initialize: jest.fn().mockResolvedValue(undefined)}
     authenticationService = {
-      logInWithGoogle: jasmine.createSpy('logInWithGoogle'),
-      replaceLoginResponse: jasmine.createSpy('replaceLoginResponse')
+      logInWithGoogle: jest.fn(),
+      replaceLoginResponse: jest.fn()
     }
-    userContextService = {signOut: jasmine.createSpy('signOut')}
-    router = {navigate: jasmine.createSpy('navigate').and.resolveTo(true)}
+    userContextService = {signOut: jest.fn()}
+    router = {navigate: jest.fn().mockResolvedValue(true)}
 
     TestBed.configureTestingModule({
       providers: [
@@ -41,30 +41,32 @@ describe('SessionExpiredDialogComponent', () => {
     const component = createComponent()
     sessionReauthenticationService.requestSignIn(() => of(true)).subscribe()
     component.showGoogleButton()
-    const onCredential = googleAuthService.initialize.calls.mostRecent().args[1] as (credential: string) => void
+    const onCredential = googleAuthService.initialize.mock.lastCall![1] as (credential: string) => void
 
     onCredential('google-credential')
 
-    const callbacks = authenticationService.logInWithGoogle.calls.mostRecent().args[1] as {onSuccess: (loginResponse: unknown) => void}
-    expect(authenticationService.logInWithGoogle).toHaveBeenCalledOnceWith('google-credential', jasmine.any(Object))
+    const callbacks = authenticationService.logInWithGoogle.mock.lastCall![1] as {onSuccess: (loginResponse: unknown) => void}
+    expect(authenticationService.logInWithGoogle).toHaveBeenCalledTimes(1)
+    expect(authenticationService.logInWithGoogle).toHaveBeenCalledWith('google-credential', expect.any(Object))
     const loginResponse = {sessionToken: 'new-token'}
     callbacks.onSuccess(loginResponse)
-    expect(authenticationService.replaceLoginResponse).toHaveBeenCalledOnceWith(loginResponse as never)
-    expect(sessionReauthenticationService.awaitingSignIn()).toBeFalse()
+    expect(authenticationService.replaceLoginResponse).toHaveBeenCalledTimes(1)
+    expect(authenticationService.replaceLoginResponse).toHaveBeenCalledWith(loginResponse as never)
+    expect(sessionReauthenticationService.awaitingSignIn()).toBe(false)
   })
 
   it('shows the failure and keeps the prompt open when sign-in fails', () => {
     const component = createComponent()
     sessionReauthenticationService.requestSignIn(() => of(true)).subscribe()
     component.showGoogleButton()
-    const onCredential = googleAuthService.initialize.calls.mostRecent().args[1] as (credential: string) => void
+    const onCredential = googleAuthService.initialize.mock.lastCall![1] as (credential: string) => void
 
     onCredential('google-credential')
 
-    const callbacks = authenticationService.logInWithGoogle.calls.mostRecent().args[1] as {onFail: (error: HttpErrorResponse) => void}
+    const callbacks = authenticationService.logInWithGoogle.mock.lastCall![1] as {onFail: (error: HttpErrorResponse) => void}
     callbacks.onFail(new HttpErrorResponse({status: 401}))
     expect(component.errorMessage()).toBeTruthy()
-    expect(sessionReauthenticationService.awaitingSignIn()).toBeTrue()
+    expect(sessionReauthenticationService.awaitingSignIn()).toBe(true)
   })
 
   it('cancels the waiting requests, signs out and goes to the logged-out page on log out', () => {
@@ -74,7 +76,7 @@ describe('SessionExpiredDialogComponent', () => {
 
     component.logOut()
 
-    expect(cancelled).toBeTrue()
+    expect(cancelled).toBe(true)
     expect(userContextService.signOut).toHaveBeenCalledTimes(1)
     expect(router.navigate).toHaveBeenCalledTimes(1)
   })

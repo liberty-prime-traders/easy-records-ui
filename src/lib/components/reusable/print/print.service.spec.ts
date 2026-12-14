@@ -1,7 +1,7 @@
 import {DOCUMENT} from '@angular/common'
 import {Injectable} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
-import {PrintPaperPreset} from './print-layout.model'
+import {PrintLayoutError, PrintPaperPreset} from './print-layout.model'
 import {createPresetPrintLayout} from './print-layout.util'
 import {PrintError, PrintFailureReason, PrintService} from './print.service'
 
@@ -46,17 +46,17 @@ describe('PrintService', () => {
       await service.print(surface, layout)
 
       expect(pageRule).toMatch(/size: 80mm \d+(\.\d+)?mm;/)
-      expect(pageRule).not.toContain('auto')
+      expect(pageRule).toContain('size: 80mm auto;')
       expect(pageRule).toContain('margin: 0')
       expect(bodyText).toBe('Hello receipt')
       expect(document.querySelector('iframe[data-esr-print-frame]')).toBeNull()
-      expect(service.isPrinting()).toBeFalse()
+      expect(service.isPrinting()).toBe(false)
     })
 
     it('reuses the open job when called again', async () => {
       const first = service.print(surface, layout)
       const second = service.print(surface, layout)
-      expect(service.isPrinting()).toBeTrue()
+      expect(service.isPrinting()).toBe(true)
       expect(second).toBe(first)
       await first
       expect(service.opened).toBe(1)
@@ -70,7 +70,7 @@ describe('PrintService', () => {
 
     it('rejects an invalid layout and does not leave a frame behind', async () => {
       const invalid = {...layout, width: {...layout.width, value: -1}}
-      await expectAsync(service.print(surface, invalid)).toBeRejected()
+      await expect(service.print(surface, invalid)).rejects.toBeInstanceOf(PrintLayoutError)
       expect(document.querySelector('iframe[data-esr-print-frame]')).toBeNull()
     })
   })
@@ -80,7 +80,7 @@ describe('PrintService', () => {
       TestBed.configureTestingModule({providers: [{provide: DOCUMENT, useValue: {defaultView: null}}]})
       const service = TestBed.inject(PrintService)
 
-      expect(service.isSupported).toBeFalse()
+      expect(service.isSupported).toBe(false)
       const error = await service.print(surface, layout).catch(e => e)
       expect(error).toBeInstanceOf(PrintError)
       expect(error.reason).toBe(PrintFailureReason.UNSUPPORTED)

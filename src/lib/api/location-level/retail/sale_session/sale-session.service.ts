@@ -15,10 +15,8 @@ import {SaleSession, SessionIdentity} from './sale-session.model'
 import {SaleSessionStore} from './sale-session.store'
 
 interface SessionSideEffects {
-  // The session might affect data a confirmed sale's grid/summary shows - bump the count so
-  // SalesFilterState knows to force a reload. Cheap to set liberally: the rules for what's editable
-  // post-confirm live server-side and can change, so there's no reliable way to rule a call out here.
-  bumpSaleMutatedCount?: boolean
+  // Set liberally: what a call changes is decided server-side, and the grid reloads only once the form closes
+  markSaleResultsStale?: boolean
   // The session is resolved (saved or confirmed) and should no longer show in "my unsaved carts".
   removeFromUnsavedCarts?: boolean
   // A new session was started that the "my unsaved carts" list doesn't know about yet.
@@ -32,9 +30,8 @@ export class SaleSessionService extends BaseService<SaleSession> {
   readonly currentSession = computed(() => this.selectFirst()!)
   private readonly currentSessionId = computed(() => this.currentSession()?.id)
 
-  // Consumed by SalesFilterState to know when to force a reload
-  private readonly saleMutatedCount = signal(0)
-  readonly saleMutated = this.saleMutatedCount.asReadonly()
+  private readonly _saleResultsStale = signal(false)
+  readonly saleResultsStale = this._saleResultsStale.asReadonly()
 
   constructor(protected override readonly store: SaleSessionStore) {
     super(store)
@@ -57,7 +54,7 @@ export class SaleSessionService extends BaseService<SaleSession> {
     return this.postRequest({
       config: {urlSuffix: 'consolidate'},
       body: selectRequest as any,
-      callbacks: this.getSessionCallback({refetchUnsavedCarts: true, bumpSaleMutatedCount: true}, callbacks)
+      callbacks: this.getSessionCallback({refetchUnsavedCarts: true, markSaleResultsStale: true}, callbacks)
     })
   }
 
@@ -66,7 +63,7 @@ export class SaleSessionService extends BaseService<SaleSession> {
       id: this.currentSessionId(),
       config: {urlSuffix: 'generate-consolidated-sale'},
       callbacks: this.getSessionCallback(
-        {removeFromUnsavedCarts: true, refetchUnsavedCarts: true, bumpSaleMutatedCount: true}, callbacks
+        {removeFromUnsavedCarts: true, refetchUnsavedCarts: true, markSaleResultsStale: true}, callbacks
       )
     })
   }
@@ -89,7 +86,7 @@ export class SaleSessionService extends BaseService<SaleSession> {
       id: this.currentSessionId(),
       config: {urlSuffix: 'lines'},
       body: lineRequest as any,
-      callbacks: this.getSessionCallback({bumpSaleMutatedCount: true}, callbacks)
+      callbacks: this.getSessionCallback({markSaleResultsStale: true}, callbacks)
     })
   }
 
@@ -98,7 +95,7 @@ export class SaleSessionService extends BaseService<SaleSession> {
       id: this.currentSessionId(),
       config: {urlSuffix: 'payments'},
       body: paymentAddRequest as any,
-      callbacks: this.getSessionCallback({bumpSaleMutatedCount: true}, callbacks)
+      callbacks: this.getSessionCallback({markSaleResultsStale: true}, callbacks)
     })
   }
 
@@ -107,7 +104,7 @@ export class SaleSessionService extends BaseService<SaleSession> {
       id: this.currentSessionId(),
       config: {urlSuffix: 'payments'},
       body: request as any,
-      callbacks: this.getSessionCallback({bumpSaleMutatedCount: true}, callbacks)
+      callbacks: this.getSessionCallback({markSaleResultsStale: true}, callbacks)
     })
   }
 
@@ -116,7 +113,7 @@ export class SaleSessionService extends BaseService<SaleSession> {
       id: this.currentSessionId(),
       config: {urlSuffix: 'header'},
       body: headerUpdateRequest as any,
-      callbacks: this.getSessionCallback({bumpSaleMutatedCount: true}, callbacks)
+      callbacks: this.getSessionCallback({markSaleResultsStale: true}, callbacks)
     })
   }
 
@@ -132,7 +129,7 @@ export class SaleSessionService extends BaseService<SaleSession> {
     return this.postRequest({
       id: this.currentSessionId(),
       config: {urlSuffix: 'confirm'},
-      callbacks: this.getSessionCallback({removeFromUnsavedCarts: true, bumpSaleMutatedCount: true}, callbacks)
+      callbacks: this.getSessionCallback({removeFromUnsavedCarts: true, markSaleResultsStale: true}, callbacks)
     })
   }
 
@@ -141,8 +138,12 @@ export class SaleSessionService extends BaseService<SaleSession> {
       id: this.currentSessionId(),
       config: {urlSuffix: 'void'},
       body: {reason} as any,
-      callbacks: this.getSessionCallback({bumpSaleMutatedCount: true}, callbacks)
+      callbacks: this.getSessionCallback({markSaleResultsStale: true}, callbacks)
     })
+  }
+
+  markSaleResultsFresh() {
+    this._saleResultsStale.set(false)
   }
 
   override finishDeletingWithSuccess() {
@@ -152,8 +153,8 @@ export class SaleSessionService extends BaseService<SaleSession> {
   private readonly getSessionCallback = (sideEffects: SessionSideEffects, callbacks?: ApiCallbacks<SaleSession>) =>
     this.applyInternalCallBacks({
       onSuccess: (result: SaleSession) => {
-        if (sideEffects.bumpSaleMutatedCount) {
-          this.saleMutatedCount.update(count => count + 1)
+        if (sideEffects.markSaleResultsStale) {
+          this._saleResultsStale.set(true)
         }
         if (sideEffects.removeFromUnsavedCarts) {
           this.unsavedCartsSummaryService.removeEntities([result.id])

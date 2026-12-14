@@ -35,7 +35,7 @@ describe('PaymentsSummaryComponent', () => {
   }
 
   const element = () => fixture.nativeElement as HTMLElement
-  const cardTitles = () => Array.from(element().querySelectorAll('p-panel .p-panel-title, p-panel .p-panel-header'))
+  const cardTitles = () => Array.from(element().querySelectorAll('p-panel .p-panel-title'))
     .map(header => header.textContent?.trim())
 
   beforeEach(() => {
@@ -48,7 +48,7 @@ describe('PaymentsSummaryComponent', () => {
   it('shows only the sales cards and rows when purchases is null', () => {
     render(salesBlock(), null)
 
-    expect(cardTitles()).toEqual(['Total Active Sales (3)', 'Total Voided Sales (1)'])
+    expect(cardTitles()).toEqual(['Active Sales (3)', 'Voided Sales (1)'])
     expect(element().textContent).toContain('Sales')
     expect(element().textContent).not.toContain('Purchases')
   })
@@ -56,7 +56,7 @@ describe('PaymentsSummaryComponent', () => {
   it('shows only the purchases cards and rows when sales is null', () => {
     render(null, purchasesBlock())
 
-    expect(cardTitles()).toEqual(['Total Active Purchases (1)', 'Total Voided Purchases (0)'])
+    expect(cardTitles()).toEqual(['Active Purchases (1)', 'Voided Purchases (0)'])
     expect(element().textContent).not.toContain('Sales')
   })
 
@@ -64,7 +64,7 @@ describe('PaymentsSummaryComponent', () => {
     render(salesBlock(), purchasesBlock())
 
     expect(cardTitles()).toEqual([
-      'Total Active Sales (3)', 'Total Voided Sales (1)', 'Total Active Purchases (1)', 'Total Voided Purchases (0)'
+      'Active Sales (3)', 'Voided Sales (1)', 'Active Purchases (1)', 'Voided Purchases (0)'
     ])
   })
 
@@ -86,18 +86,18 @@ describe('PaymentsSummaryComponent', () => {
   it('indents payment methods but not the Total row', () => {
     render(salesBlock(), null)
 
-    const labelCells = Array.from(element().querySelectorAll('tbody tr')).map(row => row.querySelectorAll('td')[1])
+    const labelCells = Array.from(element().querySelectorAll('tbody tr')).map(row => row.querySelector('td:not(.type-cell)')!)
     expect(labelCells.map(cell => cell.classList.contains('method-label'))).toEqual([true, true, false])
   })
 
-  it('bolds the Total row and colours its Active value by balance effect', () => {
+  it('bolds the Total row, colours its Active value by balance effect and flags its voided value', () => {
     render(salesBlock(), purchasesBlock())
 
     const totalRows = Array.from(element().querySelectorAll('tbody tr')).filter(row => row.classList.contains('font-bold'))
     expect(totalRows.length).toBe(2)
     expect(totalRows[0].querySelector('.money-in')).not.toBeNull()
     expect(totalRows[1].querySelector('.money-out')).not.toBeNull()
-    expect(totalRows[0].querySelectorAll('td')[3].classList.contains('irregular-balance')).toBeTrue()
+    expect(totalRows[0].querySelectorAll('td')[2].classList.contains('irregular-balance')).toBe(true)
   })
 
   it('builds rows whose Total equals the section totals and sets the rowspan on the first row only', () => {

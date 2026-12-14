@@ -7,7 +7,8 @@ import {ContactService} from '../../../../../api/organization-level/core/contact
 import {OrgMembershipUserService} from '../../../../../api/organization-level/core/membership/org-membership-user.service'
 import {PrettifyEnumPipe} from '../../../../../utils/pipes/prettify-enum.pipe'
 import {ZonedDatesService} from '../../../../../utils/services/zoned-dates.service'
-import {debouncedSignal, runOnSignalChange} from '../../../../../utils/signals'
+import {debouncedSignal} from '../../../../../utils/signals'
+import {SaleFormVisibilityContext} from '../sale-form-visibility.context'
 import {SalesFilterFormDefinition} from './sales-filter-form.definition'
 
 @Injectable({providedIn: 'root'})
@@ -18,6 +19,7 @@ export class SalesFilterState {
   private readonly saleSearchResultService = inject(SaleSearchResultService)
   private readonly saleSessionService = inject(SaleSessionService)
   private readonly zonedDatesService = inject(ZonedDatesService)
+  private readonly saleFormVisibilityContext = inject(SaleFormVisibilityContext)
 
   readonly maxSaleReferenceNumbers = SalesFilterFormDefinition.MAX_SALE_REFERENCE_NUMBERS
 
@@ -60,12 +62,14 @@ export class SalesFilterState {
     untracked(() => this.saleSearchSummaryService.refetch(filterParams))
   })
 
-  // Force a reload whenever a sale is actually confirmed/voided/paid (see SaleSessionService.saleMutated).
-  // The sale form is a full-page overlay that destroys/recreates the sales page on close, so by the
-  // time the page remounts there's no component state left to know a reload is warranted — and since
-  // the filter params themselves haven't changed, the usual change-detected `refetch` would skip it.
-  private readonly refreshResultsOnSaleMutation =
-    runOnSignalChange(this.saleSessionService.saleMutated, () => this.refreshResults())
+  private readonly refreshStaleResultsOnceFormCloses = effect(() => {
+    if (this.saleSessionService.saleResultsStale() && !this.saleFormVisibilityContext.formIsVisible()) {
+      untracked(() => {
+        this.saleSessionService.markSaleResultsFresh()
+        this.refreshResults()
+      })
+    }
+  })
 
   addSaleReferenceNumbers(rawValue: string) {
     const candidates = rawValue.split(/[\n,]/).map(value => value.trim()).filter(Boolean)

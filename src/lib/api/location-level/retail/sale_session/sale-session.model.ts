@@ -1,4 +1,5 @@
 import {EntityId} from '@ngrx/signals/entities'
+import {RefusedBarcode} from '../product-lookup/refused-barcode.model'
 import {CalculationMethod} from '../../../platform-level/tax-type/calculation-method.enum'
 import {BaseModel} from '../../../util/base-api/base.model'
 import {ProductQuantities} from '../product-lookup/product-with-availability.model'
@@ -51,6 +52,7 @@ export interface SaleSession extends BaseModel {
   kind: SaleSessionKind
   consolidationIssues: ConsolidationIssue[]
   removedSaleLines: RemovedSaleLine[]
+  refusedBarcodes?: RefusedBarcode[]
 }
 
 export interface SaleVoidInfo {

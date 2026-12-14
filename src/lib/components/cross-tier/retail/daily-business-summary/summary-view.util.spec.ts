@@ -55,8 +55,8 @@ describe('summary view', () => {
   })
 
   it('treats a view with only zeros as having no activity', () => {
-    expect(hasActivity(emptyFigures())).toBeFalse()
-    expect(hasActivity({...emptyFigures(), billedToCustomers: 1})).toBeTrue()
+    expect(hasActivity(emptyFigures())).toBe(false)
+    expect(hasActivity({...emptyFigures(), billedToCustomers: 1})).toBe(true)
   })
 
   it('builds the six net worth tiles from the balance lines and sums digital payments', () => {
@@ -67,8 +67,8 @@ describe('summary view', () => {
     expect(tiles[0].amount).toBe(2000)
     expect(tiles[0].changeEffect).toBe(BalanceEffect.ADDS)
     expect(tiles[5].changeEffect).toBe(BalanceEffect.SUBTRACTS)
-    expect(tiles[2]).toEqual(jasmine.objectContaining({amount: 500, change: 15, caption: 'Digital accounts'}))
-    expect(tiles[3]).toEqual(jasmine.objectContaining({amount: 0, change: 0}))
+    expect(tiles[2]).toEqual(expect.objectContaining({amount: 500, change: 15, caption: 'Digital accounts'}))
+    expect(tiles[3]).toEqual(expect.objectContaining({amount: 0, change: 0}))
   })
 
   it('lists assets and liabilities with their totals and captions', () => {

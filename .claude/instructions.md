@@ -10,6 +10,16 @@ I use signal forms for all forms. A good example is found at the location below:
 @src/lib/components/organization-level/retail/product-group/product-group-form
 Error message display can be generic via `<rts-error-summary/>` using the form or`regularErrorMessages`
 
+## Form actions (new forms)
+New forms use the form-actions directives in `@src/lib/components/reusable/form-actions`. Do not use `esr-forms-buttons` in new forms.
+- The `<form>` carries `esrFormActions` with `[signalForm]`, `[processingStatus]`, `[fieldMap]` and `[failureMessages]`. The directive works on any element, so a `<div>` also works.
+- Save and Reset are `<button pButton esrSaveAction>` and `<button pButton esrResetAction>`. They disable themselves from the form state and emit `(activated)`. Do not bind `[disabled]` on them.
+- Place Save and Reset in a right-aligned row above the fields, for both add and edit.
+- Delete is `<esr-delete-action label warning inProgressMessage (confirmed)>`. Render it only for saved records.
+- `<esr-form-feedback/>` goes at the bottom of the form. It shows saving, success, validation and failure messages.
+- Children must sit inside the element that carries `esrFormActions` in the template. Injection follows the template tree, not the DOM.
+- Reference implementation: `@src/lib/components/organization-level/retail/products/product-form`.
+
 # API
 I have reusable setups for API calls. @src/lib/api/util has my reusable setup. Try not to override all the time. 
 The set-up is flexible and can be used for most cases.
@@ -21,6 +31,9 @@ The goal is to have a consistent and maintainable codebase, so any changes to th
 Use pipes instead of calling functions from the template. The only exception is when responding 
 to an event. For example, when a user clicks a button, you can call a function to handle that event. 
 But for displaying data or transforming it for the template, use pipes.
+
+Use the `date` pipe bare (`{{ value | date }}`). `DATE_PIPE_DEFAULT_OPTIONS` in `app.config.ts` sets the format and the
+organization's timezone for the whole app, so never pass a format such as `'mediumDate'` to it.
 
 Enum dropdowns have a pipe ( `enumToDropdown`) that transforms the enum into a dropdown format. This keeps the template clean and separates concerns.
 

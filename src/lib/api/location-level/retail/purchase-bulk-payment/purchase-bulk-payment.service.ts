@@ -1,5 +1,7 @@
 import {Injectable} from '@angular/core'
+import {EntityId} from '@ngrx/signals/entities'
 import {Subscription} from 'rxjs'
+import {LibertyDeclaredTypes} from '../../../../utils/types/liberty-declared-types'
 import {ApiCallbacks} from '../../../util/base-api/api-callbacks'
 import {BaseService} from '../../../util/base-api/base.service'
 import {
@@ -40,6 +42,27 @@ export class PurchaseBulkPaymentService
       callbacks,
       config: {urlSuffix: 'bulk-payment', upsertOnSuccess: true}
     })
+  }
+
+  protected override prepareResponse(body: LibertyDeclaredTypes.OrPaginated<PurchaseBulkPaymentLine>, idParam?: EntityId): any {
+    const prepared = super.prepareResponse(body, idParam)
+    if (!Array.isArray(prepared)) {
+      return this.keepEarlierPaymentReference(prepared)
+    }
+    return prepared.map((line: PurchaseBulkPaymentLine) => this.keepEarlierPaymentReference(line))
+  }
+
+  // A save only adds payments, so a row it returns without a new payment still has the one it had before
+  private keepEarlierPaymentReference(line: PurchaseBulkPaymentLine): PurchaseBulkPaymentLine {
+    const stored = this.selectForId(line.id)
+    if (line.supplierPaymentId || !stored?.supplierPaymentId) {
+      return line
+    }
+    return {
+      ...line,
+      supplierPaymentId: stored.supplierPaymentId,
+      paymentReferenceNumber: stored.paymentReferenceNumber
+    }
   }
 
 }

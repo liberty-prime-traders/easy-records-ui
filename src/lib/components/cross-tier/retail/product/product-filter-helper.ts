@@ -34,11 +34,14 @@ export class ProductFilterHelper<PRODUCT extends ProductDetail> {
     const referenceNumberPopulated = !!this.filterForm.get('referenceNumber')?.value
     const categoryIdsPopulated = (this.filterForm.get('categoryIds')?.value ?? []).length > 0
     const tagIdsPopulated = (this.filterForm.get('tagIds')?.value ?? []).length > 0
+    const barcodeValuesPopulated = (this.filterForm.get('barcodeValues')?.value ?? []).length > 0
     const statusList = this.filterForm.get('statusList')?.value ?? []
     const statusListPopulated = statusList.length > 1
       || (statusList.length === 1 && statusList[0] !== ProductStatus.ACTIVE)
 
-    return referenceNumberPopulated || categoryIdsPopulated || tagIdsPopulated || statusListPopulated
+    return referenceNumberPopulated || categoryIdsPopulated
+      || tagIdsPopulated || barcodeValuesPopulated
+      || statusListPopulated
   }
 
   readonly hasAllSelectedTags = (product: PRODUCT): boolean => {

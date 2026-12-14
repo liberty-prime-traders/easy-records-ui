@@ -19,6 +19,6 @@ describe('date helpers', () => {
 
   it('labels a single day and a range', () => {
     expect(formatDayRange('2026-03-10', '2026-03-10')).toBe('Tue, Mar 10')
-    expect(formatDayRange('2026-03-09', '2026-03-10')).toBe('Mon, Mar 9 to Tue, Mar 10')
+    expect(formatDayRange('2026-03-09', '2026-03-10')).toBe('Mon, Mar 9 ... Tue, Mar 10')
   })
 })

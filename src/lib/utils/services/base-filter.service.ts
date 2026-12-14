@@ -14,6 +14,12 @@ export abstract class BaseFilterService<ENTITY extends PaginatedModel, PARAMETER
   protected abstract detectAdvancedFiltersApplied(): boolean
   protected abstract passesClientSideFilters(entity: ENTITY): boolean
 
+  // Client-side filtering can only narrow what the last load fetched, so a filter asking for entities that load left
+  // out, such as a status it did not request, still has to go to the server
+  protected filtersWidenBeyondLastLoad(): boolean {
+    return false
+  }
+
   readonly filterForm: FormGroup = this.getFilterForm()
 
   readonly requireClientSideFilter = computed(() => this.searchService.requireClientSideFilter())
@@ -50,7 +56,7 @@ export abstract class BaseFilterService<ENTITY extends PaginatedModel, PARAMETER
   readonly applyFilters$: Observable<unknown> = this.asyncFilterFormValue$.pipe(
     tap(() => {
       this.searchTriggeredCount.update(count => count + 1)
-      if (!this.searchService.requireClientSideFilter()) {
+      if (!this.searchService.requireClientSideFilter() || this.filtersWidenBeyondLastLoad()) {
         this.applyServerSideFilters()
       }
     })

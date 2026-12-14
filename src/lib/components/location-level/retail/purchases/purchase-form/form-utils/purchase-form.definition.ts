@@ -23,7 +23,7 @@ export namespace PurchaseFormDefinition {
   })
 
   export const convertToBackendModel = (
-    formValue: PurchaseFormModel, zonedDatesService: ZonedDatesService
+    formValue: PurchaseFormModel, removedLineIds: string[], zonedDatesService: ZonedDatesService
   ): Partial<Purchase> => {
     const purchaseLines = Array.from(formValue.purchaseLines.values())
     const linesToAdd = purchaseLines.filter(l => !l.id)
@@ -31,7 +31,8 @@ export namespace PurchaseFormDefinition {
     return  {
       ...PurchaseGeneralFieldsFormDefinition.convertToBackendModel(formValue.generalFields, zonedDatesService),
       linesToAdd: PurchaseLineFormDefinition.convertLinesToBackendModel(linesToAdd),
-      linesToUpdate: PurchaseLineFormDefinition.convertLinesToBackendModel(linesToUpdate)
+      linesToUpdate: PurchaseLineFormDefinition.convertLinesToBackendModel(linesToUpdate),
+      linesToRemove: removedLineIds
     }
   }
 }

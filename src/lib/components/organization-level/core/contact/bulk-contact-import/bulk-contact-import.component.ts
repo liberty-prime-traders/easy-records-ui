@@ -49,7 +49,7 @@ export class BulkContactImportComponent {
         {
           onSuccess: () => this.successfulUpload.emit(),
           onFail: (error) => {
-            const errors = parseError(error).concat(error.error.body)
+            const errors = parseError(error)
             this.errorDetails.set(errors)
           }
         }

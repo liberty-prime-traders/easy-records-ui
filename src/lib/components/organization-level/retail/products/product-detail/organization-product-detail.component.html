@@ -1,0 +1,16 @@
+<esr-loading-container [loading]="loading()">
+  <div class="flex align-items-center gap-3">
+    <button pButton (click)="closed.emit()" severity="secondary" rounded text>
+      <i class="pi pi-arrow-left"></i> Products
+    </button>
+    @if (product(); as product) {
+      <h3 class="font-bold">{{ product.productName }}</h3>
+    }
+  </div>
+
+  @if (product(); as product) {
+    <esr-organization-product-form [product]="product"/>
+  } @else if (!loading()) {
+    <p class="mt-4">Product not found</p>
+  }
+</esr-loading-container>

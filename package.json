@@ -7,7 +7,10 @@
     "start": "ng serve --port 3200",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:report": "mkdir -p test-results && (jest --json --outputFile=test-results/jest-results.json; node scripts/render-jest-report.cjs)"
   },
   "private": true,
   "dependencies": {
@@ -37,7 +40,7 @@
     "prismjs": "^1.30.0",
     "rxjs": "^7.8.2",
     "tslib": "^2.1.0",
-    "zone.js": "~0.15.0"
+    "zone.js": "^0.16.0"
   },
   "devDependencies": {
     "@angular-eslint/builder": "^22.5.0",
@@ -48,16 +51,13 @@
     "@angular/build": "^22.1.8",
     "@angular/cli": "^22.1.8",
     "@angular/compiler-cli": "^22.2.3",
-    "@types/jasmine": "^6.0.0",
+    "@types/jest": "^30.0.0",
     "@typescript-eslint/parser": "^8.70.0",
     "@typescript-eslint/utils": "^8.70.0",
     "eslint": "^10.11.0",
-    "jasmine-core": "^7.0.2",
-    "karma": "^6.4.4",
-    "karma-chrome-launcher": "^3.2.0",
-    "karma-coverage": "^2.2.1",
-    "karma-jasmine": "^5.1.0",
-    "karma-jasmine-html-reporter": "^2.3.0",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "jest-preset-angular": "^17.0.3",
     "typescript": "^6.0.3"
   }
 }

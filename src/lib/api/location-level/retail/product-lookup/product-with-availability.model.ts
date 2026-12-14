@@ -9,4 +9,4 @@ export interface ProductQuantities {
   quantityOnHandBreakdown: string
 }
 
-export type ProductWithAvailability = ProductCore & PaginatedModel & ProductQuantities
+export type ProductWithAvailability = ProductCore & PaginatedModel & ProductQuantities & {orgProductId: string}

@@ -1,0 +1,13 @@
+@if (formActions.processingIsUnderway() && formActions.latestAction() === FormAction.SAVE) {
+  <span class="font-light">{{ formActions.saveInProgressMessage() }}</span>
+  <p-progress-spinner [style]="{width: '25px', height: '25px'}"/>
+} @else if (formActions.visibleProcessingStatus() === ProcessingStatus.SUCCESS) {
+  <p-tag severity="success" [value]="formActions.successMessage()" icon="pi pi-check"/>
+}
+
+@if (formActions.signalForm().dirty()) {
+  <esr-error-summary [signalFormErrors]="formActions.signalForm().errorSummary()"
+                     [fieldMap]="formActions.fieldMap()"
+                     [regularErrorMessages]="visibleFailureMessages()">
+  </esr-error-summary>
+}
