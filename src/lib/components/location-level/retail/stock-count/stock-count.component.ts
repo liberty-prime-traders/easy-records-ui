@@ -1,10 +1,9 @@
 import {DecimalPipe} from '@angular/common'
 import {Component, signal} from '@angular/core'
 import {FormsModule} from '@angular/forms'
-
-type StockCountStatus = 'DRAFT' | 'OPEN' | 'REVIEW' | 'CLOSED'
-type UncountedDecision = 'ZERO' | 'IGNORE'
-type StockCountView = 'LIST' | 'NEW' | 'COUNT' | 'REVIEW'
+import {StockCountStatus} from '../../../../api/location-level/retail/stock-count/stock-count-status.enum'
+import {StockCountUncountedDecision} from '../../../../api/location-level/retail/stock-count/stock-count-uncounted-decision.enum'
+import {StockCountView} from './stock-count-view.enum'
 
 interface StockCountProduct {
   name: string
@@ -26,7 +25,7 @@ interface StockCountRecord {
   blind: boolean
   freeze: boolean
   products: StockCountProduct[]
-  uncounted: Record<string, UncountedDecision>
+  uncounted: Record<string, StockCountUncountedDecision>
   expenses: StockCountExpense[]
 }
 
@@ -40,7 +39,9 @@ const STORAGE_KEY = 'esr.stock-counts.v2'
   styleUrl: './stock-count.component.scss'
 })
 export class StockCountComponent {
-  readonly view = signal<StockCountView>('LIST')
+  readonly StockCountView = StockCountView
+  readonly StockCountStatus = StockCountStatus
+  readonly view = signal<StockCountView>(StockCountView.LIST)
   readonly activeCount = signal<StockCountRecord | null>(null)
   readonly counts = signal<StockCountRecord[]>(this.loadCounts())
   readonly search = signal('')
@@ -62,14 +63,14 @@ export class StockCountComponent {
     this.countDate.set(new Date().toISOString().slice(0, 10))
     this.blind.set(true)
     this.freeze.set(true)
-    this.view.set('NEW')
+    this.view.set(StockCountView.NEW)
   }
 
   startCounting(): void {
     const count: StockCountRecord = {
       reference: this.nextReference(),
       date: this.countDate(),
-      status: 'OPEN',
+      status: StockCountStatus.OPEN,
       blind: this.blind(),
       freeze: this.freeze(),
       products: [
@@ -84,12 +85,12 @@ export class StockCountComponent {
     this.counts.update((counts) => [count, ...counts])
     this.activeCount.set(count)
     this.persist()
-    this.view.set('COUNT')
+    this.view.set(StockCountView.COUNT)
   }
 
   openCount(count: StockCountRecord): void {
     this.activeCount.set(count)
-    this.view.set(count.status === 'REVIEW' || count.status === 'CLOSED' ? 'REVIEW' : 'COUNT')
+    this.view.set(count.status === StockCountStatus.REVIEW || count.status === StockCountStatus.CLOSED ? StockCountView.REVIEW : StockCountView.COUNT)
   }
 
   saveProgress(): void {
@@ -99,23 +100,23 @@ export class StockCountComponent {
   closeForReview(): void {
     const count = this.activeCount()
     if (!count || count.products.some((product) => product.counted === null)) return
-    count.status = 'REVIEW'
+    count.status = StockCountStatus.REVIEW
     this.persist()
-    this.view.set('REVIEW')
+    this.view.set(StockCountView.REVIEW)
   }
 
   sendBack(): void {
     const count = this.activeCount()
     if (!count) return
-    count.status = 'OPEN'
+    count.status = StockCountStatus.OPEN
     this.persist()
-    this.view.set('COUNT')
+    this.view.set(StockCountView.COUNT)
   }
 
   approve(): void {
     const count = this.activeCount()
     if (!count) return
-    count.status = 'CLOSED'
+    count.status = StockCountStatus.CLOSED
     this.persist()
   }
 
@@ -128,7 +129,7 @@ export class StockCountComponent {
 
   backToList(): void {
     this.activeCount.set(null)
-    this.view.set('LIST')
+    this.view.set(StockCountView.LIST)
   }
 
   countedProducts(count = this.activeCount()): number {
