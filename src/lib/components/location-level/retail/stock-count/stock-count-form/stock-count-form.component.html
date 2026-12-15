@@ -1,0 +1,38 @@
+<main class="stock-count-screen narrow-screen">
+  <button pButton
+          type="button"
+          severity="secondary"
+          class="back-button"
+          (click)="cancel.emit()">
+    <i class="pi pi-arrow-left"></i>
+    Stock counts
+  </button>
+
+  <span class="eyebrow">{{ draft() ? 'DRAFT COUNT' : 'NEW COUNT' }}</span>
+  <h1>Set up stock count</h1>
+  <p class="muted">This location is frozen for sales, purchases, and adjustments while the count is open.</p>
+
+  <esr-form-field label="Count date" [layout]="FormFieldLayout.VERTICAL">
+    <p-date-picker [ngModel]="dateValue()"
+                   (onSelect)="onDateSelected($event)"
+                   [showIcon]="true"
+                   dateFormat="yy-mm-dd"
+                   appendTo="body"/>
+  </esr-form-field>
+
+  <esr-form-field label="Counting mode" [layout]="FormFieldLayout.VERTICAL">
+    <div class="flex align-items-center gap-2">
+      <p-checkbox inputId="blind-count"
+                  [binary]="true"
+                  [ngModel]="blind()"
+                  (onChange)="blindChange.emit($event.checked)"/>
+      <label for="blind-count">Blind count</label>
+    </div>
+    <small>Hide expected quantities from counters</small>
+  </esr-form-field>
+
+  <button pButton type="button" class="w-full" (click)="start.emit()">
+    <i class="pi pi-play"></i>
+    {{ draft() ? 'Resume counting' : 'Start counting' }}
+  </button>
+</main>

@@ -1,0 +1,37 @@
+<p-table [value]="counts()" dataKey="id" responsiveLayout="scroll">
+  <ng-template #header>
+    <tr>
+      <th>Reference</th>
+      <th>Count date</th>
+      <th>Status</th>
+      <th>Progress</th>
+      <th>Mode</th>
+      <th></th>
+    </tr>
+  </ng-template>
+
+  <ng-template #body let-count>
+    <tr>
+      <td class="font-semibold">{{ count.referenceNumber }}</td>
+      <td>{{ count.countDate | date:'mediumDate' }}</td>
+      <td><p-tag [value]="count.status" [severity]="count.status === 'CLOSED' ? 'success' : 'info'"/></td>
+      <td>{{ countedProducts(count) }} of {{ count.lineCount }}</td>
+      <td>{{ count.blind ? 'Blind count' : 'Expected quantities visible' }}</td>
+      <td>
+        <button pButton
+                type="button"
+                text
+                aria-label="Open stock count"
+                (click)="countSelected.emit(count)">
+          <i class="pi pi-arrow-right"></i>
+        </button>
+      </td>
+    </tr>
+  </ng-template>
+
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="6" class="text-center p-4">No stock counts yet. Create a count to begin.</td>
+    </tr>
+  </ng-template>
+</p-table>

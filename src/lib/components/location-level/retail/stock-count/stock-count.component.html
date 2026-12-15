@@ -6,115 +6,107 @@
         <h1>Stock counts</h1>
         <p>Count and reconcile stock at this location.</p>
       </div>
-      <button type="button" class="primary-button" (click)="startNewCount()">+ New count</button>
+      <button pButton type="button" (click)="startNewCount()">
+        <i class="pi pi-plus"></i>
+        New count
+      </button>
     </header>
 
-    <section class="filters" aria-label="Stock count filters">
-      <input aria-label="Search counts" placeholder="Search count reference" [ngModel]="search()" (ngModelChange)="search.set($event)" />
-      <select aria-label="Filter by status" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-        <option value="ALL">All</option>
-        <option [value]="StockCountStatus.OPEN">Open</option>
-        <option [value]="StockCountStatus.REVIEW">Review</option>
-        <option [value]="StockCountStatus.CLOSED">Closed</option>
-      </select>
-    </section>
+    <esr-stock-count-filter
+      [search]="search()"
+      [status]="statusFilter()"
+      (searchChange)="search.set($event)"
+      (statusChange)="statusFilter.set($event)"/>
 
-    <section class="count-list" aria-label="Stock counts list">
-      @for (count of filteredCounts; track count.reference) {
-        <button type="button" class="count-card" (click)="openCount(count)">
-          <span class="count-card-top">
-            <strong>{{ count.reference }}</strong>
-            <span class="status" [class]="count.status.toLowerCase()">{{ count.status }}</span>
-          </span>
-          <span>{{ count.date }} · {{ countedProducts(count) }} of {{ count.products.length }} counted</span>
-          <span class="count-card-meta">{{ count.blind ? 'Blind count' : 'Expected quantities visible' }}</span>
-        </button>
-      } @empty {
-        <p class="empty-state">No stock counts yet. Create a count to begin.</p>
-      }
-    </section>
+    <esr-stock-count-grid
+      [counts]="filteredCounts()"
+      (countSelected)="openCount($event)"/>
   </main>
 }
 
 @if (view() === StockCountView.NEW) {
-  <main class="stock-count-screen narrow-screen">
-    <button type="button" class="back-button" (click)="backToList()">← Stock counts</button>
-    <span class="eyebrow">NEW COUNT</span>
-    <h1>Set up stock count</h1>
-    <p class="muted">This location is frozen for sales, purchases, and adjustments while the count is open.</p>
-    <label>Count date
-      <input type="date" [ngModel]="countDate()" (ngModelChange)="countDate.set($event)" />
-    </label>
-    <label class="check-row">
-      <input type="checkbox" [ngModel]="freeze()" (ngModelChange)="freeze.set($event)" />
-      Freeze stock movements while counting
-    </label>
-    <label class="check-row">
-      <input type="checkbox" [ngModel]="blind()" (ngModelChange)="blind.set($event)" />
-      Blind count
-      <small>Hide expected quantities from counters</small>
-    </label>
-    <button type="button" class="primary-button full-width" (click)="startCounting()">Start counting</button>
-  </main>
+  <esr-stock-count-form
+    [countDate]="countDate()"
+    [blind]="blind()"
+    [draft]="activeCount()?.status === StockCountStatus.DRAFT"
+    (countDateChange)="countDate.set($event)"
+    (blindChange)="blind.set($event)"
+    (start)="startCounting()"
+    (cancel)="backToList()"/>
 }
 
 @if (view() === StockCountView.COUNT || view() === StockCountView.REVIEW) {
   @let count = activeCount();
   @if (count) {
     <main class="stock-count-screen">
-      <button type="button" class="back-button" (click)="backToList()">← Stock counts</button>
+      <button pButton type="button" severity="secondary" class="back-button" (click)="backToList()">
+        <i class="pi pi-arrow-left"></i>
+        Stock counts
+      </button>
+
       <header class="stock-count-header compact-header">
         <div>
-          <span class="eyebrow">{{ count.reference }} · {{ count.date }}</span>
+          <span class="eyebrow">{{ count.referenceNumber }} - {{ count.countDate }}</span>
           <h1>{{ view() === StockCountView.COUNT ? 'Count stock' : 'Review count' }}</h1>
-          <p>{{ countedProducts(count) }} of {{ count.products.length }} products counted · {{ count.status }}</p>
+          <p>{{ countedProducts(count) }} of {{ count.lineCount }} products counted - {{ count.status }}</p>
         </div>
-        <span class="status" [class]="count.status.toLowerCase()">{{ count.status }}</span>
+        <p-tag [value]="count.status" [severity]="count.status === StockCountStatus.CLOSED ? 'success' : 'info'"/>
       </header>
-      <nav class="tabs">
-        <button type="button" [class.active]="true">Count items</button>
-        <button type="button" (click)="addExpense()">Expenses ({{ count.expenses.length }})</button>
-      </nav>
+
+      <p-tabs value="0">
+        <p-tablist>
+          <p-tab value="0">Count items</p-tab>
+          <p-tab value="1" disabled>Expenses (next milestone)</p-tab>
+        </p-tablist>
+      </p-tabs>
 
       @if (view() === StockCountView.COUNT) {
-        <section class="product-list">
-          @for (product of count.products; track product.sku) {
-            <label class="product-row">
-              <span>
-                <strong>{{ product.name }}</strong>
-                <small>{{ product.sku }}</small>
-              </span>
-              @if (!count.blind) {
-                <small>Expected {{ product.expected }}</small>
-              }
-              <input type="number" min="0" aria-label="Counted quantity for {{ product.name }}" [ngModel]="product.counted" (ngModelChange)="product.counted = $event === '' ? null : +$event; saveProgress()" placeholder="Enter" />
-            </label>
-          }
-        </section>
-        @if (count.expenses.length > 0) {
-          <section class="expense-panel">
-            <h2>Count expenses</h2>
-            @for (expense of count.expenses; track $index) {
-              <p>{{ expense.description }} · {{ expense.payee }} · {{ expense.amount | number:'1.2-2' }}</p>
-            }
-          </section>
-        }
-        <button type="button" class="primary-button full-width" [disabled]="countedProducts(count) !== count.products.length" (click)="closeForReview()">Close count and review</button>
+        <esr-stock-count-line-grid
+          [count]="count"
+          [productMap]="productMap()"
+          (lineUnitChange)="updateLineUnit(count, $event.line, $event.unitId)"
+          (lineQuantityBlur)="updateCountedQuantity(count, $event, $event.userProvidedQuantity)"/>
+
+        <button pButton
+                type="button"
+                class="w-full mt-3"
+                [disabled]="countedProducts(count) !== count.lineCount"
+                (click)="closeForReview()">
+          <i class="pi pi-check"></i>
+          Close count and review
+        </button>
       } @else {
         <section class="review-list">
           <h2>Variances</h2>
-          @for (product of count.products; track product.sku) {
+          @for (line of count.lines; track line.id) {
             <p>
-              <strong>{{ product.name }}</strong>
-              <span>Expected {{ product.expected }} · Counted {{ product.counted }} · Variance {{ variance(product) }}</span>
+              <strong>{{ productLabel(line) }}</strong>
+              <span>
+                Expected {{ line.expectedStorageQuantity ?? 'Hidden' }}
+                - Counted {{ line.storageCountedQuantity ?? 'Uncounted' }}
+                - Variance {{ variance(line) }}
+              </span>
             </p>
           }
         </section>
         <div class="review-actions">
-          <button type="button" class="secondary-button" [disabled]="count.status === StockCountStatus.CLOSED" (click)="sendBack()">Send back to counting</button>
-          <button type="button" class="primary-button" [disabled]="count.status === StockCountStatus.CLOSED" (click)="approve()">Approve and close</button>
+          <button pButton
+                  type="button"
+                  severity="secondary"
+                  [disabled]="count.status === StockCountStatus.CLOSED"
+                  (click)="sendBack()">
+            Send back to counting
+          </button>
+          <button pButton
+                  type="button"
+                  [disabled]="count.status === StockCountStatus.CLOSED"
+                  (click)="approve()">
+            Approve and close
+          </button>
         </div>
       }
     </main>
   }
 }
+
+<esr-error-summary class="floating bottom left" [regularErrorMessages]="failureMessages()"/>

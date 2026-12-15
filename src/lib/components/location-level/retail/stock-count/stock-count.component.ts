@@ -1,163 +1,298 @@
-import {DecimalPipe} from '@angular/common'
-import {Component, signal} from '@angular/core'
-import {FormsModule} from '@angular/forms'
+import {Component, computed, effect, inject, OnInit, signal, untracked} from '@angular/core'
+import {ButtonDirective} from 'primeng/button'
+import {Tab, TabList, Tabs} from 'primeng/tabs'
+import {Tag} from 'primeng/tag'
+import {LocationProductService} from '../../../../api/location-level/retail/location-product/location-product.service'
+import {LocationProductPaginatedSearchService} from '../../../../api/location-level/retail/location-product/location-product-paginated-search.service'
 import {StockCountStatus} from '../../../../api/location-level/retail/stock-count/stock-count-status.enum'
-import {StockCountUncountedDecision} from '../../../../api/location-level/retail/stock-count/stock-count-uncounted-decision.enum'
+import {StockCountType} from '../../../../api/location-level/retail/stock-count/stock-count-type.enum'
+import {
+  StockCount,
+  StockCountLine,
+  StockCountLineUpdateRequest
+} from '../../../../api/location-level/retail/stock-count/stock-count.model'
+import {StockCountSearchResultService} from '../../../../api/location-level/retail/stock-count/stock-count-search-result.service'
+import {StockCountService} from '../../../../api/location-level/retail/stock-count/stock-count.service'
+import {ConversionContext} from '../../../../api/organization-level/retail/unit-conversion/conversion-context.model'
+import {UnitConversionService} from '../../../../api/organization-level/retail/unit-conversion/unit-conversion.service'
+import {ProductLabelPipe} from '../../../../utils/pipes/product-label.pipe'
+import {ErrorSummaryComponent} from '../../../reusable/error-summary/error-summary.component'
+import {StockCountFilterComponent} from './stock-count-filter/stock-count-filter.component'
+import {StockCountFormComponent} from './stock-count-form/stock-count-form.component'
+import {StockCountGridComponent} from './stock-count-grid/stock-count-grid.component'
+import {StockCountLineGridComponent} from './stock-count-line-grid/stock-count-line-grid.component'
 import {StockCountView} from './stock-count-view.enum'
-
-interface StockCountProduct {
-  name: string
-  sku: string
-  expected: number
-  counted: number | null
-}
-
-interface StockCountExpense {
-  description: string
-  payee: string
-  amount: number
-}
-
-interface StockCountRecord {
-  reference: string
-  date: string
-  status: StockCountStatus
-  blind: boolean
-  freeze: boolean
-  products: StockCountProduct[]
-  uncounted: Record<string, StockCountUncountedDecision>
-  expenses: StockCountExpense[]
-}
-
-const STORAGE_KEY = 'esr.stock-counts.v2'
 
 @Component({
   selector: 'esr-stock-count',
-  standalone: true,
-  imports: [FormsModule, DecimalPipe],
+  imports: [
+    ErrorSummaryComponent,
+    ButtonDirective,
+    Tab,
+    TabList,
+    Tabs,
+    Tag,
+    StockCountFilterComponent,
+    StockCountFormComponent,
+    StockCountGridComponent,
+    StockCountLineGridComponent
+  ],
   templateUrl: './stock-count.component.html',
   styleUrl: './stock-count.component.scss'
 })
-export class StockCountComponent {
+export class StockCountComponent implements OnInit {
+  private readonly stockCountService = inject(StockCountService)
+  private readonly stockCountSearchResultService = inject(StockCountSearchResultService)
+  private readonly locationProductService = inject(LocationProductService)
+  private readonly locationProductSearchService = inject(LocationProductPaginatedSearchService)
+  private readonly unitConversionService = inject(UnitConversionService)
+
   readonly StockCountView = StockCountView
   readonly StockCountStatus = StockCountStatus
+  readonly StockCountType = StockCountType
   readonly view = signal<StockCountView>(StockCountView.LIST)
-  readonly activeCount = signal<StockCountRecord | null>(null)
-  readonly counts = signal<StockCountRecord[]>(this.loadCounts())
+  readonly activeCount = signal<StockCount | null>(null)
+  readonly counts = computed(() => this.stockCountSearchResultService.selectAll().filter(count => !count.placeholder))
   readonly search = signal('')
   readonly statusFilter = signal<'ALL' | StockCountStatus>('ALL')
   readonly countDate = signal(new Date().toISOString().slice(0, 10))
   readonly blind = signal(true)
-  readonly freeze = signal(true)
+  readonly failureMessages = computed(() => [
+    ...this.stockCountService.selectFailureMessages(),
+    ...this.stockCountSearchResultService.selectFailureMessages()
+  ])
+  readonly productMap = computed(() => {
+    const products = this.locationProductSearchService.selectAll().filter(product => !product.placeholder)
+    return new Map(products.map(product => [String(product.id), product]))
+  })
 
-  get filteredCounts(): StockCountRecord[] {
+  private readonly initializeResolvedProducts = effect(() => {
+    const count = this.activeCount()
+    this.productMap()
+    if (count) untracked(() => this.applyBaseUnits(String(count.id)))
+  })
+
+  productLabel(line: StockCountLine): string {
+    const product = this.productMap().get(String(line.locationProductId))
+    return product ? ProductLabelPipe.prototype.transform(product) : line.locationProductId
+  }
+
+  readonly filteredCounts = computed(() => {
     const search = this.search().trim().toLowerCase()
-    return this.counts().filter((count) => {
-      const matchesSearch = !search || count.reference.toLowerCase().includes(search)
-      const matchesStatus = this.statusFilter() === 'ALL' || count.status === this.statusFilter()
+    const status = this.statusFilter()
+    return this.counts().filter(count => {
+      const matchesSearch = !search || count.referenceNumber?.toLowerCase().includes(search)
+      const matchesStatus = status === 'ALL' || count.status === status
       return matchesSearch && matchesStatus
     })
+  })
+
+  ngOnInit(): void {
+    this.refreshCounts()
+    this.locationProductSearchService.forceRefetch({})
   }
 
   startNewCount(): void {
+    this.activeCount.set(null)
     this.countDate.set(new Date().toISOString().slice(0, 10))
     this.blind.set(true)
-    this.freeze.set(true)
     this.view.set(StockCountView.NEW)
   }
 
   startCounting(): void {
-    const count: StockCountRecord = {
-      reference: this.nextReference(),
-      date: this.countDate(),
-      status: StockCountStatus.OPEN,
-      blind: this.blind(),
-      freeze: this.freeze(),
-      products: [
-        {name: 'Rice 5kg', sku: 'RICE-005', expected: 24, counted: null},
-        {name: 'Cooking oil 2L', sku: 'OIL-002', expected: 18, counted: null},
-        {name: 'Sugar 2kg', sku: 'SUGAR-02', expected: 31, counted: null},
-        {name: 'Wheat flour 2kg', sku: 'FLOUR-02', expected: 12, counted: null}
-      ],
-      uncounted: {},
-      expenses: []
+    const existingDraft = this.activeCount()
+    if (existingDraft?.status === StockCountStatus.DRAFT) {
+      this.stockCountService.start(String(existingDraft.id), {
+        onSuccess: (started) => {
+          this.setActiveCount(started, StockCountView.COUNT)
+          this.refreshCounts()
+        }
+      })
+      return
     }
-    this.counts.update((counts) => [count, ...counts])
-    this.activeCount.set(count)
-    this.persist()
-    this.view.set(StockCountView.COUNT)
+
+    this.stockCountService.post(
+      {countDate: this.countDate(), blind: this.blind()},
+      {
+        onSuccess: (draft) => this.stockCountService.start(String(draft.id), {
+          onSuccess: (started) => {
+            this.setActiveCount(started, StockCountView.COUNT)
+            this.refreshCounts()
+          }
+        })
+      }
+    )
   }
 
-  openCount(count: StockCountRecord): void {
-    this.activeCount.set(count)
-    this.view.set(count.status === StockCountStatus.REVIEW || count.status === StockCountStatus.CLOSED ? StockCountView.REVIEW : StockCountView.COUNT)
+  openCount(count: StockCount): void {
+    if (count.status === StockCountStatus.DRAFT) {
+      this.countDate.set(count.countDate)
+      this.blind.set(count.blind)
+    }
+    const nextView = count.status === StockCountStatus.DRAFT
+      ? StockCountView.NEW
+      : count.status === StockCountStatus.OPEN
+        ? StockCountView.COUNT
+        : StockCountView.REVIEW
+    this.setActiveCount(count, nextView)
   }
 
-  saveProgress(): void {
-    this.persist()
+  updateCountedQuantity(count: StockCount, line: StockCountLine, value: number | string | null): void {
+    if (!this.canEditLine(line)) return
+    const countedQuantity = value === '' || value === null ? null : Number(value)
+    if (countedQuantity !== null && Number.isNaN(countedQuantity)) return
+
+    const storageCountedQuantity = countedQuantity === null
+      ? null
+      : countedQuantity * line.storageUnitsPerUserProvidedUnit!
+    const update: StockCountLineUpdateRequest = {
+      userProvidedQuantity: countedQuantity,
+      unitId: line.unitId,
+      storageUnitsPerUserProvidedUnit: line.storageUnitsPerUserProvidedUnit,
+      storageCountedQuantity
+    }
+    this.stockCountService.updateLine(String(count.id), line.id, update, {
+      onSuccess: updated => {
+        this.setActiveCount(updated, StockCountView.COUNT)
+        this.refreshCounts()
+      }
+    })
+  }
+
+  updateLineUnit(count: StockCount, line: StockCountLine, unitId: string): void {
+    const baseUnitId = this.productMap().get(String(line.locationProductId))?.baseUnitId
+    if (!baseUnitId) return
+
+    const ratio = unitId === baseUnitId
+      ? 1
+      : this.unitConversionService.resolveFactor({
+        sourceUnitId: baseUnitId,
+        targetUnitId: unitId,
+        value: 0,
+        conversionFactor: 1
+      } as ConversionContext)
+    if (!ratio || ratio < 1 || !Number.isInteger(ratio)) return
+
+    line.unitId = unitId
+    line.storageUnitsPerUserProvidedUnit = ratio
+    if (line.userProvidedQuantity !== null) {
+      this.updateCountedQuantity(count, line, line.userProvidedQuantity)
+    }
+  }
+
+  canEditLine(line: StockCountLine): boolean {
+    return line.unitId !== null
+      && line.storageUnitsPerUserProvidedUnit !== null
+      && line.storageUnitsPerUserProvidedUnit > 0
   }
 
   closeForReview(): void {
     const count = this.activeCount()
-    if (!count || count.products.some((product) => product.counted === null)) return
-    count.status = StockCountStatus.REVIEW
-    this.persist()
-    this.view.set(StockCountView.REVIEW)
+    if (!count) return
+    this.stockCountService.close(String(count.id), {
+      onSuccess: updated => {
+        this.setActiveCount(updated, StockCountView.REVIEW)
+        this.refreshCounts()
+      }
+    })
   }
 
   sendBack(): void {
     const count = this.activeCount()
     if (!count) return
-    count.status = StockCountStatus.OPEN
-    this.persist()
-    this.view.set(StockCountView.COUNT)
+    this.stockCountService.sendBack(String(count.id), {
+      onSuccess: updated => {
+        this.setActiveCount(updated, StockCountView.COUNT)
+        this.refreshCounts()
+      }
+    })
   }
 
   approve(): void {
     const count = this.activeCount()
     if (!count) return
-    count.status = StockCountStatus.CLOSED
-    this.persist()
-  }
-
-  addExpense(): void {
-    const count = this.activeCount()
-    if (!count) return
-    count.expenses.push({description: 'Count labour', payee: 'Local payee', amount: 0})
-    this.persist()
+    this.stockCountService.approve(String(count.id), {
+      countType: count.countType ?? StockCountType.FULL
+    }, {
+      onSuccess: updated => {
+        this.setActiveCount(updated, StockCountView.REVIEW)
+        this.refreshCounts()
+      }
+    })
   }
 
   backToList(): void {
     this.activeCount.set(null)
     this.view.set(StockCountView.LIST)
+    this.refreshCounts()
   }
 
   countedProducts(count = this.activeCount()): number {
-    return count?.products.filter((product) => product.counted !== null).length ?? 0
+    return count?.lines.filter(line => line.storageCountedQuantity !== null).length ?? 0
   }
 
-  variance(product: StockCountProduct): number {
-    return product.counted === null ? 0 : product.counted - product.expected
+  variance(line: StockCountLine): number {
+    return line.expectedStorageQuantity === null || line.storageCountedQuantity === null
+      ? 0
+      : line.storageCountedQuantity - line.expectedStorageQuantity
   }
 
-  hasVariance(count = this.activeCount()): boolean {
-    return count?.products.some((product) => this.variance(product) !== 0) ?? false
+  private setActiveCount(count: StockCount, view: StockCountView): void {
+    this.activeCount.set(count)
+    this.view.set(view)
+    this.resolveProducts(count)
   }
 
-  private nextReference(): string {
-    const nextNumber = this.counts().length + 41
-    return `SC${String(nextNumber).padStart(4, '0')}`
+  private resolveProducts(count: StockCount): void {
+    this.applyBaseUnits(String(count.id))
+    const missingProductIds = [...new Set(count.lines
+      .filter(line => !this.productMap().has(String(line.locationProductId)))
+      .map(line => String(line.locationProductId)))]
+    this.resolveNextProduct(String(count.id), missingProductIds)
   }
 
-  private persist(): void {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.counts()))
+  private applyBaseUnits(countId: string): void {
+    this.activeCount.update(current => {
+      if (!current || String(current.id) !== String(countId)) return current
+      const lines = current.lines.map(line => {
+        const product = this.productMap().get(String(line.locationProductId))
+        return product && line.unitId === null
+          ? {...line, unitId: product.baseUnitId, storageUnitsPerUserProvidedUnit: 1}
+          : line
+      })
+      const hasChanges = lines.some((line, index) => line !== current.lines[index])
+      return hasChanges ? {
+        ...current,
+        lines
+      } : current
+    })
   }
 
-  private loadCounts(): StockCountRecord[] {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as StockCountRecord[]
-    } catch {
-      return []
-    }
+  private resolveNextProduct(countId: string, productIds: string[]): void {
+    const productId = productIds.shift()
+    if (!productId) return
+    this.locationProductService.refetchRequest({
+      id: productId,
+      callbacks: {
+        onSuccess: product => {
+          this.activeCount.update(current => {
+            if (!current || String(current.id) !== String(countId)) return current
+            return {
+              ...current,
+              lines: current.lines.map(line => line.locationProductId === product.id && line.unitId === null
+                ? {...line, unitId: product.baseUnitId, storageUnitsPerUserProvidedUnit: 1}
+                : line)
+            }
+          })
+          this.applyBaseUnits(countId)
+          this.resolveNextProduct(countId, productIds)
+        },
+        onFail: () => this.resolveNextProduct(countId, productIds)
+      }
+    })
+  }
+
+  private refreshCounts(): void {
+    this.stockCountSearchResultService.forceRefetch({})
   }
 }

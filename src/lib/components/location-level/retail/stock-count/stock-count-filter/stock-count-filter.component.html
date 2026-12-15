@@ -1,0 +1,16 @@
+<div class="flex flex-wrap gap-2" aria-label="Stock count filters">
+  <input pInputText
+         class="flex-grow-1"
+         aria-label="Search counts"
+         placeholder="Search count reference"
+         [value]="search()"
+         (input)="onSearch($event)"/>
+
+  <p-select class="w-12rem"
+            aria-label="Filter by status"
+            [options]="statusOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="status()"
+            (onChange)="statusChange.emit($event.value)"/>
+</div>
