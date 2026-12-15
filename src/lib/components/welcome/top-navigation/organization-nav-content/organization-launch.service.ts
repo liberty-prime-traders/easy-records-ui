@@ -5,7 +5,7 @@ import {finalize, of} from 'rxjs'
 import {catchError, tap} from 'rxjs/operators'
 import {LibertyAccessService} from '../../../../api/organization-level/core/liberty-access/liberty-access.service'
 import {LocationService} from '../../../../api/organization-level/core/location/location.service'
-import {OrganizationModuleService} from '../../../../api/organization-level/core/module/module.service'
+import {HeldModulesService} from '../../../../api/organization-level/core/module/held-modules.service'
 import {
   OrganizationLaunchResponse
 } from '../../../../api/platform-level/organization/organization-launch-response.model'
@@ -22,7 +22,7 @@ export class OrganizationLaunchService {
   private readonly sessionContextService = inject(SessionContextService)
   private readonly organizationService = inject(OrganizationService)
   private readonly locationService = inject(LocationService)
-  private readonly organizationModuleService = inject(OrganizationModuleService)
+  private readonly heldModulesService = inject(HeldModulesService)
   private readonly libertyAccessService = inject(LibertyAccessService)
 
   private readonly _errorMessages = signal<string[] | undefined>(undefined)
@@ -63,7 +63,7 @@ export class OrganizationLaunchService {
       this.userContextService.checkOrganizationAdminStatus()
       this.libertyAccessService.refresh$().subscribe()
       this.locationService.fetch()
-      this.organizationModuleService.fetch()
+      this.heldModulesService.refresh()
     }
   }
 }

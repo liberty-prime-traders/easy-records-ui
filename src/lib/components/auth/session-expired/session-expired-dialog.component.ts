@@ -1,6 +1,5 @@
 import {HttpErrorResponse} from '@angular/common/http'
 import {Component, inject, signal} from '@angular/core'
-import {Router} from '@angular/router'
 import {ButtonModule} from 'primeng/button'
 import {DialogModule} from 'primeng/dialog'
 import {LOGGED_OUT_ROUTE} from '@global/app.routes'
@@ -50,7 +49,6 @@ export class SessionExpiredDialogComponent {
   private readonly googleAuthService = inject(LibertyGoogleAuthService)
   private readonly authenticationService = inject(AuthenticationService)
   private readonly userContextService = inject(UserContextService)
-  private readonly router = inject(Router)
 
   readonly awaitingSignIn = this.sessionReauthenticationService.awaitingSignIn
 
@@ -64,8 +62,7 @@ export class SessionExpiredDialogComponent {
 
   logOut(): void {
     this.sessionReauthenticationService.cancelSignIn()
-    this.userContextService.signOut()
-    this.router.navigate([LOGGED_OUT_ROUTE]).then()
+    this.userContextService.signOut(`/${LOGGED_OUT_ROUTE}`)
   }
 
   private signIn(credential: string): void {

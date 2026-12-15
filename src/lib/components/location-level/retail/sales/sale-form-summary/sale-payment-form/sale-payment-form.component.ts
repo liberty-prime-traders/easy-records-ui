@@ -45,7 +45,7 @@ export class SalePaymentFormComponent implements OnInit {
 
   readonly FormFieldDirection = FormFieldLayout
   private readonly otherPaymentOption: Partial<PaymentOption> = {id: 'other', name: 'Other'}
-  readonly paymentOptions: Signal<Partial<PaymentOption>[]> = this.paymentOptionService.selectAll
+  readonly paymentOptions: Signal<PaymentOption[]> = this.paymentOptionService.acceptedAtPointOfSale
   readonly paymentOptionsLoading = this.paymentOptionService.selectLoading
   private readonly preselectedOverride = signal<Partial<PaymentOption>[]>([])
   private readonly amountDue = computed(() => this.context.saleSession().totals.balance)
@@ -75,7 +75,7 @@ export class SalePaymentFormComponent implements OnInit {
     }
     const availableOptions = this.paymentOptions()
     if (availableOptions.length > 3) {
-      return availableOptions.slice(0, 3).concat(this.otherPaymentOption)
+      return availableOptions.slice(0, 3).concat(this.otherPaymentOption as PaymentOption)
     }
     return availableOptions
   })

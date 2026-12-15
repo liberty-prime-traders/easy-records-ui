@@ -1,7 +1,7 @@
 import {HttpErrorResponse} from '@angular/common/http'
 import {TestBed} from '@angular/core/testing'
-import {Router} from '@angular/router'
 import {of} from 'rxjs'
+import {LOGGED_OUT_ROUTE} from '@global/app.routes'
 import {AuthenticationService} from '../../../api/platform-level/authentication/authentication.service'
 import {LibertyGoogleAuthService} from '../../../utils/services/auth/liberty-google-auth.service'
 import {SessionReauthenticationService} from '../../../utils/services/auth/session-reauthentication.service'
@@ -12,7 +12,6 @@ describe('SessionExpiredDialogComponent', () => {
   let googleAuthService: {initialize: jest.Mock}
   let authenticationService: {logInWithGoogle: jest.Mock; replaceLoginResponse: jest.Mock}
   let userContextService: {signOut: jest.Mock}
-  let router: {navigate: jest.Mock}
   let sessionReauthenticationService: SessionReauthenticationService
 
   const createComponent = () => TestBed.runInInjectionContext(() => new SessionExpiredDialogComponent())
@@ -24,14 +23,12 @@ describe('SessionExpiredDialogComponent', () => {
       replaceLoginResponse: jest.fn()
     }
     userContextService = {signOut: jest.fn()}
-    router = {navigate: jest.fn().mockResolvedValue(true)}
 
     TestBed.configureTestingModule({
       providers: [
         {provide: LibertyGoogleAuthService, useValue: googleAuthService},
         {provide: AuthenticationService, useValue: authenticationService},
-        {provide: UserContextService, useValue: userContextService},
-        {provide: Router, useValue: router}
+        {provide: UserContextService, useValue: userContextService}
       ]
     })
     sessionReauthenticationService = TestBed.inject(SessionReauthenticationService)
@@ -69,7 +66,7 @@ describe('SessionExpiredDialogComponent', () => {
     expect(sessionReauthenticationService.awaitingSignIn()).toBe(true)
   })
 
-  it('cancels the waiting requests, signs out and goes to the logged-out page on log out', () => {
+  it('cancels the waiting requests and signs out to the logged-out page on log out', () => {
     const component = createComponent()
     let cancelled = false
     sessionReauthenticationService.requestSignIn(() => of(true)).subscribe({error: () => cancelled = true})
@@ -78,6 +75,6 @@ describe('SessionExpiredDialogComponent', () => {
 
     expect(cancelled).toBe(true)
     expect(userContextService.signOut).toHaveBeenCalledTimes(1)
-    expect(router.navigate).toHaveBeenCalledTimes(1)
+    expect(userContextService.signOut).toHaveBeenCalledWith(`/${LOGGED_OUT_ROUTE}`)
   })
 })

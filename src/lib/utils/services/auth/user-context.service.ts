@@ -45,9 +45,9 @@ export class UserContextService {
     ).subscribe()
   }
 
-  signOut() {
+  // Reloads so no store, signal or in-flight request carries the signed-out session into the next sign-in.
+  signOut(redirectPath: string): void {
     this.googleAuthService.clearStoredCredential()
-    this.libertyAccessService.clear()
-    this.authenticationService.resetStoreAndClearCache()
+    window.location.assign(redirectPath)
   }
 }

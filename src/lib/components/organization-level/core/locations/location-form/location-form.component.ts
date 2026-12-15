@@ -7,6 +7,7 @@ import {Select} from 'primeng/select'
 import {LocationType} from '../../../../../api/organization-level/core/location/location-type.enum'
 import {Location} from '../../../../../api/organization-level/core/location/location.model'
 import {LocationService} from '../../../../../api/organization-level/core/location/location.service'
+import {HeldModulesService} from '../../../../../api/organization-level/core/module/held-modules.service'
 import {EnumToDropdownPipe} from '../../../../../utils/pipes/enum-to-dropdown.pipe'
 import {FormButtonsComponent} from '../../../../reusable/form-buttons/form-buttons.component'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
@@ -29,6 +30,7 @@ export class LocationFormComponent implements OnInit {
   readonly organizationId = input<EntityId>()
 
   private readonly locationService = inject(LocationService)
+  private readonly heldModulesService = inject(HeldModulesService)
   private readonly formBuilder = inject(FormBuilder)
 
   readonly locationForm = computed(() => this.formBuilder.nonNullable.group({
@@ -56,7 +58,7 @@ export class LocationFormComponent implements OnInit {
       organizationId: this.organizationId()
     }
     if (isNil(updatedLocation.id)) {
-      this.locationService.post(updatedLocation)
+      this.locationService.post(updatedLocation, {onSuccess: () => this.heldModulesService.refresh()})
     } else {
       this.locationService.put(updatedLocation)
     }
