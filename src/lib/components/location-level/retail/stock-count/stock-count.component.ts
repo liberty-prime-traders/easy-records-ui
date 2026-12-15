@@ -2,6 +2,7 @@ import {Component, computed, effect, inject, OnInit, signal, untracked} from '@a
 import {ButtonDirective} from 'primeng/button'
 import {Tab, TabList, Tabs} from 'primeng/tabs'
 import {Tag} from 'primeng/tag'
+import {ExpenseSourceType} from '../../../../api/cross-tier/core/expense/expense-source-type.enum'
 import {LocationProductService} from '../../../../api/location-level/retail/location-product/location-product.service'
 import {LocationProductPaginatedSearchService} from '../../../../api/location-level/retail/location-product/location-product-paginated-search.service'
 import {StockCountStatus} from '../../../../api/location-level/retail/stock-count/stock-count-status.enum'
@@ -16,6 +17,7 @@ import {StockCountService} from '../../../../api/location-level/retail/stock-cou
 import {ConversionContext} from '../../../../api/organization-level/retail/unit-conversion/conversion-context.model'
 import {UnitConversionService} from '../../../../api/organization-level/retail/unit-conversion/unit-conversion.service'
 import {ProductLabelPipe} from '../../../../utils/pipes/product-label.pipe'
+import {ContextualExpenseGridComponent} from '../../../cross-tier/core/expenses/contextual-expense-grid/contextual-expense-grid.component'
 import {ErrorSummaryComponent} from '../../../reusable/error-summary/error-summary.component'
 import {StockCountFilterComponent} from './stock-count-filter/stock-count-filter.component'
 import {StockCountFormComponent} from './stock-count-form/stock-count-form.component'
@@ -35,7 +37,8 @@ import {StockCountView} from './stock-count-view.enum'
     StockCountFilterComponent,
     StockCountFormComponent,
     StockCountGridComponent,
-    StockCountLineGridComponent
+    StockCountLineGridComponent,
+    ContextualExpenseGridComponent
   ],
   templateUrl: './stock-count.component.html',
   styleUrl: './stock-count.component.scss'
@@ -50,6 +53,8 @@ export class StockCountComponent implements OnInit {
   readonly StockCountView = StockCountView
   readonly StockCountStatus = StockCountStatus
   readonly StockCountType = StockCountType
+  readonly ExpenseSourceType = ExpenseSourceType
+  readonly activeTab = signal('0')
   readonly view = signal<StockCountView>(StockCountView.LIST)
   readonly activeCount = signal<StockCount | null>(null)
   readonly counts = computed(() => this.stockCountSearchResultService.selectAll().filter(count => !count.placeholder))
@@ -75,6 +80,10 @@ export class StockCountComponent implements OnInit {
   productLabel(line: StockCountLine): string {
     const product = this.productMap().get(String(line.locationProductId))
     return product ? ProductLabelPipe.prototype.transform(product) : line.locationProductId
+  }
+
+  stockCountReference(count: StockCount): string {
+    return count.referenceNumber ?? String(count.id)
   }
 
   readonly filteredCounts = computed(() => {
@@ -227,6 +236,10 @@ export class StockCountComponent implements OnInit {
     this.refreshCounts()
   }
 
+  onTabChange(value: string | number | undefined): void {
+    if (typeof value === 'string') this.activeTab.set(value)
+  }
+
   countedProducts(count = this.activeCount()): number {
     return count?.lines.filter(line => line.storageCountedQuantity !== null).length ?? 0
   }
@@ -240,6 +253,7 @@ export class StockCountComponent implements OnInit {
   private setActiveCount(count: StockCount, view: StockCountView): void {
     this.activeCount.set(count)
     this.view.set(view)
+    this.activeTab.set('0')
     this.resolveProducts(count)
   }
 

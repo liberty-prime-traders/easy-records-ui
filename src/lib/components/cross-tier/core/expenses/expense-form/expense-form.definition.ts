@@ -1,7 +1,9 @@
 import {min, required, schema} from '@angular/forms/signals'
 import {
   PurchaseExpenseBatchRequest,
-  PurchaseExpenseRowRequest
+  PurchaseExpenseRowRequest,
+  StockCountExpenseBatchRequest,
+  StockCountExpenseRowRequest
 } from '../../../../../api/cross-tier/core/expense/expense.model'
 import {getToday, getTodayStr, toLocaleDateString} from '../../../../../utils/dates'
 
@@ -62,5 +64,16 @@ export namespace ExpenseFormDefinition {
     purchaseReference,
     expenseDate: getTodayStr(),
     rows: rows.map(convertRow)
+  })
+
+  export const convertToStockCountRequest = (
+    rows: ExpenseRowModel[], stockCountReference: string
+  ): StockCountExpenseBatchRequest => ({
+    stockCountReference,
+    expenseDate: getTodayStr(),
+    rows: rows.map((row): StockCountExpenseRowRequest => ({
+      ...convertRow(row),
+      payeeContactId: row.payeeContactId!
+    }))
   })
 }

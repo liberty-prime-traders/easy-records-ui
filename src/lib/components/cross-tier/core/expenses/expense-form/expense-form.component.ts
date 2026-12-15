@@ -9,7 +9,9 @@ import {DatePicker} from 'primeng/datepicker'
 import {InputNumber} from 'primeng/inputnumber'
 import {InputText} from 'primeng/inputtext'
 import {Select} from 'primeng/select'
+import {ExpenseSourceType} from '../../../../../api/cross-tier/core/expense/expense-source-type.enum'
 import {ContextualExpenseService} from '../../../../../api/cross-tier/core/contextual-expense/contextual-expense.service'
+import {ContactType} from '../../../../../api/organization-level/core/contact/contact-type.enum'
 import {ContactService} from '../../../../../api/organization-level/core/contact/contact.service'
 import {ExpenseTypeService} from '../../../../../api/organization-level/core/expense-type/expense-type.service'
 import {PaymentOptionService} from '../../../../../api/organization-level/core/payment-option/payment-option.service'
@@ -38,6 +40,7 @@ import {ExpenseFormDefinition} from './expense-form.definition'
 export class ExpenseFormComponent implements OnInit {
   readonly purchaseReference = input.required<string>()
   readonly defaultPayeeContactId = input<string | null>(null)
+  readonly sourceType = input(ExpenseSourceType.PURCHASE)
 
   readonly expensesSaved = output()
   readonly cancelled = output()
@@ -52,6 +55,7 @@ export class ExpenseFormComponent implements OnInit {
   readonly failureMessages = this.contextualExpenseService.selectFailureMessages
   readonly contacts = this.contactService.selectAll
   readonly expenseTypes = this.expenseTypeService.forPurchase
+  readonly stockCountExpenseTypes = this.expenseTypeService.forStockCount
   readonly paymentOptions = this.paymentOptionService.selectAll
 
   private readonly rows = signal<ExpenseFormDefinition.ExpenseRowModel[]>([])
@@ -59,6 +63,14 @@ export class ExpenseFormComponent implements OnInit {
 
   readonly expenseCount = computed(() => this.rows().length)
   readonly totalAmount = computed(() => this.rows().reduce((sum, row) => sum + (row.amount ?? 0), 0))
+  readonly payees = computed(() => this.sourceType() === ExpenseSourceType.STOCK_COUNT
+    ? this.contacts().filter(contact => contact.contactTypes.includes(ContactType.SERVICE_PROVIDER))
+    : this.contacts())
+  readonly sourceExpenseTypes = computed(() => this.sourceType() === ExpenseSourceType.STOCK_COUNT
+    ? this.stockCountExpenseTypes()
+    : this.expenseTypes())
+  readonly allPayeesSelected = computed(() => this.sourceType() !== ExpenseSourceType.STOCK_COUNT
+    || this.rows().every(row => !!row.payeeContactId))
 
   ngOnInit() {
     this.contextualExpenseService.resetProcessingStatus()
@@ -81,6 +93,11 @@ export class ExpenseFormComponent implements OnInit {
   }
 
   save() {
+    if (this.sourceType() === ExpenseSourceType.STOCK_COUNT) {
+      const dto = ExpenseFormDefinition.convertToStockCountRequest(this.rows(), this.purchaseReference())
+      this.contextualExpenseService.createForStockCount(dto, {onSuccess: () => this.expensesSaved.emit()})
+      return
+    }
     const dto = ExpenseFormDefinition.convertToBackendModel(this.rows(), this.purchaseReference())
     this.contextualExpenseService.createForPurchase(dto, {onSuccess: () => this.expensesSaved.emit()})
   }

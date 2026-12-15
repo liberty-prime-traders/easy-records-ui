@@ -15,7 +15,7 @@
     <esr-forms-buttons saveLabel="Save expenses"
                        resetLabel="Cancel"
                        [hideDelete]="true"
-                       [disableSave]="expensesForm().invalid() || expenseCount() === 0"
+                       [disableSave]="expensesForm().invalid() || expenseCount() === 0 || !allPayeesSelected()"
                        [signalForm]="expensesForm()"
                        [processingStatus]="processingStatus()"
                        [failureMessages]="failureMessages()"
@@ -43,7 +43,7 @@
         </div>
 
         <div class="flex gap-3">
-          <p-select [options]="contacts()"
+          <p-select [options]="payees()"
                     [formField]="row.payeeContactId"
                     [filter]="true"
                     optionLabel="fullName"
@@ -54,7 +54,7 @@
                     class="flex-grow-1">
           </p-select>
 
-          <p-select [options]="expenseTypes()"
+          <p-select [options]="sourceExpenseTypes()"
                     [formField]="row.expenseTypeId"
                     optionLabel="name"
                     optionValue="id"

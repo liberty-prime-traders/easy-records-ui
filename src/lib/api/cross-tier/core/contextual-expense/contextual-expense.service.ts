@@ -8,7 +8,8 @@ import {
   ExpensePaymentCreateRequest,
   ExpensePaymentVoidRequest,
   ExpenseVoidRequest,
-  PurchaseExpenseBatchRequest
+  PurchaseExpenseBatchRequest,
+  StockCountExpenseBatchRequest
 } from '../expense/expense.model'
 import {ExpenseActions} from '../expense/expense-actions'
 import {ContextualExpenseStore} from './contextual-expense.store'
@@ -23,6 +24,10 @@ export class ContextualExpenseService extends MultimapBaseService<Expense> imple
 
   createForPurchase(dto: PurchaseExpenseBatchRequest, callbacks?: ApiCallbacks<Expense>) {
     return this.postRequest({body: dto as any, callbacks, config: {urlSuffix: 'purchase'}})
+  }
+
+  createForStockCount(dto: StockCountExpenseBatchRequest, callbacks?: ApiCallbacks<Expense>) {
+    return this.postRequest({body: dto as any, callbacks, config: {urlSuffix: 'stock-count'}})
   }
 
   createPayments(dtos: ExpensePaymentCreateRequest[], callbacks?: ApiCallbacks<Expense>) {

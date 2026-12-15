@@ -9,6 +9,7 @@ import {ExpenseTypeStore} from './expense-type.store'
 export class ExpenseTypeService extends BaseService<ExpenseType> {
 
   readonly forPurchase = computed(() => this.eligibleFor(ExpenseSourceType.PURCHASE))
+  readonly forStockCount = computed(() => this.eligibleFor(ExpenseSourceType.STOCK_COUNT))
   readonly forAdhoc = computed(() => this.eligibleFor(ExpenseSourceType.ADHOC))
 
   constructor(protected override readonly store: ExpenseTypeStore) {

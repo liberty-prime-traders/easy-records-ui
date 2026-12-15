@@ -53,14 +53,18 @@
         <p-tag [value]="count.status" [severity]="count.status === StockCountStatus.CLOSED ? 'success' : 'info'"/>
       </header>
 
-      <p-tabs value="0">
+      <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
         <p-tablist>
           <p-tab value="0">Count items</p-tab>
-          <p-tab value="1" disabled>Expenses (next milestone)</p-tab>
+          <p-tab value="1">Expenses</p-tab>
         </p-tablist>
       </p-tabs>
 
-      @if (view() === StockCountView.COUNT) {
+      @if (activeTab() === '1') {
+        <esr-contextual-expense-grid [sourceReference]="stockCountReference(count)"
+                                     [sourceType]="ExpenseSourceType.STOCK_COUNT"
+                                     [canAddExpense]="count.status !== StockCountStatus.CLOSED"/>
+      } @else if (view() === StockCountView.COUNT) {
         <esr-stock-count-line-grid
           [count]="count"
           [productMap]="productMap()"
