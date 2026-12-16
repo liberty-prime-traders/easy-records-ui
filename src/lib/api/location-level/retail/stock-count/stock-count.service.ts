@@ -1,10 +1,18 @@
 import {Injectable} from '@angular/core'
 import {ApiCallbacks} from '../../../util/base-api/api-callbacks'
 import {BaseService} from '../../../util/base-api/base.service'
-import {StockCount, StockCountApprovalRequest, StockCountCreateRequest, StockCountLineUpdateRequest} from './stock-count.model'
+import {
+  StockCount,
+  StockCountApprovalRequest,
+  StockCountCreateRequest,
+  StockCountLineUpdateRequest,
+  StockCountReasonSplitRequest,
+  StockCountReviewDecision,
+  StockCountSurplusCostRequest
+} from './stock-count.model'
 import {StockCountStore} from './stock-count.store'
 
-type StockCountWriteRequest = StockCountCreateRequest | StockCountLineUpdateRequest | StockCountApprovalRequest | boolean
+type StockCountWriteRequest = StockCountCreateRequest | StockCountLineUpdateRequest | StockCountApprovalRequest | StockCountReasonSplitRequest | StockCountSurplusCostRequest | StockCountReviewDecision | boolean
 
 @Injectable({providedIn: 'root'})
 export class StockCountService extends BaseService<StockCount, StockCountWriteRequest> {
@@ -34,5 +42,17 @@ export class StockCountService extends BaseService<StockCount, StockCountWriteRe
 
   approve(id: string, body: StockCountApprovalRequest, callbacks?: ApiCallbacks<StockCount>) {
     return this.postRequest({id, body, callbacks, config: {urlSuffix: 'approve'}})
+  }
+
+  decideLine(id: string, lineId: string, body: StockCountReviewDecision, callbacks?: ApiCallbacks<StockCount>) {
+    return this.putRequest({id, body, callbacks, config: {urlSuffix: `lines/${lineId}/review`}})
+  }
+
+  addReasonSplit(id: string, lineId: string, body: StockCountReasonSplitRequest, callbacks?: ApiCallbacks<StockCount>) {
+    return this.postRequest({id, body, callbacks, config: {urlSuffix: `lines/${lineId}/reasons`}})
+  }
+
+  saveSurplusCost(id: string, lineId: string, reasonId: string, body: StockCountSurplusCostRequest, callbacks?: ApiCallbacks<StockCount>) {
+    return this.putRequest({id, body, callbacks, config: {urlSuffix: `lines/${lineId}/reasons/${reasonId}/surplus-cost`}})
   }
 }

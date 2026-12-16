@@ -11,6 +11,18 @@ export interface StockCountLine {
   unitId: string | null
   storageUnitsPerUserProvidedUnit: number | null
   storageCountedQuantity: number | null
+  reasons: StockCountLineReason[]
+  decision: StockCountUncountedDecision | null
+}
+
+export interface StockCountLineReason {
+  id: string
+  stockMovementReasonId: string
+  userProvidedQuantity: number
+  unitId: string
+  storageUnitsPerUserProvidedUnit: number
+  storageQuantity: number
+  surplusCost: number | null
 }
 
 export interface StockCount extends BaseModel {
@@ -46,4 +58,18 @@ export interface StockCountApprovalRequest {
 
 export interface StockCountReviewDecision {
   decision: StockCountUncountedDecision
+}
+
+export interface StockCountReasonSplitRequest {
+  stockMovementReasonId: string
+  userProvidedQuantity: number
+  unitId: string
+  storageUnitsPerUserProvidedUnit: number
+  storageQuantity: number
+}
+
+export interface StockCountSurplusCostRequest {
+  unitCost: number
+  unitId: string
+  storageUnitsPerUserProvidedUnit: number
 }

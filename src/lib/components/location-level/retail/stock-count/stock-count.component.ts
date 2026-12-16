@@ -1,12 +1,13 @@
+import {AsyncPipe} from '@angular/common'
 import {Component, computed, effect, inject, OnInit, signal, untracked} from '@angular/core'
 import {ButtonDirective} from 'primeng/button'
+import {Dialog} from 'primeng/dialog'
 import {Tab, TabList, Tabs} from 'primeng/tabs'
 import {Tag} from 'primeng/tag'
 import {ExpenseSourceType} from '../../../../api/cross-tier/core/expense/expense-source-type.enum'
 import {LocationProductService} from '../../../../api/location-level/retail/location-product/location-product.service'
 import {LocationProductPaginatedSearchService} from '../../../../api/location-level/retail/location-product/location-product-paginated-search.service'
 import {StockCountStatus} from '../../../../api/location-level/retail/stock-count/stock-count-status.enum'
-import {StockCountType} from '../../../../api/location-level/retail/stock-count/stock-count-type.enum'
 import {
   StockCount,
   StockCountLine,
@@ -16,20 +17,23 @@ import {StockCountSearchResultService} from '../../../../api/location-level/reta
 import {StockCountService} from '../../../../api/location-level/retail/stock-count/stock-count.service'
 import {ConversionContext} from '../../../../api/organization-level/retail/unit-conversion/conversion-context.model'
 import {UnitConversionService} from '../../../../api/organization-level/retail/unit-conversion/unit-conversion.service'
-import {ProductLabelPipe} from '../../../../utils/pipes/product-label.pipe'
+import {ScreenSizeService} from '../../../../utils/services/screen-size.service'
 import {ContextualExpenseGridComponent} from '../../../cross-tier/core/expenses/contextual-expense-grid/contextual-expense-grid.component'
 import {ErrorSummaryComponent} from '../../../reusable/error-summary/error-summary.component'
 import {StockCountFilterComponent} from './stock-count-filter/stock-count-filter.component'
 import {StockCountFormComponent} from './stock-count-form/stock-count-form.component'
 import {StockCountGridComponent} from './stock-count-grid/stock-count-grid.component'
 import {StockCountLineGridComponent} from './stock-count-line-grid/stock-count-line-grid.component'
+import {StockCountReviewComponent} from './stock-count-review/stock-count-review.component'
 import {StockCountView} from './stock-count-view.enum'
 
 @Component({
   selector: 'esr-stock-count',
   imports: [
+    AsyncPipe,
     ErrorSummaryComponent,
     ButtonDirective,
+    Dialog,
     Tab,
     TabList,
     Tabs,
@@ -38,10 +42,10 @@ import {StockCountView} from './stock-count-view.enum'
     StockCountFormComponent,
     StockCountGridComponent,
     StockCountLineGridComponent,
+    StockCountReviewComponent,
     ContextualExpenseGridComponent
   ],
   templateUrl: './stock-count.component.html',
-  styleUrl: './stock-count.component.scss'
 })
 export class StockCountComponent implements OnInit {
   private readonly stockCountService = inject(StockCountService)
@@ -49,12 +53,14 @@ export class StockCountComponent implements OnInit {
   private readonly locationProductService = inject(LocationProductService)
   private readonly locationProductSearchService = inject(LocationProductPaginatedSearchService)
   private readonly unitConversionService = inject(UnitConversionService)
+  private readonly screenSizeService = inject(ScreenSizeService)
 
   readonly StockCountView = StockCountView
   readonly StockCountStatus = StockCountStatus
-  readonly StockCountType = StockCountType
   readonly ExpenseSourceType = ExpenseSourceType
+  readonly isMobileNavigation$ = this.screenSizeService.isMobileNavigation$
   readonly activeTab = signal('0')
+  readonly closeDialogVisible = signal(false)
   readonly view = signal<StockCountView>(StockCountView.LIST)
   readonly activeCount = signal<StockCount | null>(null)
   readonly counts = computed(() => this.stockCountSearchResultService.selectAll().filter(count => !count.placeholder))
@@ -76,11 +82,6 @@ export class StockCountComponent implements OnInit {
     this.productMap()
     if (count) untracked(() => this.applyBaseUnits(String(count.id)))
   })
-
-  productLabel(line: StockCountLine): string {
-    const product = this.productMap().get(String(line.locationProductId))
-    return product ? ProductLabelPipe.prototype.transform(product) : line.locationProductId
-  }
 
   stockCountReference(count: StockCount): string {
     return count.referenceNumber ?? String(count.id)
@@ -200,34 +201,21 @@ export class StockCountComponent implements OnInit {
     if (!count) return
     this.stockCountService.close(String(count.id), {
       onSuccess: updated => {
+        this.closeDialogVisible.set(false)
         this.setActiveCount(updated, StockCountView.REVIEW)
         this.refreshCounts()
       }
     })
   }
 
-  sendBack(): void {
-    const count = this.activeCount()
-    if (!count) return
-    this.stockCountService.sendBack(String(count.id), {
-      onSuccess: updated => {
-        this.setActiveCount(updated, StockCountView.COUNT)
-        this.refreshCounts()
-      }
-    })
+  onReviewCountUpdated(updated: StockCount): void {
+    this.activeCount.set(updated)
+    if (updated.status !== StockCountStatus.REVIEW) this.refreshCounts()
   }
 
-  approve(): void {
-    const count = this.activeCount()
-    if (!count) return
-    this.stockCountService.approve(String(count.id), {
-      countType: count.countType ?? StockCountType.FULL
-    }, {
-      onSuccess: updated => {
-        this.setActiveCount(updated, StockCountView.REVIEW)
-        this.refreshCounts()
-      }
-    })
+  onSentBack(updated: StockCount): void {
+    this.setActiveCount(updated, StockCountView.COUNT)
+    this.refreshCounts()
   }
 
   backToList(): void {
@@ -244,10 +232,18 @@ export class StockCountComponent implements OnInit {
     return count?.lines.filter(line => line.storageCountedQuantity !== null).length ?? 0
   }
 
-  variance(line: StockCountLine): number {
-    return line.expectedStorageQuantity === null || line.storageCountedQuantity === null
-      ? 0
-      : line.storageCountedQuantity - line.expectedStorageQuantity
+  uncountedLines(count: StockCount): StockCountLine[] {
+    return count.lines.filter(line => line.storageCountedQuantity === null)
+  }
+
+  uncountedZeroStockLines(count: StockCount): number {
+    return this.uncountedLines(count)
+      .filter(line => line.expectedStorageQuantity !== null && line.expectedStorageQuantity <= 0).length
+  }
+
+  uncountedHasStockLines(count: StockCount): number {
+    return this.uncountedLines(count)
+      .filter(line => line.expectedStorageQuantity !== null && line.expectedStorageQuantity > 0).length
   }
 
   private setActiveCount(count: StockCount, view: StockCountView): void {

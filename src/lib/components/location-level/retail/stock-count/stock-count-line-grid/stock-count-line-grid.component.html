@@ -1,3 +1,4 @@
+@if ((isMobileNavigation$ | async) !== true) {
 <p-table [value]="count().lines" dataKey="id" responsiveLayout="scroll">
   <ng-template #header>
     <tr>
@@ -58,3 +59,48 @@
     </tr>
   </ng-template>
 </p-table>
+} @else {
+<div class="flex flex-column gap-3">
+  @for (line of count().lines; track line.id) {
+    @let product = productFor(line);
+    <article class="surface-card border-1 border-round p-3 flex flex-column gap-3">
+      <div>
+        <strong>{{ product ? (product | productLabel) : line.locationProductId }}</strong>
+        <small class="block text-color-secondary">
+          {{ product?.baseUnitId
+            ? ('Base unit: ' + (product.baseUnitId | fullUnitDescription))
+            : 'Location product' }}
+        </small>
+      </div>
+
+      <div class="flex justify-content-between gap-3">
+        <span class="text-color-secondary">Expected</span>
+        <span>{{ !count().blind && line.expectedStorageQuantity !== null ? line.expectedStorageQuantity : 'Hidden' }}</span>
+      </div>
+
+      @if (product?.baseUnitId; as baseUnitId) {
+        <p-select [options]="unitOptions(baseUnitId)"
+                  optionLabel="label"
+                  optionValue="value"
+                  [ngModel]="line.unitId"
+                  placeholder="Select unit"
+                  appendTo="body"
+                  class="w-full"
+                  (onChange)="lineUnitChange.emit({line, unitId: $event.value})"/>
+      } @else {
+        <span class="text-color-secondary">Loading units</span>
+      }
+
+      <p-input-number class="w-full"
+                      [disabled]="!canEditLine(line)"
+                      [(ngModel)]="line.userProvidedQuantity"
+                      [min]="0"
+                      [useGrouping]="false"
+                      placeholder="Counted quantity"
+                      (onBlur)="lineQuantityBlur.emit(line)"/>
+    </article>
+  } @empty {
+    <div class="text-center p-4 text-color-secondary">No count lines found.</div>
+  }
+</div>
+}

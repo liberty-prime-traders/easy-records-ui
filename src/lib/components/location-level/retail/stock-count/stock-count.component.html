@@ -1,10 +1,10 @@
 @if (view() === StockCountView.LIST) {
-  <main class="stock-count-screen">
-    <header class="stock-count-header">
+  <main class="w-full mx-auto p-3 text-color">
+    <header class="flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <span class="eyebrow">INVENTORY</span>
-        <h1>Stock counts</h1>
-        <p>Count and reconcile stock at this location.</p>
+        <span class="text-color-secondary text-xs font-bold">INVENTORY</span>
+        <h1 class="m-0 mt-1">Stock counts</h1>
+        <p class="text-color-secondary">Count and reconcile stock at this location.</p>
       </div>
       <button pButton type="button" (click)="startNewCount()">
         <i class="pi pi-plus"></i>
@@ -38,17 +38,17 @@
 @if (view() === StockCountView.COUNT || view() === StockCountView.REVIEW) {
   @let count = activeCount();
   @if (count) {
-    <main class="stock-count-screen">
-      <button pButton type="button" severity="secondary" class="back-button" (click)="backToList()">
+    <main class="w-full mx-auto p-3 text-color">
+      <button pButton type="button" severity="secondary" text class="p-0" (click)="backToList()">
         <i class="pi pi-arrow-left"></i>
         Stock counts
       </button>
 
-      <header class="stock-count-header compact-header">
+      <header class="flex flex-wrap justify-content-between align-items-start gap-3">
         <div>
-          <span class="eyebrow">{{ count.referenceNumber }} - {{ count.countDate }}</span>
-          <h1>{{ view() === StockCountView.COUNT ? 'Count stock' : 'Review count' }}</h1>
-          <p>{{ countedProducts(count) }} of {{ count.lineCount }} products counted - {{ count.status }}</p>
+          <span class="text-color-secondary text-xs font-bold">{{ count.referenceNumber }} - {{ count.countDate }}</span>
+          <h1 class="m-0 mt-1">{{ view() === StockCountView.COUNT ? 'Count stock' : 'Review count' }}</h1>
+          <p class="text-color-secondary">{{ countedProducts(count) }} of {{ count.lineCount }} products counted - {{ count.status }}</p>
         </div>
         <p-tag [value]="count.status" [severity]="count.status === StockCountStatus.CLOSED ? 'success' : 'info'"/>
       </header>
@@ -74,40 +74,53 @@
         <button pButton
                 type="button"
                 class="w-full mt-3"
-                [disabled]="countedProducts(count) !== count.lineCount"
-                (click)="closeForReview()">
+                [disabled]="count.lineCount === 0"
+                (click)="closeDialogVisible.set(true)">
           <i class="pi pi-check"></i>
           Close count and review
         </button>
+
+        <p-dialog [header]="'Close count ' + count.referenceNumber + '?'"
+                  [visible]="closeDialogVisible()"
+                  (visibleChange)="closeDialogVisible.set($event)"
+                  [modal]="true"
+                  [style]="{width: '40rem'}">
+          <div class="flex flex-column gap-3">
+            <span class="text-color-secondary">Closing sends this count to review. Stock only changes after someone approves it.</span>
+            <div class="flex flex-column md:flex-row gap-3">
+              <div class="flex-1 border-1 surface-border border-round p-3">
+                <span class="block text-color-secondary text-sm">Counted</span>
+                <strong class="text-2xl">{{ countedProducts(count) }} of {{ count.lineCount }}</strong>
+              </div>
+              @if (count.blind) {
+                <div class="flex-1 border-1 surface-border border-round p-3">
+                  <span class="block text-color-secondary text-sm">Uncounted</span>
+                  <strong class="text-2xl">{{ uncountedLines(count).length }} lines</strong>
+                </div>
+              } @else {
+                <div class="flex-1 border-1 surface-border border-round p-3">
+                  <span class="block text-color-secondary text-sm">Uncounted, zero stock</span>
+                  <strong class="text-2xl">{{ uncountedZeroStockLines(count) }} lines</strong>
+                </div>
+                <div class="flex-1 border-1 surface-border border-round p-3">
+                  <span class="block text-color-secondary text-sm">Uncounted, has stock</span>
+                  <strong class="text-2xl">{{ uncountedHasStockLines(count) }} lines</strong>
+                </div>
+              }
+            </div>
+          </div>
+          <ng-template #footer>
+            <button pButton type="button" severity="secondary" outlined (click)="closeDialogVisible.set(false)">Cancel</button>
+            <button pButton type="button" (click)="closeForReview()">Close and send for review</button>
+          </ng-template>
+        </p-dialog>
+      } @else if ((isMobileNavigation$ | async) === true) {
+        <p class="surface-card border-1 surface-border border-round p-3 text-color-secondary">Review is done on the desktop.</p>
       } @else {
-        <section class="review-list">
-          <h2>Variances</h2>
-          @for (line of count.lines; track line.id) {
-            <p>
-              <strong>{{ productLabel(line) }}</strong>
-              <span>
-                Expected {{ line.expectedStorageQuantity ?? 'Hidden' }}
-                - Counted {{ line.storageCountedQuantity ?? 'Uncounted' }}
-                - Variance {{ variance(line) }}
-              </span>
-            </p>
-          }
-        </section>
-        <div class="review-actions">
-          <button pButton
-                  type="button"
-                  severity="secondary"
-                  [disabled]="count.status === StockCountStatus.CLOSED"
-                  (click)="sendBack()">
-            Send back to counting
-          </button>
-          <button pButton
-                  type="button"
-                  [disabled]="count.status === StockCountStatus.CLOSED"
-                  (click)="approve()">
-            Approve and close
-          </button>
-        </div>
+        <esr-stock-count-review [count]="count"
+                                [productMap]="productMap()"
+                                (countUpdated)="onReviewCountUpdated($event)"
+                                (sentBack)="onSentBack($event)"/>
       }
     </main>
   }
