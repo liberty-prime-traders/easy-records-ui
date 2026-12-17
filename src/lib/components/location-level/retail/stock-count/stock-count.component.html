@@ -1,0 +1,74 @@
+@if (view() === 'LIST') {
+  <main class="stock-count-screen">
+    <header class="stock-count-header">
+      <div>
+        <span class="eyebrow">INVENTORY</span>
+        <h1>Stock counts</h1>
+        <p>Count and reconcile stock at this location.</p>
+      </div>
+      <button type="button" class="primary-button" (click)="startNewCount()">+ New count</button>
+    </header>
+
+    <section class="filters" aria-label="Stock count filters">
+      <input aria-label="Search counts" placeholder="Search count reference" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <select aria-label="Filter by status" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <option value="ALL">All</option>
+        <option value="OPEN">Open</option>
+        <option value="REVIEW">Review</option>
+        <option value="CLOSED">Closed</option>
+      </select>
+    </section>
+
+    <section class="count-list" aria-label="Stock counts list">
+      @for (count of filteredCounts; track count.reference) {
+        <button type="button" class="count-card" (click)="openCount(count)">
+          <span class="count-card-top"><strong>{{ count.reference }}</strong><span class="status" [class]="count.status.toLowerCase()">{{ count.status }}</span></span>
+          <span>{{ count.date }} · {{ countedProducts(count) }} of {{ count.products.length }} counted</span>
+          <span class="count-card-meta">{{ count.blind ? 'Blind count' : 'Expected quantities visible' }}</span>
+        </button>
+      } @empty {
+        <p class="empty-state">No stock counts yet. Create a count to begin.</p>
+      }
+    </section>
+  </main>
+}
+
+@if (view() === 'NEW') {
+  <main class="stock-count-screen narrow-screen">
+    <button type="button" class="back-button" (click)="backToList()">← Stock counts</button>
+    <span class="eyebrow">NEW COUNT</span>
+    <h1>Set up stock count</h1>
+    <p class="muted">This location is frozen for sales, purchases, and adjustments while the count is open.</p>
+    <label>Count date <input type="date" [ngModel]="countDate()" (ngModelChange)="countDate.set($event)" /></label>
+    <label class="check-row"><input type="checkbox" [ngModel]="freeze()" (ngModelChange)="freeze.set($event)" /> Freeze stock movements while counting</label>
+    <label class="check-row"><input type="checkbox" [ngModel]="blind()" (ngModelChange)="blind.set($event)" /> Blind count <small>Hide expected quantities from counters</small></label>
+    <button type="button" class="primary-button full-width" (click)="startCounting()">Start counting</button>
+  </main>
+}
+
+@if (view() === 'COUNT' || view() === 'REVIEW') {
+  @let count = activeCount();
+  @if (count) {
+    <main class="stock-count-screen">
+      <button type="button" class="back-button" (click)="backToList()">← Stock counts</button>
+      <header class="stock-count-header compact-header">
+        <div><span class="eyebrow">{{ count.reference }} · {{ count.date }}</span><h1>{{ view() === 'COUNT' ? 'Count stock' : 'Review count' }}</h1><p>{{ countedProducts(count) }} of {{ count.products.length }} products counted · {{ count.status }}</p></div>
+        <span class="status" [class]="count.status.toLowerCase()">{{ count.status }}</span>
+      </header>
+      <nav class="tabs"><button type="button" [class.active]="true">Count items</button><button type="button" (click)="addExpense()">Expenses ({{ count.expenses.length }})</button></nav>
+
+      @if (view() === 'COUNT') {
+        <section class="product-list">
+          @for (product of count.products; track product.sku) {
+            <label class="product-row"><span><strong>{{ product.name }}</strong><small>{{ product.sku }}</small></span>@if (!count.blind) {<small>Expected {{ product.expected }}</small>}<input type="number" min="0" aria-label="Counted quantity for {{ product.name }}" [ngModel]="product.counted" (ngModelChange)="product.counted = $event === '' ? null : +$event; saveProgress()" placeholder="Enter" /></label>
+          }
+        </section>
+        @if (count.expenses.length > 0) { <section class="expense-panel"><h2>Count expenses</h2>@for (expense of count.expenses; track $index) {<p>{{ expense.description }} · {{ expense.payee }} · {{ expense.amount | number:'1.2-2' }}</p>}</section> }
+        <button type="button" class="primary-button full-width" [disabled]="countedProducts(count) !== count.products.length" (click)="closeForReview()">Close count and review</button>
+      } @else {
+        <section class="review-list"><h2>Variances</h2>@for (product of count.products; track product.sku) {<p><strong>{{ product.name }}</strong><span>Expected {{ product.expected }} · Counted {{ product.counted }} · Variance {{ variance(product) }}</span></p>}</section>
+        <div class="review-actions"><button type="button" class="secondary-button" [disabled]="count.status === 'CLOSED'" (click)="sendBack()">Send back to counting</button><button type="button" class="primary-button" [disabled]="count.status === 'CLOSED'" (click)="approve()">Approve and close</button></div>
+      }
+    </main>
+  }
+}

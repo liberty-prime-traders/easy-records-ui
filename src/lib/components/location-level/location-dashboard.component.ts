@@ -54,7 +54,8 @@ export class LocationDashboardComponent implements OnInit {
   private readonly commonTasksMenuItems: GatedMenuItem[] = [
     {label: 'Summary', icon: 'pi pi-home', routerLink: './', routerLinkActiveOptions: {exact: true}},
     {label: 'Daily Summary', icon: 'pi pi-chart-bar', routerLink: 'daily-summary', visible: false},
-    {label: 'Products', icon: 'pi pi-objects-column', routerLink: 'products', requires: INVENTORY_MANAGEMENT_REQUIRED}
+    {label: 'Products', icon: 'pi pi-objects-column', routerLink: 'products', requires: INVENTORY_MANAGEMENT_REQUIRED},
+    {label: 'Stock Counts', icon: 'pi pi-list-check', routerLink: 'stock-counts', requires: INVENTORY_MANAGEMENT_REQUIRED}
   ]
 
   private readonly transactionsMenuItems: GatedMenuItem[] = [
