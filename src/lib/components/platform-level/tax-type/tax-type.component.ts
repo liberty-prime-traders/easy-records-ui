@@ -1,6 +1,4 @@
-import {NgClass} from '@angular/common'
 import {Component, inject} from '@angular/core'
-import {ButtonDirective} from 'primeng/button'
 import {TableModule} from 'primeng/table'
 import {TaxTypeService} from '../../../api/platform-level/tax-type/tax-type.service'
 import {JoinEnumPipe} from '../../../utils/pipes/join-enum.pipe'
@@ -9,9 +7,7 @@ import {PrettifyEnumPipe} from '../../../utils/pipes/prettify-enum.pipe'
 import {AutoStretchDirective} from '../../reusable/auto-stretch.directive'
 import {EmptyRowComponent} from '../../reusable/empty-row/empty-row.component'
 import {GridFilterComponent} from '../../reusable/grid-filter/grid-filter.component'
-import {GridWithAddButtonComponent} from '../../reusable/grid-with-add-button.component'
-import {NewFormCancelButtonComponent} from '../../reusable/new-form-cancel-button.component'
-import {TaxTypeFormComponent} from './tax-type-form/tax-type-form.component'
+import {BaseGridComponent} from '../../reusable/base-grid.component'
 
 @Component({
   selector: 'esr-tax-type',
@@ -19,18 +15,14 @@ import {TaxTypeFormComponent} from './tax-type-form/tax-type-form.component'
   imports: [
     TableModule,
     NullSafePipe,
-    ButtonDirective,
-    TaxTypeFormComponent,
     GridFilterComponent,
     EmptyRowComponent,
-    NgClass,
     AutoStretchDirective,
     JoinEnumPipe,
-    PrettifyEnumPipe,
-    NewFormCancelButtonComponent
+    PrettifyEnumPipe
   ]
 })
-export class TaxTypeComponent extends GridWithAddButtonComponent<TaxTypeService> {
+export class TaxTypeComponent extends BaseGridComponent<TaxTypeService> {
   private readonly taxTypeService = inject(TaxTypeService)
   readonly apiService = this.taxTypeService
 
