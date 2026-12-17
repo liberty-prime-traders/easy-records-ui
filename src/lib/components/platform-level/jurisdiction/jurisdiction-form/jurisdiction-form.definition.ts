@@ -5,6 +5,7 @@ export namespace JurisdictionFormDefinition {
   export interface JurisdictionFormModel {
     id: string
     name: string
+    code: string
     jurisdictionTypeId: string
     parentJurisdictionId: string
     taxTypesToAddOrReactivate: string[]
@@ -14,6 +15,7 @@ export namespace JurisdictionFormDefinition {
   export const fieldMap = new Map<keyof JurisdictionFormModel, string>(
     [
       ['name', 'Name'],
+      ['code', 'Code'],
       ['jurisdictionTypeId', 'Jurisdiction Type'],
       ['parentJurisdictionId', 'Parent Jurisdiction']
     ]
@@ -22,6 +24,7 @@ export namespace JurisdictionFormDefinition {
   export const defaultJurisdictionFormModel: JurisdictionFormModel = {
     id: '',
     name: '',
+    code: '',
     jurisdictionTypeId: '',
     parentJurisdictionId: '',
     taxTypesToAddOrReactivate: [],
@@ -36,6 +39,7 @@ export namespace JurisdictionFormDefinition {
   export const convertToFormModel = (jurisdiction?: Jurisdiction): JurisdictionFormModel => ({
     id: jurisdiction?.id as string ?? '',
     name: jurisdiction?.name ?? '',
+    code: jurisdiction?.code ?? '',
     jurisdictionTypeId: jurisdiction?.jurisdictionTypeId ?? '',
     parentJurisdictionId: jurisdiction?.parentJurisdictionId ?? '',
     taxTypesToAddOrReactivate: [],
@@ -45,6 +49,7 @@ export namespace JurisdictionFormDefinition {
   export const convertToBackendModel = (formValue: JurisdictionFormModel): Partial<Jurisdiction> => ({
     id: formValue.id,
     name: formValue.name,
+    code: formValue.code,
     jurisdictionTypeId: formValue.jurisdictionTypeId,
     parentJurisdictionId: formValue.parentJurisdictionId,
     taxTypesToAddOrReactivate: formValue.taxTypesToAddOrReactivate,

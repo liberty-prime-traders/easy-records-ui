@@ -12,5 +12,6 @@ export interface TaxType extends BaseModel {
   taxRecoveryType: TaxRecoveryType
   taxApplicationLevel: TaxApplicationLevel
   supportedTaxCategories: TaxCategory[]
+  code?: string
   createdOn?: string
 }

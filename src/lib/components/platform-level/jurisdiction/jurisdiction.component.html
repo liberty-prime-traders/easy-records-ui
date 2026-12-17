@@ -34,6 +34,7 @@
       <ng-template #header>
         <tr>
           <th>Reference</th>
+          <th>Code</th>
           <th pSortableColumn="name">Name
             <p-sort-icon field="name"/>
           </th>
@@ -50,6 +51,7 @@
       <ng-template #body let-jurisdiction let-expanded="expanded">
         <tr [ngClass]="{ 'expanded-row': expanded }">
           <td>{{ jurisdiction?.referenceNumber | nullSafe }}</td>
+          <td>{{ jurisdiction?.code | nullSafe }}</td>
           <td>{{ jurisdiction?.name | nullSafe }}</td>
           <td>{{ jurisdiction?.jurisdictionType | nullSafe }}</td>
           <td>{{ jurisdiction?.parentJurisdiction | nullSafe }}</td>
@@ -67,14 +69,14 @@
 
       <ng-template #expandedrow let-jurisdiction>
         <tr>
-          <td colspan="5" class="filled-background">
+          <td colspan="6" class="filled-background">
             <esr-jurisdiction-form [jurisdiction]="jurisdiction"/>
           </td>
         </tr>
       </ng-template>
 
       <ng-template #emptymessage>
-        <tr esr-empty-row [colspan]="5" message="No Jurisdictions Were Found"></tr>
+        <tr esr-empty-row [colspan]="6" message="No Jurisdictions Were Found"></tr>
       </ng-template>
     </p-table>
   }

@@ -4,6 +4,15 @@
       <input id="name" class="flex-grow-1" pInputText [formField]="jurisdictionForm.name"/>
     </esr-form-field>
 
+    <esr-form-field label="Code" for="code">
+      <input id="code"
+             class="flex-grow-1"
+             pInputText
+             [formField]="jurisdictionForm.code"
+             [readonly]="!!originalJurisdiction()?.code"
+             placeholder="ISO 3166 code, for example KE. It cannot be changed once set."/>
+    </esr-form-field>
+
     <esr-form-field [required]="true" label="Jurisdiction Type" for="jurisdictionTypeId">
       <p-select id="jurisdictionTypeId"
                 class="flex-grow-1"
