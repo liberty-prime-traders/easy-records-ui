@@ -1,5 +1,5 @@
-@if (isDraftOrNew()) {
-  <div class="flex gap-2">
+<div class="flex gap-2">
+  @if (showDraftActions()) {
     <button pButton
             type="button"
             severity="secondary"
@@ -19,8 +19,26 @@
     <button pButton
             type="button"
             (click)="saveDraft()"
-            [disabled]="purchaseForm().invalid() || isEditingLines()">
+            [disabled]="purchaseForm().invalid() || !canSaveDraft() || isEditingLines()">
       <i class="pi pi-save"></i> Save Draft
     </button>
-  </div>
-}
+  }
+
+  @if (canCopyPurchase()) {
+    <button pButton
+            type="button"
+            severity="secondary"
+            (click)="copyPurchase()">
+      <i class="pi pi-copy"></i> Copy Purchase
+    </button>
+  }
+
+  @if (canDiscardUnsavedSession()) {
+    <button pButton
+            type="button"
+            severity="danger"
+            (click)="discardUnsavedSession()">
+      <i class="pi pi-trash"></i> Discard Session
+    </button>
+  }
+</div>

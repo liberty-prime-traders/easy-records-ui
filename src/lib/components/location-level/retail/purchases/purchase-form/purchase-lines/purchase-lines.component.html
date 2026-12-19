@@ -1,30 +1,34 @@
 <div class="flex flex-column gap-4">
   @if (isDraftOrNew()) {
-    <esr-location-product-lookup
-      kind="purchase"
-      supportsBarcodeScanning
-      [pauseScans]="registrationIsOpen()"
-      (barcodeScanned)="holdScan($event)"
-      (productSelected)="addPurchaseLine($event)"
-      [selectedProductIds]="selectedProductIds()">
-    </esr-location-product-lookup>
+    @if (canAddLines()) {
+      <esr-location-product-lookup
+        kind="purchase"
+        supportsBarcodeScanning
+        [pauseScans]="registrationIsOpen()"
+        (barcodeScanned)="holdScan($event)"
+        (productSelected)="addPurchaseLine($event)"
+        [selectedProductIds]="selectedProductIds()">
+      </esr-location-product-lookup>
 
-    @if (barcodeScanningGranted()) {
-      <esr-scanned-barcode-registration documentName="purchase">
-        <ng-template #productPicker>
-          <esr-location-product-lookup kind="purchase"
-                                       appendTo="body"
-                                       [layout]="compactLayout"
-                                       (productSelected)="registerScannedBarcode($event)">
-          </esr-location-product-lookup>
-        </ng-template>
-      </esr-scanned-barcode-registration>
+      @if (barcodeScanningGranted()) {
+        <esr-scanned-barcode-registration documentName="purchase">
+          <ng-template #productPicker>
+            <esr-location-product-lookup kind="purchase"
+                                         appendTo="body"
+                                         [layout]="compactLayout"
+                                         (productSelected)="registerScannedBarcode($event)">
+            </esr-location-product-lookup>
+          </ng-template>
+        </esr-scanned-barcode-registration>
+      }
+    } @else {
+      <span class="info-message">Select a supplier to start adding products.</span>
     }
   }
 
   <p-table [value]="purchaseLinesArray()"
            [editingRowKeys]="editingRowKeys()"
-           dataKey="referenceNumber"
+           dataKey="rowKey"
            sortMode="multiple"
            [multiSortMeta]="linesMultiSort"
            editMode="row">
@@ -36,7 +40,7 @@
         <th>Qty Ordered</th>
         <th>Unit Price</th>
 
-        @if (!isDraftOrNew()) {
+        @if (hasSavedPurchaseDetails()) {
           <th>Qty Canceled</th>
           <th>Qty Delivered</th>
         }
@@ -50,7 +54,12 @@
       <tr [pEditableRow]="purchaseLine"
           [ngClass]="{'opacity-70': purchaseLine.canceledWithoutSingleDelivery}">
 
-        <td>{{ purchaseLine | productLabel }}</td>
+        <td>
+          {{ purchaseLine.productLabel }}
+          @if (!purchaseLine.productActive) {
+            <small class="block text-red-500">Inactive product</small>
+          }
+        </td>
 
         @if (isDraftOrNew()) {
           <td>
@@ -137,40 +146,42 @@
             </small>
           </td>
 
-          <td>
-            <p-cell-editor>
-              <ng-template #input>
-                @let cancelUnitFactor = purchaseLine.cancelUnitId | unitFactorResolver : purchaseLine.baseUnitId;
-                @let effectiveFactor = (purchaseLine.conversionFactor ?? 1) / cancelUnitFactor;
+          @if (hasSavedPurchaseDetails()) {
+            <td>
+              <p-cell-editor>
+                <ng-template #input>
+                  @let cancelUnitFactor = purchaseLine.cancelUnitId | unitFactorResolver : purchaseLine.baseUnitId;
+                  @let effectiveFactor = (purchaseLine.conversionFactor ?? 1) / cancelUnitFactor;
 
-                <div class="flex gap-2">
-                  <p-select appendTo="body"
-                            [options]="purchaseLine.unitId | alternativeUnitsFinder"
-                            (ngModelChange)="clearCanceledQuantity(purchaseLine)"
-                            [(ngModel)]="purchaseLine.cancelUnitId">
-                  </p-select>
-                  <p-input-number [min]="0"
-                                  [max]="purchaseLine.quantityThatCanBeCanceled * effectiveFactor | round : 2"
-                                  [maxFractionDigits]="2"
-                                  [(ngModel)]="purchaseLine.quantityCanceled">
-                  </p-input-number>
-                </div>
+                  <div class="flex gap-2">
+                    <p-select appendTo="body"
+                              [options]="purchaseLine.unitId | alternativeUnitsFinder"
+                              (ngModelChange)="clearCanceledQuantity(purchaseLine)"
+                              [(ngModel)]="purchaseLine.cancelUnitId">
+                    </p-select>
+                    <p-input-number [min]="0"
+                                    [max]="purchaseLine.quantityThatCanBeCanceled * effectiveFactor | round : 2"
+                                    [maxFractionDigits]="2"
+                                    [(ngModel)]="purchaseLine.quantityCanceled">
+                    </p-input-number>
+                  </div>
 
-                <small class="block info-message">
-                  {{
-                    purchaseLine.cancelUnitId
-                      | buildConversionContext : purchaseLine : purchaseLine.quantityCanceled
-                      | convertToTargetUnitForDisplay
-                  }}
-                </small>
-              </ng-template>
-              <ng-template #output>
-                {{ purchaseLine.quantityCanceledBreakdown }}
-              </ng-template>
-            </p-cell-editor>
-          </td>
+                  <small class="block info-message">
+                    {{
+                      purchaseLine.cancelUnitId
+                        | buildConversionContext : purchaseLine : purchaseLine.quantityCanceled
+                        | convertToTargetUnitForDisplay
+                    }}
+                  </small>
+                </ng-template>
+                <ng-template #output>
+                  {{ purchaseLine.quantityCanceledBreakdown }}
+                </ng-template>
+              </p-cell-editor>
+            </td>
 
-          <td>{{ purchaseLine.quantityDeliveredBreakdown }}</td>
+            <td>{{ purchaseLine.quantityDeliveredBreakdown }}</td>
+          }
         }
 
         <td>{{ purchaseLine.lineTotal | currency }}</td>
@@ -187,7 +198,7 @@
                 <i class="pi pi-check"></i>
               </button>
 
-            } @else if (purchaseLine.quantityPendingDelivery > 0) {
+            } @else if (purchaseLine.quantityPendingDelivery > 0 && (isDraftOrNew() || hasSavedPurchaseDetails())) {
               <button pButton
                       text
                       rounded
@@ -213,7 +224,7 @@
     </ng-template>
 
     <ng-template #emptymessage>
-      <tr esr-empty-row [colspan]="isDraftOrNew() ? 7 : 9" [message]="emptyPurchaseLinesMessage()"></tr>
+      <tr esr-empty-row [colspan]="hasSavedPurchaseDetails() ? 9 : 7" [message]="emptyPurchaseLinesMessage()"></tr>
     </ng-template>
   </p-table>
 </div>

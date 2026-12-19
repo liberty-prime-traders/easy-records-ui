@@ -8,6 +8,7 @@
                 optionLabel="fullName"
                 optionValue="id"
                 [formField]="generalFieldsForm.supplierId"
+                (onChange)="onSupplierChange($event.value)"
                 placeholder="Select a supplier">
       </p-select>
     </esr-form-field>
@@ -18,6 +19,9 @@
                      [showTime]="false"
                      [formField]="generalFieldsForm.dateOrdered"
                      [showIcon]="true"
+                     [showClear]="true"
+                     (onSelect)="onDateOrderedChange($event)"
+                     (onClear)="onDateOrderedChange(null)"
                      placeholder="When was the order placed?">
       </p-date-picker>
     </esr-form-field>
@@ -26,10 +30,12 @@
       <p-select id="orderedBy"
                 class="flex-grow-1"
                 [filter]="true"
+                [showClear]="true"
                 [options]="users()"
                 optionLabel="fullName"
                 optionValue="userId"
                 [formField]="generalFieldsForm.orderedById"
+                (onChange)="onOrderedByChange($event.value)"
                 placeholder="Who placed the order?">
       </p-select>
     </esr-form-field>
@@ -64,11 +70,13 @@
       <span class="flex-grow-1">{{ generalFieldsForm.orderedTotal().value() | currency }}</span>
     </esr-form-field>
 
-    <esr-form-field label="Payment Status" [labelColumnSize]="labelColumnSize">
-      <p-tag class="w-fit" [value]="generalFieldsForm.paymentStatus().value() | prettifyEnum"
-             [severity]="generalFieldsForm.paymentStatus().value() | paymentStatusSeverity">
-      </p-tag>
-    </esr-form-field>
+    @if (!isSessionMode()) {
+      <esr-form-field label="Payment Status" [labelColumnSize]="labelColumnSize">
+        <p-tag class="w-fit" [value]="generalFieldsForm.paymentStatus().value() | prettifyEnum"
+               [severity]="generalFieldsForm.paymentStatus().value() | paymentStatusSeverity">
+        </p-tag>
+      </esr-form-field>
+    }
 
     <esr-form-field label="Created By" [labelColumnSize]="labelColumnSize">
       <span class="flex-grow-1">{{ generalFieldsForm.createdBy().value() }}</span>
