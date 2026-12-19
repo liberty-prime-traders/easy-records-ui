@@ -1,9 +1,11 @@
 import {Component, computed, inject} from '@angular/core'
 import {ButtonDirective} from 'primeng/button'
-import {Purchase} from '../../../../../api/location-level/retail/purchase/purchase.model'
-import {PurchaseService} from '../../../../../api/location-level/retail/purchase/purchase.service'
+import {
+  PurchaseSessionSummaryService
+} from '../../../../../api/location-level/retail/purchase_session/purchase-session-summary.service'
+import {PurchaseSessionService} from '../../../../../api/location-level/retail/purchase_session/purchase-session.service'
 import {PurchaseFormContext} from '../purchase-form/form-utils/purchase-form-context'
-import {PurchasesFilterState} from '../purchases-filter/purchases-filter.state'
+import {PurchaseFormNavigator} from '../purchase-form/form-utils/purchase-form-navigator'
 
 @Component({
   selector: 'esr-purchase-form-actions',
@@ -13,16 +15,32 @@ import {PurchasesFilterState} from '../purchases-filter/purchases-filter.state'
   templateUrl: 'purchase-fom-actions.component.html'
 })
 export class PurchaseFormActionsComponent {
-  private readonly purchaseService = inject(PurchaseService)
-  private readonly filterState = inject(PurchasesFilterState)
+  private readonly purchaseSessionService = inject(PurchaseSessionService)
+  private readonly purchaseSessionSummaryService = inject(PurchaseSessionSummaryService)
+  private readonly navigator = inject(PurchaseFormNavigator)
   readonly purchaseFormContext = inject(PurchaseFormContext)
 
   readonly purchaseForm = this.purchaseFormContext.purchaseForm
   readonly isEditingLines = this.purchaseFormContext.isEditingLines
-  readonly isDraftOrNew = this.purchaseFormContext.isDraftOrNew
+  readonly showDraftActions = computed(() =>
+    this.purchaseFormContext.isSessionMode() && this.purchaseFormContext.isDraftOrNew()
+  )
+  readonly canCopyPurchase = this.purchaseFormContext.canCopyPurchase
+  readonly canDiscardUnsavedSession = this.purchaseFormContext.canDiscardUnsavedSession
+
+  readonly canSaveDraft = computed(() =>
+    this.purchaseFormContext.isSessionMode()
+      && this.purchaseFormContext.sessionStarted()
+      && this.purchaseFormContext.purchaseSession().uiOptions.canSaveDraft
+      && this.purchaseFormContext.saveDraftBlockers().length === 0
+  )
 
   readonly canPlaceOrder = computed(() =>
-    this.purchaseFormContext.purchaseLinesArray().some((line) => line.quantityNetOrdered > 0)
+    this.purchaseFormContext.isSessionMode()
+      && this.purchaseFormContext.sessionStarted()
+      && this.purchaseFormContext.purchaseSession().uiOptions.canPlaceOrder
+      && this.purchaseFormContext.placeOrderBlockers().length === 0
+      && this.purchaseFormContext.purchaseLinesArray().some(line => line.quantityNetOrdered > 0)
   )
 
   resetForm() {
@@ -30,24 +48,29 @@ export class PurchaseFormActionsComponent {
   }
 
   saveDraft() {
-    const payload = this.purchaseFormContext.getSavableFormValue()
-    if (payload.id) {
-      this.purchaseService.updateDraft(payload, {onSuccess: this.onSuccessfulSave})
-    } else {
-      this.purchaseService.createDraft(payload, {onSuccess: this.onSuccessfulSave})
-    }
+    this.purchaseSessionService.saveAsDraft({
+      onSuccess: session => this.purchaseFormContext.loadSession(session)
+    })
   }
 
   placeOrder() {
-    const payload = this.purchaseFormContext.getSavableFormValue()
-    if (payload.id) {
-      this.purchaseService.convertDraftToOrder(payload, {onSuccess: this.onSuccessfulSave})
-    } else {
-      this.purchaseService.createOrder(payload, {onSuccess: this.onSuccessfulSave})
+    this.purchaseSessionService.placeOrder({
+      onSuccess: session => this.purchaseFormContext.loadSession(session)
+    })
+  }
+
+  copyPurchase() {
+    const purchaseId = this.purchaseFormContext.purchaseId()
+    if (purchaseId) {
+      this.navigator.openForCopyOfPurchase(purchaseId)
     }
   }
-  private readonly onSuccessfulSave = (saved: Purchase)=> {
-    this.purchaseFormContext.initializeForm(saved)
-    this.filterState.refreshResults()
+
+  discardUnsavedSession() {
+    const sessionId = this.purchaseFormContext.purchaseSession().id
+    if (!sessionId) return
+    this.purchaseSessionSummaryService.abandonSession(String(sessionId), {
+      onSuccess: () => this.navigator.closeForm()
+    })
   }
 }

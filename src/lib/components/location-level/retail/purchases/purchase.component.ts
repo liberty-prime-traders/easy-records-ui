@@ -10,6 +10,8 @@ import {AutoStretchDirective} from '../../../reusable/auto-stretch.directive'
 import {LoadingContainerComponent} from '../../../reusable/loading-container/loading-container.component'
 import {PurchaseFormActionsComponent} from './purchase-fom-actions/purchase-fom-actions.component'
 import {PurchaseFormContext} from './purchase-form/form-utils/purchase-form-context'
+import {PurchaseFormMode} from './purchase-form/form-utils/purchase-form-mode.enum'
+import {PurchaseFormNavigator} from './purchase-form/form-utils/purchase-form-navigator'
 import {PurchaseFormComponent} from './purchase-form/purchase-form.component'
 import {PurchaseGridComponent} from './purchase-grid/purchase-grid.component'
 import {PurchasesFilterReadonlyComponent} from './purchases-filter/purchases-filter-readonly.component'
@@ -20,7 +22,7 @@ import {PurchasesSummaryComponent} from './purchases-summary.component'
 @Component({
   selector: 'esr-purchases',
   templateUrl: 'purchase.component.html',
-  providers: [PurchaseFormContext],
+  providers: [PurchaseFormContext, PurchaseFormNavigator],
   imports: [
     ButtonDirective,
     PurchaseGridComponent,
@@ -46,8 +48,11 @@ export class PurchaseComponent implements OnInit {
   private readonly contactService = inject(ContactService)
   private readonly filterState = inject(PurchasesFilterState)
   private readonly purchaseFormContext = inject(PurchaseFormContext)
+  private readonly purchaseFormNavigator = inject(PurchaseFormNavigator)
 
+  readonly PurchaseFormMode = PurchaseFormMode
   readonly formIsVisible = this.purchaseFormContext.formIsVisible
+  readonly formMode = this.purchaseFormNavigator.mode
   readonly purchaseCount = this.purchaseSearchSummaryService.purchaseCount
   readonly selectedTab = model<'summary' | 'purchases'>('purchases')
 
@@ -70,11 +75,14 @@ export class PurchaseComponent implements OnInit {
   }
 
   startNewPurchase() {
-    this.purchaseFormContext.startNewPurchase()
+    this.purchaseFormNavigator.openForNewPurchase()
   }
 
-  hideForm() {
-    this.purchaseFormContext.hideForm()
-    this.filterState.refreshResults()
+  back() {
+    if (this.formMode() === PurchaseFormMode.PICKER) {
+      this.purchaseFormNavigator.closeForm()
+    } else {
+      this.purchaseFormNavigator.backFromForm()
+    }
   }
 }
