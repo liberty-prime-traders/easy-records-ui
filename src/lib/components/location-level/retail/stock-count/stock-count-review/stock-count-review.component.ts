@@ -1,4 +1,4 @@
-import {CurrencyPipe} from '@angular/common'
+import {AsyncPipe, CurrencyPipe} from '@angular/common'
 import {Component, computed, inject, input, linkedSignal, OnInit, output, signal} from '@angular/core'
 import {FormsModule} from '@angular/forms'
 import {Badge} from 'primeng/badge'
@@ -20,19 +20,25 @@ import {MovementType} from '../../../../../api/organization-level/retail/stock-m
 import {StockMovementReasonService} from '../../../../../api/organization-level/retail/stock-movement-reason/stock-movement-reason.service'
 import {UnitConversionGraphService} from '../../../../../api/organization-level/retail/unit-conversion/unit-conversion-graph.service'
 import {UnitPluralDerivation} from '../../../../../api/organization-level/retail/unit-conversion/unit-plural-derivation.enum'
-import {ProductLabelPipe} from '../../../../../utils/pipes/product-label.pipe'
+import {PluralPipe} from '../../../../../utils/pipes/plural.pipe'
+import {ScreenSizeService} from '../../../../../utils/services/screen-size.service'
 import {SelectItem} from '../../../../../utils/types/select-item.type'
 import {StockCountReviewTab} from './stock-count-review-tab.enum'
 
 export interface StockCountReasonSplitDraft {
   stockMovementReasonId: string | null
   storageQuantity: number | null
+  userProvidedQuantity: number | null
+  unitId: string | null
+  storageUnitsPerUserProvidedUnit: number
 }
 
 export interface StockCountVarianceDraft {
   splits: StockCountReasonSplitDraft[]
   expanded: boolean
   unitCost: number | null
+  unitCostUnitId: string | null
+  unitCostStorageUnitsPerUserProvidedUnit: number
 }
 
 type StockCountReviewStep = (current: StockCount, next: (updated: StockCount) => void) => void
@@ -42,7 +48,9 @@ type StockCountReviewStep = (current: StockCount, next: (updated: StockCount) =>
   templateUrl: 'stock-count-review.component.html',
   imports: [
     Badge,
+    AsyncPipe,
     ButtonDirective,
+    PluralPipe,
     CurrencyPipe,
     FormsModule,
     InputNumber,
@@ -60,6 +68,7 @@ export class StockCountReviewComponent implements OnInit {
   private readonly stockCountService = inject(StockCountService)
   private readonly stockMovementReasonService = inject(StockMovementReasonService)
   private readonly unitConversionGraphService = inject(UnitConversionGraphService)
+  private readonly screenSizeService = inject(ScreenSizeService)
 
   readonly count = input.required<StockCount>()
   readonly productMap = input.required<Map<string, LocationProduct>>()
@@ -68,7 +77,9 @@ export class StockCountReviewComponent implements OnInit {
 
   readonly StockCountReviewTab = StockCountReviewTab
   readonly StockCountType = StockCountType
+  readonly StockCountUncountedDecision = StockCountUncountedDecision
   readonly activeTab = signal<string>(StockCountReviewTab.VARIANCES)
+  readonly isTabletOrSmaller$ = this.screenSizeService.isTabletOrSmaller$
   readonly submitting = signal(false)
   readonly hasStockDecisionOptions: SelectItem<StockCountUncountedDecision>[] = [
     {label: 'Treat as zero', value: StockCountUncountedDecision.ZERO},
@@ -83,11 +94,12 @@ export class StockCountReviewComponent implements OnInit {
     .filter(line => line.storageCountedQuantity === null && (line.expectedStorageQuantity ?? 0) > 0))
 
   readonly countType = linkedSignal(() => this.count().countType ?? StockCountType.FULL)
-  readonly hasStockDecision = linkedSignal(() => {
-    const decisions = new Set(this.hasStockLines().map(line => line.decision))
-    return decisions.size === 1 && decisions.has(StockCountUncountedDecision.IGNORE)
-      ? StockCountUncountedDecision.IGNORE
-      : StockCountUncountedDecision.ZERO
+  readonly lineDecisions = linkedSignal<StockCountLine[], Record<string, StockCountUncountedDecision>>({
+    source: this.hasStockLines,
+    computation: (lines, previous) => Object.fromEntries(lines.map(line => [
+      line.id,
+      previous?.value[line.id] ?? line.decision ?? StockCountUncountedDecision.ZERO
+    ]))
   })
   readonly drafts = linkedSignal<StockCountLine[], Record<string, StockCountVarianceDraft>>({
     source: this.varianceLines,
@@ -97,14 +109,14 @@ export class StockCountReviewComponent implements OnInit {
     ]))
   })
 
+  readonly hasStockZeroLines = computed(() => this.hasStockLines()
+    .filter(line => this.decisionFor(line) === StockCountUncountedDecision.ZERO))
   readonly treatsHasStockAsZero = computed(() => this.countType() === StockCountType.FULL
-    && this.hasStockDecision() === StockCountUncountedDecision.ZERO)
+    && this.hasStockZeroLines().length > 0)
   readonly postCount = computed(() => this.varianceLines().length
-    + (this.treatsHasStockAsZero() ? this.hasStockLines().length : 0))
-  readonly varianceValueChange = computed(() => this.varianceLines()
-    .reduce((total, line) => total + this.lineValue(line), 0))
-  readonly hasStockValueChange = computed(() => this.hasStockLines()
-    .reduce((total, line) => total + this.uncountedValue(line), 0))
+    + (this.countType() === StockCountType.FULL ? this.hasStockZeroLines().length : 0))
+  readonly varianceValueChange = computed(() => this.totalValue(this.varianceLines(), line => this.lineValue(line)))
+  readonly hasStockValueChange = computed(() => this.totalValue(this.hasStockZeroLines(), line => this.uncountedValue(line)))
   readonly unresolvedLineCount = computed(() => this.varianceLines().filter(line => !this.isResolved(line)).length)
   readonly canApprove = computed(() => this.editable() && this.unresolvedLineCount() === 0)
 
@@ -114,10 +126,16 @@ export class StockCountReviewComponent implements OnInit {
 
   productLabel(line: StockCountLine): string {
     const product = this.productFor(line)
-    return product ? ProductLabelPipe.prototype.transform(product) : line.locationProductId
+    return product?.productName ?? line.locationProductId
   }
 
-  quantityLabel(quantity: number, line: StockCountLine): string {
+  productDetail(line: StockCountLine): string {
+    const product = this.productFor(line)
+    return product ? `${product.referenceNumber} · ${product.productGroupName}` : ''
+  }
+
+  quantityLabel(quantity: number | null, line: StockCountLine): string {
+    if (quantity === null) return 'Not counted'
     const baseUnitId = this.productFor(line)?.baseUnitId
     if (!baseUnitId) return String(quantity)
     const derivation = Math.abs(quantity) === 1 ? UnitPluralDerivation.SINGULAR : UnitPluralDerivation.PLURAL
@@ -181,32 +199,95 @@ export class StockCountReviewComponent implements OnInit {
 
   isResolved(line: StockCountLine): boolean {
     if (!this.addsUp(line)) return false
-    const costResolved = !this.isSurplus(line) || this.unitCost(line) > 0
-    if (this.hasSavedReasons(line)) return costResolved
+    const costResolved = !this.isSurplus(line) || (this.unitCost(line) ?? 0) > 0
+    if (this.hasSavedReasons(line)) return costResolved && line.reasons.every(reason => !this.isSurplus(line) || reason.surplusCost !== null)
     return costResolved && this.draftFor(line).splits
-      .every(split => split.stockMovementReasonId !== null && (split.storageQuantity ?? 0) > 0)
+      .every(split => split.stockMovementReasonId !== null && split.unitId !== null
+        && split.storageUnitsPerUserProvidedUnit > 0 && (split.storageQuantity ?? 0) > 0)
   }
 
-  unitCost(line: StockCountLine): number {
-    if (!this.isSurplus(line)) return this.productFor(line)?.lastPurchasePrice ?? 0
-    return this.draftFor(line).unitCost
-      ?? line.reasons.find(reason => reason.surplusCost !== null)?.surplusCost
-      ?? this.productFor(line)?.lastPurchasePrice
-      ?? 0
+  unitCost(line: StockCountLine): number | null {
+    if (!this.isSurplus(line)) return line.fifoUnitCost ?? null
+    const draft = this.draftFor(line)
+    const savedReason = line.reasons.find(reason => reason.surplusCost !== null)
+    return draft.unitCost !== null
+      ? draft.unitCost / draft.unitCostStorageUnitsPerUserProvidedUnit
+      : (savedReason?.surplusCost !== null && savedReason?.surplusCost !== undefined
+        ? savedReason.surplusCost / savedReason.storageUnitsPerUserProvidedUnit
+        : null)
+      ?? line.fifoUnitCost
+      ?? null
   }
 
-  lineValue(line: StockCountLine): number {
-    return this.variance(line) * this.unitCost(line)
+  unitCostInput(line: StockCountLine): number | null {
+    if (!this.isSurplus(line)) return null
+    const draft = this.draftFor(line)
+    const savedReason = line.reasons.find(reason => reason.surplusCost !== null)
+    return draft.unitCost
+      ?? savedReason?.surplusCost
+      ?? (line.fifoUnitCost === null || line.fifoUnitCost === undefined
+        ? null
+        : line.fifoUnitCost * this.unitCostRatio(line))
   }
 
-  uncountedValue(line: StockCountLine): number {
-    return -(line.expectedStorageQuantity ?? 0) * (this.productFor(line)?.lastPurchasePrice ?? 0)
+  unitCostUnitId(line: StockCountLine): string | null {
+    if (!this.isSurplus(line)) return null
+    const draft = this.draftFor(line)
+    return draft.unitCostUnitId
+      ?? line.reasons.find(reason => reason.surplusCost !== null)?.unitId
+      ?? this.productFor(line)?.baseUnitId
+      ?? null
+  }
+
+  unitCostOptions(line: StockCountLine): SelectItem<string>[] {
+    return this.splitUnitOptions(line)
+  }
+
+  updateUnitCostUnit(line: StockCountLine, unitId: string): void {
+    const baseUnitId = this.productFor(line)?.baseUnitId
+    const ratio = unitId === baseUnitId ? 1 : this.unitConversionGraphService.getTargets(baseUnitId ?? '')?.get(unitId)?.factor
+    if (!ratio || ratio < 1 || !Number.isInteger(ratio)) return
+    const currentBaseUnitCost = this.unitCost(line)
+    this.updateDraft(line, draft => ({
+      ...draft,
+      unitCostUnitId: unitId,
+      unitCostStorageUnitsPerUserProvidedUnit: ratio,
+      unitCost: currentBaseUnitCost === null ? null : currentBaseUnitCost * ratio
+    }))
+  }
+
+  private unitCostRatio(line: StockCountLine): number {
+    const draft = this.draftFor(line)
+    if (draft.unitCostUnitId) return draft.unitCostStorageUnitsPerUserProvidedUnit
+    return line.reasons.find(reason => reason.surplusCost !== null)?.storageUnitsPerUserProvidedUnit ?? 1
+  }
+
+  lineValue(line: StockCountLine): number | null {
+    if (this.isSurplus(line) && this.hasSavedReasons(line)) {
+      if (line.reasons.some(reason => reason.surplusCost === null)) return null
+      return line.reasons.reduce((total, reason) => total + reason.userProvidedQuantity * (reason.surplusCost ?? 0), 0)
+    }
+    if (!this.isSurplus(line) || this.draftFor(line).unitCost === null) return line.fifoValueChange ?? null
+    const unitCost = this.unitCost(line)
+    return unitCost === null ? null : this.variance(line) * unitCost
+  }
+
+  uncountedValue(line: StockCountLine): number | null {
+    return line.fifoValueChange ?? null
+  }
+
+  decisionFor(line: StockCountLine): StockCountUncountedDecision {
+    return this.lineDecisions()[line.id] ?? line.decision ?? StockCountUncountedDecision.ZERO
+  }
+
+  updateLineDecision(line: StockCountLine, decision: StockCountUncountedDecision): void {
+    this.lineDecisions.update(decisions => ({...decisions, [line.id]: decision}))
   }
 
   updateSingleReason(line: StockCountLine, stockMovementReasonId: string | null): void {
     this.updateDraft(line, draft => ({
       ...draft,
-      splits: [{stockMovementReasonId, storageQuantity: this.absoluteVariance(line)}]
+      splits: [{...this.initialSplit(line), stockMovementReasonId, storageQuantity: this.absoluteVariance(line), userProvidedQuantity: this.absoluteVariance(line)}]
     }))
   }
 
@@ -217,24 +298,82 @@ export class StockCountReviewComponent implements OnInit {
     }))
   }
 
+  splitUnitOptions(line: StockCountLine): SelectItem<string>[] {
+    const baseUnitId = this.productFor(line)?.baseUnitId
+    if (!baseUnitId) return []
+    const baseLabel = this.unitConversionGraphService.getUnitLabel(baseUnitId, UnitPluralDerivation.SINGULAR)
+    const targets = this.unitConversionGraphService.getTargets(baseUnitId)
+    return [
+      {label: baseLabel === '_' ? 'Base unit' : baseLabel, value: baseUnitId},
+      ...Array.from(targets?.values() ?? [])
+        .filter(target => target.id !== baseUnitId)
+        .map(target => ({label: target.name, value: target.id}))
+    ]
+  }
+
+  splitUnitId(line: StockCountLine, split: StockCountReasonSplitDraft): string | null {
+    const options = this.splitUnitOptions(line)
+    const matchingOption = options.find(option => String(option.value) === String(split.unitId))
+    return matchingOption
+      ? String(matchingOption.value)
+      : options[0]?.value === undefined || options[0]?.value === null
+        ? null
+        : String(options[0].value)
+  }
+
+  updateSplitUnit(line: StockCountLine, splitIndex: number, unitId: string): void {
+    const baseUnitId = this.productFor(line)?.baseUnitId
+    const ratio = unitId === baseUnitId ? 1 : this.unitConversionGraphService.getTargets(baseUnitId ?? '')?.get(unitId)?.factor
+    if (!ratio || ratio < 1 || !Number.isInteger(ratio)) return
+    const split = this.draftFor(line).splits[splitIndex]
+    this.updateSplit(line, splitIndex, {
+      unitId,
+      storageUnitsPerUserProvidedUnit: ratio,
+      userProvidedQuantity: split.storageQuantity === null ? null : split.storageQuantity / ratio
+    })
+  }
+
+  updateSplitQuantity(line: StockCountLine, splitIndex: number, quantity: number | null): void {
+    const split = this.draftFor(line).splits[splitIndex]
+    const storageQuantity = quantity === null ? null : Math.round(quantity * split.storageUnitsPerUserProvidedUnit * 10000) / 10000
+    this.updateSplit(line, splitIndex, {userProvidedQuantity: quantity, storageQuantity})
+  }
+
   expandSplits(line: StockCountLine): void {
     this.updateDraft(line, draft => ({
       ...draft,
       expanded: true,
       splits: draft.splits.length > 1
         ? draft.splits
-        : [...draft.splits, {stockMovementReasonId: null, storageQuantity: null}]
+        : [...draft.splits, this.initialSplit(line, null)]
     }))
   }
 
   collapseSplits(line: StockCountLine): void {
-    this.updateDraft(line, draft => ({...draft, expanded: false}))
+    this.updateDraft(line, draft => {
+      const hasSelectedReason = draft.splits.some(split => split.stockMovementReasonId !== null)
+      if (draft.splits.length > 1 && !hasSelectedReason) {
+        const split = draft.splits[0]
+        const storageQuantity = this.absoluteVariance(line)
+        return {
+          ...draft,
+          expanded: false,
+          splits: [{
+            ...split,
+            storageQuantity,
+            userProvidedQuantity: storageQuantity / split.storageUnitsPerUserProvidedUnit
+          }]
+        }
+      }
+      return {...draft, expanded: false}
+    })
   }
 
   addSplit(line: StockCountLine): void {
     this.updateDraft(line, draft => ({
       ...draft,
-      splits: [...draft.splits, {stockMovementReasonId: null, storageQuantity: null}]
+      expanded: true,
+      splits: [...draft.splits, this.initialSplit(line, null)]
     }))
   }
 
@@ -242,9 +381,25 @@ export class StockCountReviewComponent implements OnInit {
     this.updateDraft(line, draft => {
       const splits = draft.splits.filter((_, index) => index !== splitIndex)
       return splits.length === 1
-        ? {...draft, expanded: false, splits: [{...splits[0], storageQuantity: this.absoluteVariance(line)}]}
+        ? {...draft, expanded: false, splits: [{
+          ...splits[0],
+          storageQuantity: this.absoluteVariance(line),
+          userProvidedQuantity: this.absoluteVariance(line) / splits[0].storageUnitsPerUserProvidedUnit
+        }]}
         : {...draft, splits}
     })
+  }
+
+  removeSavedReasons(line: StockCountLine): void {
+    if (!this.editable() || !this.hasSavedReasons(line)) return
+    this.submitting.set(true)
+    const steps: StockCountReviewStep[] = line.reasons.map(reason => (current, next) =>
+      this.stockCountService.deleteReasonSplit(String(current.id), line.id, reason.id, {
+        onSuccess: next,
+        onFail: () => this.submitting.set(false)
+      })
+    )
+    this.runSteps(steps, this.count())
   }
 
   updateUnitCost(line: StockCountLine, unitCost: number | null): void {
@@ -290,21 +445,37 @@ export class StockCountReviewComponent implements OnInit {
       if (!this.isSurplus(line)) return []
       return line.reasons
         .filter(reason => reason.surplusCost === null)
-        .map(reason => (current, next) => this.saveSurplusCost(current, line.id, reason.id, baseUnitId, unitCost, next))
+        .map(reason => (current, next) => this.saveSurplusCost(
+          current,
+          line.id,
+          reason.id,
+          String(reason.unitId),
+          reason.storageUnitsPerUserProvidedUnit,
+          (unitCost ?? 0) * reason.storageUnitsPerUserProvidedUnit,
+          next
+        ))
     }
     return this.draftFor(line).splits.map(split => (current, next) => {
       const knownReasonIds = new Set(this.lineIn(current, line.id)?.reasons.map(reason => reason.id) ?? [])
       this.stockCountService.addReasonSplit(String(current.id), line.id, {
         stockMovementReasonId: split.stockMovementReasonId!,
-        userProvidedQuantity: split.storageQuantity!,
-        unitId: baseUnitId,
-        storageUnitsPerUserProvidedUnit: 1,
+        userProvidedQuantity: split.userProvidedQuantity!,
+        unitId: split.unitId ?? baseUnitId,
+        storageUnitsPerUserProvidedUnit: split.storageUnitsPerUserProvidedUnit,
         storageQuantity: split.storageQuantity!
       }, {
         onSuccess: updated => {
           const createdReason = this.lineIn(updated, line.id)?.reasons.find(reason => !knownReasonIds.has(reason.id))
           if (this.isSurplus(line) && createdReason) {
-            this.saveSurplusCost(updated, line.id, createdReason.id, baseUnitId, unitCost, next)
+            this.saveSurplusCost(
+              updated,
+              line.id,
+              createdReason.id,
+              String(createdReason.unitId),
+              createdReason.storageUnitsPerUserProvidedUnit,
+              (unitCost ?? 0) * createdReason.storageUnitsPerUserProvidedUnit,
+              next
+            )
           } else {
             next(updated)
           }
@@ -317,7 +488,7 @@ export class StockCountReviewComponent implements OnInit {
   private decisionSteps(): StockCountReviewStep[] {
     const decisions = [
       ...this.zeroStockLines().map(line => ({line, decision: StockCountUncountedDecision.ZERO})),
-      ...this.hasStockLines().map(line => ({line, decision: this.hasStockDecision()}))
+      ...this.hasStockLines().map(line => ({line, decision: this.decisionFor(line)}))
     ]
     return decisions
       .filter(({line, decision}) => line.decision !== decision)
@@ -332,13 +503,14 @@ export class StockCountReviewComponent implements OnInit {
     lineId: string,
     reasonId: string,
     unitId: string,
+    storageUnitsPerUserProvidedUnit: number,
     unitCost: number,
     next: (updated: StockCount) => void
   ): void {
     this.stockCountService.saveSurplusCost(String(current.id), lineId, reasonId, {
       unitCost,
       unitId,
-      storageUnitsPerUserProvidedUnit: 1
+      storageUnitsPerUserProvidedUnit
     }, {
       onSuccess: next,
       onFail: () => this.submitting.set(false)
@@ -367,13 +539,35 @@ export class StockCountReviewComponent implements OnInit {
 
   private initialDraft(line: StockCountLine): StockCountVarianceDraft {
     return {
-      splits: [{stockMovementReasonId: null, storageQuantity: this.absoluteVariance(line)}],
+      splits: [this.initialSplit(line)],
       expanded: false,
-      unitCost: null
+      unitCost: null,
+      unitCostUnitId: this.productFor(line)?.baseUnitId ?? null,
+      unitCostStorageUnitsPerUserProvidedUnit: 1
+    }
+  }
+
+  private initialSplit(line: StockCountLine, storageQuantity: number | null = this.absoluteVariance(line)): StockCountReasonSplitDraft {
+    return {
+      stockMovementReasonId: null,
+      storageQuantity,
+      userProvidedQuantity: storageQuantity,
+      unitId: this.productFor(line)?.baseUnitId ?? null,
+      storageUnitsPerUserProvidedUnit: 1
     }
   }
 
   private updateDraft(line: StockCountLine, update: (draft: StockCountVarianceDraft) => StockCountVarianceDraft): void {
     this.drafts.update(drafts => ({...drafts, [line.id]: update(this.draftFor(line))}))
+  }
+
+  private totalValue(lines: StockCountLine[], value: (line: StockCountLine) => number | null): number | null {
+    let total = 0
+    for (const line of lines) {
+      const lineValue = value(line)
+      if (lineValue === null) return null
+      total += lineValue
+    }
+    return total
   }
 }

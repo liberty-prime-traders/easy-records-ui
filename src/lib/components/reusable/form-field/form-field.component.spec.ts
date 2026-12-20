@@ -29,4 +29,15 @@ describe('FormFieldComponent', () => {
     expect(fixture.componentInstance.effectiveLabelClass()).not.toContain('md:col-2')
     expect(fixture.componentInstance.rightPadding()).toBe(0)
   })
+
+  it('merges parent utility classes and lets the parent override default left padding', () => {
+    const fixture = TestBed.createComponent(FormFieldComponent)
+    fixture.componentRef.setInput('layout', FormFieldLayout.VERTICAL)
+    fixture.componentRef.setInput('containerClass', 'pl-0 w-full')
+    fixture.detectChanges()
+
+    expect(fixture.componentInstance.effectiveLayoutClass()).not.toContain('pl-4')
+    expect((fixture.nativeElement as HTMLElement).firstElementChild?.className).toContain('pl-0')
+    expect((fixture.nativeElement as HTMLElement).firstElementChild?.className).toContain('w-full')
+  })
 })

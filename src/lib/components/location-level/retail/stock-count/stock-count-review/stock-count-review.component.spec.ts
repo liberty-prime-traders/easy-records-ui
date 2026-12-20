@@ -10,8 +10,10 @@ import {MovementType} from '../../../../../api/organization-level/retail/stock-m
 import {StockMovementReason} from '../../../../../api/organization-level/retail/stock-movement-reason/stock-movement-reason.model'
 import {StockMovementReasonService} from '../../../../../api/organization-level/retail/stock-movement-reason/stock-movement-reason.service'
 import {UnitConversionGraphService} from '../../../../../api/organization-level/retail/unit-conversion/unit-conversion-graph.service'
+import {ScreenSizeService} from '../../../../../utils/services/screen-size.service'
 import {StockCountReviewTab} from './stock-count-review-tab.enum'
 import {StockCountReviewComponent} from './stock-count-review.component'
+import {of} from 'rxjs'
 
 type Callbacks = {onSuccess: (updated: StockCount) => void, onFail?: () => void}
 
@@ -36,7 +38,8 @@ describe('StockCountReviewComponent', () => {
     selectAll: jest.fn(() => reasons())
   }
   const unitConversionGraphService = {
-    getUnitLabel: jest.fn(() => 'Each')
+    getUnitLabel: jest.fn(() => 'Each'),
+    getTargets: jest.fn(() => new Map())
   }
 
   const line = (overrides: Partial<StockCountLine> = {}): StockCountLine => ({
@@ -64,20 +67,26 @@ describe('StockCountReviewComponent', () => {
     closedOn: null,
     lineCount: 5,
     countedLineCount: 3,
+    uncountedZeroStockLineCount: 1,
+    uncountedHasStockLineCount: 1,
     varianceStorageQuantity: null,
     lines: [
-      line(),
+      line({fifoUnitCost: 2.5, fifoValueChange: -5}),
       line({id: 'line-2', locationProductId: 'product-2', expectedStorageQuantity: 2, storageCountedQuantity: 4}),
       line({id: 'line-3', expectedStorageQuantity: 4, storageCountedQuantity: 4}),
       line({id: 'line-4', expectedStorageQuantity: 0, storageCountedQuantity: null}),
-      line({id: 'line-5', expectedStorageQuantity: 9, storageCountedQuantity: null})
+      line({id: 'line-5', expectedStorageQuantity: 9, storageCountedQuantity: null, fifoValueChange: -22.5})
     ],
     ...overrides
   } as StockCount)
 
   const productMap = new Map<string, LocationProduct>([
-    ['product-1', {id: 'product-1', baseUnitId: 'each', lastPurchasePrice: 2.5} as LocationProduct],
-    ['product-2', {id: 'product-2', baseUnitId: 'each', lastPurchasePrice: 4} as LocationProduct]
+    ['product-1', {
+      id: 'product-1', baseUnitId: 'each', lastPurchasePrice: 2.5, referenceNumber: 'GRN-2201', productGroupName: 'Grains'
+    } as LocationProduct],
+    ['product-2', {
+      id: 'product-2', baseUnitId: 'each', lastPurchasePrice: 4, referenceNumber: 'OIL-1105', productGroupName: 'Oils'
+    } as LocationProduct]
   ])
 
   const lineById = (id: string) => component.count().lines.find(item => item.id === id)!
@@ -103,7 +112,8 @@ describe('StockCountReviewComponent', () => {
       providers: [
         {provide: StockCountService, useValue: stockCountService},
         {provide: StockMovementReasonService, useValue: stockMovementReasonService},
-        {provide: UnitConversionGraphService, useValue: unitConversionGraphService}
+        {provide: UnitConversionGraphService, useValue: unitConversionGraphService},
+        {provide: ScreenSizeService, useValue: {isTabletOrSmaller$: of(false)}}
       ]
     })
     fixture = TestBed.createComponent(StockCountReviewComponent)
@@ -144,10 +154,10 @@ describe('StockCountReviewComponent', () => {
     expect(component.postCount()).toBe(3)
     expect(button('Approve and post 3')).not.toBeNull()
 
-    component.hasStockDecision.set(StockCountUncountedDecision.IGNORE)
+    component.updateLineDecision(lineById('line-5'), StockCountUncountedDecision.IGNORE)
     expect(component.postCount()).toBe(2)
 
-    component.hasStockDecision.set(StockCountUncountedDecision.ZERO)
+    component.updateLineDecision(lineById('line-5'), StockCountUncountedDecision.ZERO)
     component.countType.set(StockCountType.PARTIAL)
     expect(component.postCount()).toBe(2)
   })
@@ -156,7 +166,7 @@ describe('StockCountReviewComponent', () => {
     render()
 
     expect(component.lineValue(lineById('line-1'))).toBe(-5)
-    expect(component.lineValue(lineById('line-2'))).toBe(8)
+    expect(component.lineValue(lineById('line-2'))).toBeNull()
 
     component.updateUnitCost(lineById('line-2'), 6)
     expect(component.lineValue(lineById('line-2'))).toBe(12)
@@ -172,10 +182,22 @@ describe('StockCountReviewComponent', () => {
     expect(text()).toContain('2 variance lines still need reasons')
 
     resolveVariances()
+    component.updateUnitCost(lineById('line-2'), 6)
     fixture.detectChanges()
 
     expect(component.canApprove()).toBe(true)
     expect(button('Approve and post 3')!.disabled).toBe(false)
+  })
+
+  it('uses singular wording when exactly one variance line still needs a reason', () => {
+    render()
+
+    component.updateSingleReason(lineById('line-1'), 'damaged')
+    fixture.detectChanges()
+
+    expect(component.unresolvedLineCount()).toBe(1)
+    expect(text()).toContain('1 variance line still needs reasons')
+    expect(text()).not.toContain('1 variance lines')
   })
 
   it('requires split quantities to add up to the absolute variance', () => {
@@ -211,7 +233,36 @@ describe('StockCountReviewComponent', () => {
     component.removeSplit(shortLine, 1)
 
     expect(component.draftFor(shortLine).expanded).toBe(false)
-    expect(component.draftFor(shortLine).splits).toEqual([{stockMovementReasonId: null, storageQuantity: 2}])
+    expect(component.draftFor(shortLine)).toEqual({
+      splits: [{
+        stockMovementReasonId: null,
+        storageQuantity: 2,
+        userProvidedQuantity: 2,
+        unitId: 'each',
+        storageUnitsPerUserProvidedUnit: 1
+      }],
+      expanded: false,
+      unitCost: null,
+      unitCostUnitId: 'each',
+      unitCostStorageUnitsPerUserProvidedUnit: 1
+    })
+  })
+
+  it('restores the Split action when the untouched split editor is collapsed', () => {
+    render()
+    const shortLine = lineById('line-1')
+
+    component.expandSplits(shortLine)
+    fixture.detectChanges()
+
+    expect(button('Collapse')?.querySelector('.pi-chevron-up')).not.toBeNull()
+
+    component.collapseSplits(shortLine)
+    fixture.detectChanges()
+
+    expect(component.draftFor(shortLine).expanded).toBe(false)
+    expect(component.draftFor(shortLine).splits).toHaveLength(1)
+    expect(button('Split')).not.toBeNull()
   })
 
   it('requires a positive unit cost for surplus lines', () => {
@@ -284,6 +335,7 @@ describe('StockCountReviewComponent', () => {
     component.countUpdated.subscribe(updated => emitted.push(updated))
     render()
     resolveVariances()
+    component.updateUnitCost(lineById('line-2'), 4)
 
     component.approveAndPost()
 
@@ -340,6 +392,7 @@ describe('StockCountReviewComponent', () => {
       callbacks.onFail!())
     render()
     resolveVariances()
+    component.updateUnitCost(lineById('line-2'), 6)
 
     component.approveAndPost()
 
@@ -353,7 +406,7 @@ describe('StockCountReviewComponent', () => {
       line({id: 'line-5', expectedStorageQuantity: 9, storageCountedQuantity: null, decision: StockCountUncountedDecision.IGNORE})
     ]}))
 
-    expect(component.hasStockDecision()).toBe(StockCountUncountedDecision.IGNORE)
+    expect(component.decisionFor(lineById('line-5'))).toBe(StockCountUncountedDecision.IGNORE)
     expect(component.postCount()).toBe(0)
   })
 
@@ -363,16 +416,30 @@ describe('StockCountReviewComponent', () => {
     fixture.detectChanges()
 
     expect(text()).toContain('Treating as zero posts')
-    expect(text()).toContain('1 decreases')
+    expect(text()).toContain('1 decrease to zero, reason Count Discrepancy')
     expect((fixture.nativeElement as HTMLElement).querySelector('p-select-button, p-selectbutton')).not.toBeNull()
 
     component.countType.set(StockCountType.PARTIAL)
     fixture.detectChanges()
 
-    expect(text()).toContain('A partial count leaves these 1 lines at their current stock.')
+    expect(text()).toContain('A partial count leaves these 1 line at their current stock.')
     expect((fixture.nativeElement as HTMLElement).querySelector('p-select-button, p-selectbutton')).toBeNull()
   })
 
+  it('shows the reference and product group under each product name on every tab', () => {
+    render()
+
+    expect(text()).toContain('GRN-2201 · Grains')
+    expect(text()).toContain('OIL-1105 · Oils')
+
+    component.onTabChange(StockCountReviewTab.ZERO_STOCK)
+    fixture.detectChanges()
+    expect(text()).toContain('GRN-2201 · Grains')
+
+    component.onTabChange(StockCountReviewTab.HAS_STOCK)
+    fixture.detectChanges()
+    expect(text()).toContain('GRN-2201 · Grains')
+  })
   it('sends the count back and emits the reopened count', () => {
     const reopened = count({status: StockCountStatus.OPEN})
     stockCountService.sendBack.mockImplementation((_id: string, callbacks: Callbacks) => callbacks.onSuccess(reopened))

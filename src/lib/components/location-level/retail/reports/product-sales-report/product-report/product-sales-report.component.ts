@@ -21,6 +21,7 @@ import {
 } from '../../../../../../api/location-level/retail/product-sales-report/product-sales-sort-field.enum'
 import {loadNextOnLazyLoad} from '../../../../../../api/util/paginated-api/paginated-lazy-load.util'
 import {NullishToZeroPipe} from '../../../../../../utils/pipes/nullish-to-zero.pipe'
+import {PluralPipe} from '../../../../../../utils/pipes/plural.pipe'
 import {resetVirtualScrollOnSearch} from '../../../../../../utils/primeng-table.util'
 import {debouncedSignal} from '../../../../../../utils/signals'
 import {AutoStretchDirective} from '../../../../../reusable/auto-stretch.directive'
@@ -63,6 +64,7 @@ const RANGE_DEBOUNCE_IN_MS = 800
     CurrencyPipe,
     DatePipe,
     NullishToZeroPipe,
+    PluralPipe,
     PercentFigurePipe,
     ProductSelectionLockedPipe,
     NgTemplateOutlet,

@@ -13,6 +13,8 @@ export interface StockCountLine {
   storageCountedQuantity: number | null
   reasons: StockCountLineReason[]
   decision: StockCountUncountedDecision | null
+  fifoUnitCost?: number | null
+  fifoValueChange?: number | null
 }
 
 export interface StockCountLineReason {
@@ -32,11 +34,15 @@ export interface StockCount extends BaseModel {
   blind: boolean
   countType: StockCountType | null
   startedOn: string | null
+  startedBy: string | null
   reviewedOn: string | null
   closedOn: string | null
   lineCount: number
   countedLineCount: number
+  uncountedZeroStockLineCount: number
+  uncountedHasStockLineCount: number
   varianceStorageQuantity: number | null
+  varianceLineCount: number | null
   lines: StockCountLine[]
 }
 

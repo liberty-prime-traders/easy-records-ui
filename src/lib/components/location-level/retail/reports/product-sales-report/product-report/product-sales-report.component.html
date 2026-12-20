@@ -89,7 +89,7 @@
     <ng-template #caption>
       @if (requireClientSideFilter()) {
         <div class="flex justify-content-end">
-          <span class="text-color-secondary text-sm">{{ loadedRowCount() }} products with sales.</span>
+          <span class="text-color-secondary text-sm">{{ loadedRowCount() | plural: 'product' }} with sales.</span>
         </div>
       }
     </ng-template>

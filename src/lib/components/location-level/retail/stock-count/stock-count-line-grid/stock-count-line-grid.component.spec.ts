@@ -43,6 +43,8 @@ describe('StockCountLineGridComponent', () => {
     closedOn: null,
     lineCount: 1,
     countedLineCount: 0,
+    uncountedZeroStockLineCount: 0,
+    uncountedHasStockLineCount: 1,
     varianceStorageQuantity: null,
     lines: [line()],
     ...overrides
@@ -65,7 +67,7 @@ describe('StockCountLineGridComponent', () => {
     TestBed.resetTestingModule()
     TestBed.configureTestingModule({
       providers: [
-        {provide: ScreenSizeService, useValue: {isMobileNavigation$: of(isMobile)}},
+        {provide: ScreenSizeService, useValue: {isTabletOrSmaller$: of(isMobile)}},
         {provide: UnitConversionGraphService, useValue: unitConversionGraphService}
       ]
     })
@@ -98,11 +100,12 @@ describe('StockCountLineGridComponent', () => {
     fixture.componentRef.setInput('productMap', new Map([['product-1', product()]]))
     fixture.detectChanges()
 
-    expect(headers()).toEqual(['Product', 'Expected', 'Count unit', 'Counted quantity'])
-    expect(text()).toContain('Beverages - Cola 500ml - SKU-100')
+    expect(headers()).toEqual(['Product', 'Expected', 'Counted', 'Variance'])
+    expect(text()).toContain('Cola 500ml')
+    expect(text()).toContain('SKU-100')
     const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr td')).map(td => td.textContent?.trim())
-    expect(cells[1]).toBe('4')
-    expect(text()).toContain('Base unit:')
+    expect(cells[1]).toBe('4 each-FROM_VALUE')
+    expect(text()).toContain('Each')
     expect((fixture.nativeElement as HTMLElement).querySelector('p-select')).not.toBeNull()
     expect((fixture.nativeElement as HTMLElement).querySelector('.p-inputnumber-input')).not.toBeNull()
   })
@@ -113,8 +116,18 @@ describe('StockCountLineGridComponent', () => {
     fixture.componentRef.setInput('productMap', new Map([['product-1', product()]]))
     fixture.detectChanges()
 
-    expect(text()).not.toContain('Expected 4')
-    expect(text()).toContain('Hidden')
+    expect(text()).not.toContain('Expected')
+    expect(text()).toContain('Counted')
+  })
+
+  it('keeps expected quantities hidden on mobile cards for blind counts', () => {
+    configure(true)
+    fixture.componentRef.setInput('count', count({blind: true}))
+    fixture.componentRef.setInput('productMap', new Map([['product-1', product()]]))
+    fixture.detectChanges()
+
+    expect(text()).not.toContain('Expected')
+    expect(text()).not.toContain('Hidden')
   })
 
   it('disables the count input on lines without a valid unit conversion', () => {
@@ -130,15 +143,15 @@ describe('StockCountLineGridComponent', () => {
 
   it('renders stacked mobile cards with the expected row per line', () => {
     configure(true)
-    fixture.componentRef.setInput('count', count({blind: true}))
+    fixture.componentRef.setInput('count', count({blind: false}))
     fixture.componentRef.setInput('productMap', new Map([['product-1', product()]]))
     fixture.detectChanges()
 
     expect((fixture.nativeElement as HTMLElement).querySelector('p-table')).toBeNull()
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('article')).toHaveLength(1)
-    expect(text()).toContain('Beverages - Cola 500ml - SKU-100')
+    expect(text()).toContain('Cola 500ml SKU-100 · Beverages')
     expect(text()).toContain('Expected')
-    expect(text()).toContain('Hidden')
+    expect(text()).not.toContain('Hidden')
   })
 
   it('shows an empty message when the count has no lines', () => {

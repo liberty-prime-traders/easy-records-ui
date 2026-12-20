@@ -45,6 +45,10 @@ const retailRoutes: Routes = [
   {path: 'sales', component: SalesComponent, ...requiring(SALES_REQUIRED)},
   {path: 'stock-transfer', component: StockTransferComponent},
   {path: 'stock-adjustments', component: StockAdjustmentComponent},
+  {path: 'stock-counts/new', component: StockCountComponent},
+  {path: 'stock-counts/:stockCountId/edit', component: StockCountComponent},
+  {path: 'stock-counts/:stockCountId/count', component: StockCountComponent},
+  {path: 'stock-counts/:stockCountId/review', component: StockCountComponent},
   {path: 'stock-counts', component: StockCountComponent},
   {path: 'reports/product-purchases', component: ProductPurchasesReportComponent},
   {

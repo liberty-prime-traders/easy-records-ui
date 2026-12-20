@@ -1,4 +1,5 @@
 import {signal} from '@angular/core'
+import {Router, provideRouter} from '@angular/router'
 import {BehaviorSubject} from 'rxjs'
 import {ComponentFixture, TestBed} from '@angular/core/testing'
 import {LocationProductPaginatedSearchService} from '../../../../api/location-level/retail/location-product/location-product-paginated-search.service'
@@ -13,6 +14,7 @@ import {UnitConversionService} from '../../../../api/organization-level/retail/u
 import {UnitConversionGraphService} from '../../../../api/organization-level/retail/unit-conversion/unit-conversion-graph.service'
 import {ContextualExpenseService} from '../../../../api/cross-tier/core/contextual-expense/contextual-expense.service'
 import {ScreenSizeService} from '../../../../utils/services/screen-size.service'
+import {addDays, getTodayStr} from '../../../../utils/dates'
 import {StockCountView} from './stock-count-view.enum'
 import {StockCountComponent} from './stock-count.component'
 
@@ -23,8 +25,10 @@ describe('StockCountComponent', () => {
   const stockCountService = {
     post: jest.fn(),
     start: jest.fn(),
+    updateDraft: jest.fn(),
     updateLine: jest.fn(),
     close: jest.fn(),
+    refetchRequest: jest.fn(),
     selectFailureMessages: jest.fn(() => [] as string[])
   }
   const countsSignal = signal<StockCount[]>([])
@@ -52,6 +56,7 @@ describe('StockCountComponent', () => {
     selectAll: jest.fn(() => [])
   }
   const mobileNavigation$ = new BehaviorSubject(false)
+  let router: Router
 
   const line = (overrides: Partial<StockCountLine> = {}): StockCountLine => ({
     id: 'line-1',
@@ -74,11 +79,15 @@ describe('StockCountComponent', () => {
     blind: true,
     countType: StockCountType.FULL,
     startedOn: null,
+    startedBy: null,
     reviewedOn: null,
     closedOn: null,
     lineCount: 2,
     countedLineCount: 1,
+    uncountedZeroStockLineCount: 0,
+    uncountedHasStockLineCount: 1,
     varianceStorageQuantity: null,
+    varianceLineCount: null,
     lines: [line(), line({id: 'line-2', locationProductId: 'product-2', expectedStorageQuantity: 2, storageCountedQuantity: 2})],
     ...overrides
   } as StockCount)
@@ -93,6 +102,7 @@ describe('StockCountComponent', () => {
     mobileNavigation$.next(false)
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         {provide: StockCountService, useValue: stockCountService},
         {provide: StockCountSearchResultService, useValue: searchResultService},
         {provide: LocationProductService, useValue: locationProductService},
@@ -101,9 +111,11 @@ describe('StockCountComponent', () => {
         {provide: ContextualExpenseService, useValue: contextualExpenseService},
         {provide: UnitConversionGraphService, useValue: unitConversionGraphService},
         {provide: StockMovementReasonService, useValue: stockMovementReasonService},
-        {provide: ScreenSizeService, useValue: {isMobileNavigation$: mobileNavigation$}}
+        {provide: ScreenSizeService, useValue: {isTabletOrSmaller$: mobileNavigation$}}
       ]
     })
+    router = TestBed.inject(Router)
+    jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true)
     fixture = TestBed.createComponent(StockCountComponent)
     component = fixture.componentInstance
     fixture.detectChanges()
@@ -122,6 +134,16 @@ describe('StockCountComponent', () => {
     expect(locationProductSearchService.forceRefetch).toHaveBeenCalledWith({})
   })
 
+  it('defaults the list to the previous seven days', () => {
+    expect(component.fromDate()).toBe(addDays(getTodayStr(), -7))
+    expect(component.toDate()).toBe(getTodayStr())
+    expect(searchResultService.forceRefetch).toHaveBeenCalledWith({
+      fromDate: addDays(getTodayStr(), -7),
+      toDate: getTodayStr(),
+      statuses: []
+    })
+  })
+
   it('filters the list by search text and status', () => {
     countsSignal.set([
       count(),
@@ -131,14 +153,42 @@ describe('StockCountComponent', () => {
     expect(component.filteredCounts().map(item => item.referenceNumber)).toEqual(['SC-0002'])
 
     component.search.set('')
-    component.statusFilter.set(StockCountStatus.DRAFT)
+    component.statusFilter.set([StockCountStatus.DRAFT])
     expect(component.filteredCounts().map(item => item.referenceNumber)).toEqual(['SC-0002'])
 
-    component.statusFilter.set('ALL')
+    component.statusFilter.set([])
     expect(component.filteredCounts()).toHaveLength(2)
   })
 
-  it('counts only lines with a persisted storage quantity and splits uncounted lines by expected stock', () => {
+  it('sends date and status filters to the backend search endpoint', () => {
+    component.updateFromDate('2026-12-10')
+    component.updateToDate('2026-12-20')
+    component.updateStatuses([StockCountStatus.REVIEW, StockCountStatus.OPEN])
+
+    expect(searchResultService.forceRefetch).toHaveBeenLastCalledWith({
+      fromDate: '2026-12-10',
+      toDate: '2026-12-20',
+      statuses: [StockCountStatus.REVIEW, StockCountStatus.OPEN]
+    })
+  })
+
+  it('does not query an invalid date range', () => {
+    searchResultService.forceRefetch.mockClear()
+
+    component.updateFromDate('2026-12-20')
+    searchResultService.forceRefetch.mockClear()
+    component.updateToDate('2026-12-10')
+
+    expect(searchResultService.forceRefetch).not.toHaveBeenCalled()
+  })
+
+  it('builds a direct detail route when a count is opened', () => {
+    component.openCount(count({status: StockCountStatus.REVIEW}))
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/secure/location-dashboard/stock-counts/count-1/review')
+  })
+
+  it('counts only lines with a persisted storage quantity', () => {
     const openCount = count({
       lines: [
         line({storageCountedQuantity: 6}),
@@ -150,9 +200,32 @@ describe('StockCountComponent', () => {
     })
 
     expect(component.countedProducts(openCount)).toBe(2)
-    expect(component.uncountedLines(openCount)).toHaveLength(3)
-    expect(component.uncountedZeroStockLines(openCount)).toBe(1)
-    expect(component.uncountedHasStockLines(openCount)).toBe(1)
+  })
+
+  it('shows both uncounted split cards in the close dialog of a blind count', () => {
+    component.openCount(count({
+      status: StockCountStatus.OPEN,
+      blind: true,
+      lines: [
+        line({storageCountedQuantity: 6}),
+        line({id: 'line-2', storageCountedQuantity: null, expectedStorageQuantity: 0}),
+        line({id: 'line-3', storageCountedQuantity: null, expectedStorageQuantity: 5})
+      ],
+      lineCount: 3,
+      uncountedZeroStockLineCount: 1,
+      uncountedHasStockLineCount: 1
+    }))
+    fixture.detectChanges()
+
+    button('Close count')!.click()
+    fixture.detectChanges()
+
+    expect(component.closeDialogVisible()).toBe(true)
+    expect(document.body.textContent).toContain('Uncounted, zero stock')
+    expect(document.body.textContent).toContain('1 line')
+    expect(document.body.textContent).not.toContain('1 lines')
+    expect(document.body.textContent).toContain('Uncounted, has stock')
+    expect(document.body.textContent).toContain('1 of 3')
   })
 
   it('opens a draft count in the setup view and resumes it instead of creating a new one', () => {
@@ -164,9 +237,18 @@ describe('StockCountComponent', () => {
     expect(component.blind()).toBe(false)
     expect(component.countDate()).toBe('2026-12-01')
 
+    stockCountService.updateDraft.mockImplementation((
+      _id: string,
+      _request: unknown,
+      callbacks: {onSuccess: (saved: StockCount) => void}
+    ) => callbacks.onSuccess(draft))
     component.startCounting()
 
     expect(stockCountService.post).not.toHaveBeenCalled()
+    expect(stockCountService.updateDraft).toHaveBeenCalledWith('count-1', {
+      countDate: '2026-12-01',
+      blind: false
+    }, expect.anything())
     expect(stockCountService.start).toHaveBeenCalledWith('count-1', expect.anything())
   })
 
@@ -207,6 +289,25 @@ describe('StockCountComponent', () => {
     )
   })
 
+  it('clears a counted quantity by sending all counted fields as null', () => {
+    component.openCount(count())
+    const countedLine = line({unitId: 'case', storageUnitsPerUserProvidedUnit: 6, storageCountedQuantity: 18})
+
+    component.updateCountedQuantity(component.activeCount()!, countedLine, '')
+
+    expect(stockCountService.updateLine).toHaveBeenCalledWith(
+      'count-1',
+      'line-1',
+      {
+        userProvidedQuantity: null,
+        unitId: null,
+        storageUnitsPerUserProvidedUnit: null,
+        storageCountedQuantity: null
+      },
+      expect.anything()
+    )
+  })
+
   it('ignores quantity updates on lines without a valid unit conversion and malformed input', () => {
     component.openCount(count())
     const uneditable = line({unitId: null, storageUnitsPerUserProvidedUnit: null})
@@ -230,8 +331,8 @@ describe('StockCountComponent', () => {
     }))
     fixture.detectChanges()
 
-    expect(text()).toContain('Count stock')
-    const close = button('Close count and review')
+    expect(text()).toContain('SC-0001')
+    const close = button('Close count')
     expect(close!.disabled).toBe(false)
 
     close!.click()
@@ -242,29 +343,31 @@ describe('StockCountComponent', () => {
     expect(document.body.textContent).toContain('Closing sends this count to review. Stock only changes after someone approves it.')
     expect(document.body.textContent).toContain('1 of 3')
     expect(document.body.textContent).toContain('Uncounted, zero stock')
+    expect(document.body.textContent).toContain('0 lines')
     expect(document.body.textContent).toContain('Uncounted, has stock')
+    expect(document.body.textContent).toContain('1 line')
+    expect(document.body.textContent).not.toContain('1 lines')
   })
 
   it('disables closing a count that has no lines', () => {
     component.openCount(count({status: StockCountStatus.OPEN, lines: [], lineCount: 0}))
     fixture.detectChanges()
 
-    expect(button('Close count and review')!.disabled).toBe(true)
+    expect(button('Close count')!.disabled).toBe(true)
   })
 
-  it('renders the review workspace on desktop and a desktop-only note on mobile', () => {
+  it('renders the review workspace on desktop and tablet-sized screens', () => {
     component.openCount(count({status: StockCountStatus.REVIEW, blind: false}))
     fixture.detectChanges()
 
-    expect(text()).toContain('Review count')
+    expect(text()).toContain('Review · SC-0001')
     expect((fixture.nativeElement as HTMLElement).querySelector('esr-stock-count-review')).not.toBeNull()
     expect(stockMovementReasonService.fetch).toHaveBeenCalled()
 
     mobileNavigation$.next(true)
     fixture.detectChanges()
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('esr-stock-count-review')).toBeNull()
-    expect(text()).toContain('Review is done on the desktop.')
+    expect((fixture.nativeElement as HTMLElement).querySelector('esr-stock-count-review')).not.toBeNull()
   })
 
   it('closes for review and hides the dialog once the count moves to review', () => {
@@ -278,7 +381,11 @@ describe('StockCountComponent', () => {
     expect(stockCountService.close).toHaveBeenCalledWith('count-1', expect.anything())
     expect(component.closeDialogVisible()).toBe(false)
     expect(component.view()).toBe(StockCountView.REVIEW)
-    expect(searchResultService.forceRefetch).toHaveBeenCalledWith({})
+    expect(searchResultService.forceRefetch).toHaveBeenCalledWith({
+      fromDate: addDays(getTodayStr(), -7),
+      toDate: getTodayStr(),
+      statuses: []
+    })
   })
 
   it('returns to the count sheet when the review is sent back', () => {
@@ -300,7 +407,11 @@ describe('StockCountComponent', () => {
 
     component.onReviewCountUpdated(count({status: StockCountStatus.CLOSING}))
     expect(component.activeCount()!.status).toBe(StockCountStatus.CLOSING)
-    expect(searchResultService.forceRefetch).toHaveBeenCalledWith({})
+    expect(searchResultService.forceRefetch).toHaveBeenCalledWith({
+      fromDate: addDays(getTodayStr(), -7),
+      toDate: getTodayStr(),
+      statuses: []
+    })
   })
 
   it('uses the reference number as the expense source reference', () => {

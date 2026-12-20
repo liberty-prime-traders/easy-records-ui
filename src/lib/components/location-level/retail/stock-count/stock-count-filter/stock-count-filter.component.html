@@ -1,16 +1,80 @@
-<div class="flex flex-wrap gap-2" aria-label="Stock count filters">
-  <input pInputText
-         class="flex-grow-1"
-         aria-label="Search counts"
-         placeholder="Search count reference"
-         [value]="search()"
-         (input)="onSearch($event)"/>
+<div class="flex w-full min-w-0 flex-column gap-3" aria-label="Stock count filters">
+  @if ((isTabletOrSmaller$ | async) === true) {
+    <div class="flex flex-column md:flex-row gap-2">
+      <p-icon-field class="w-full flex-1">
+        <p-inputicon>
+          <i class="pi pi-search"></i>
+        </p-inputicon>
+        <input pInputText
+               type="text"
+               class="w-full"
+               aria-label="Search counts"
+               placeholder="Search count reference"
+               [value]="search()"
+               (input)="onSearch($event)"/>
+      </p-icon-field>
+      @if ((isMobileNavigation$ | async) !== true && (isTabletOrSmaller$ | async) === true) {
+        <p-select aria-label="Filter by status"
+                  class="w-full md:w-12rem"
+                  [options]="statusOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [ngModel]="mobileStatus()"
+                  (onChange)="onTabletStatusChange($event.value)"/>
+      }
+    </div>
+  }
 
-  <p-select class="w-12rem"
-            aria-label="Filter by status"
-            [options]="statusOptions"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="status()"
-            (onChange)="statusChange.emit($event.value)"/>
+  <section aria-label="Start date" class="flex flex-column gap-2">
+    <strong class="text-color-secondary text-sm">START DATE</strong>
+    <div class="flex flex-column md:flex-row lg:flex-column gap-2">
+      <div class="flex-1 flex flex-column gap-1">
+        <label for="stock-count-from-date">From</label>
+        <p-date-picker inputId="stock-count-from-date"
+                       [ngModel]="fromDateValue()"
+                       (ngModelChange)="onFromDateChange($event)"
+                       [showIcon]="true"
+                       [fluid]="true"
+                       dateFormat="M d, yy"
+                       appendTo="body"/>
+      </div>
+      <div class="flex-1 flex flex-column gap-1">
+        <label for="stock-count-to-date">To</label>
+        <p-date-picker inputId="stock-count-to-date"
+                       [ngModel]="toDateValue()"
+                       (ngModelChange)="onToDateChange($event)"
+                       [showIcon]="true"
+                       [fluid]="true"
+                       dateFormat="M d, yy"
+                       appendTo="body"/>
+      </div>
+    </div>
+    @if (dateRangeInvalid()) {
+      <p-message severity="error" size="small">Start date must be on or before the end date.</p-message>
+    }
+  </section>
+
+  @if ((isMobileNavigation$ | async) === true) {
+    <div class="w-full min-w-0 overflow-x-auto" aria-label="Filter by status">
+      <p-select-button [options]="statusOptions"
+                       optionLabel="label"
+                       optionValue="value"
+                       [multiple]="true"
+                       [ngModel]="mobileStatuses()"
+                       (ngModelChange)="onMobileStatusChange($event)"/>
+    </div>
+  } @else if ((isTabletOrSmaller$ | async) !== true) {
+    <section aria-label="Status" class="flex flex-column gap-2">
+      <strong class="text-color-secondary text-sm">STATUS</strong>
+      @for (option of lifecycleStatusOptions(); track option.value) {
+        <div class="flex align-items-center gap-2">
+          <p-checkbox [inputId]="'stock-count-status-' + option.value"
+                      [binary]="true"
+                      [ngModel]="isStatusSelected(option.value)"
+                      (ngModelChange)="onDesktopStatusChange(option.value, $event)"/>
+          <label [for]="'stock-count-status-' + option.value">{{ option.label }}</label>
+        </div>
+      }
+    </section>
+  }
 </div>

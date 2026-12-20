@@ -24,6 +24,10 @@ export class StockCountService extends BaseService<StockCount, StockCountWriteRe
     return this.postRequest({id, callbacks, config: {urlSuffix: 'start'}})
   }
 
+  updateDraft(id: string, body: StockCountCreateRequest, callbacks?: ApiCallbacks<StockCount>) {
+    return this.putRequest({id, body, callbacks})
+  }
+
   updateLine(id: string, lineId: string, body: StockCountLineUpdateRequest, callbacks?: ApiCallbacks<StockCount>) {
     return this.putRequest({id, body, callbacks, config: {urlSuffix: `lines/${lineId}`}})
   }
@@ -50,6 +54,10 @@ export class StockCountService extends BaseService<StockCount, StockCountWriteRe
 
   addReasonSplit(id: string, lineId: string, body: StockCountReasonSplitRequest, callbacks?: ApiCallbacks<StockCount>) {
     return this.postRequest({id, body, callbacks, config: {urlSuffix: `lines/${lineId}/reasons`}})
+  }
+
+  deleteReasonSplit(id: string, lineId: string, reasonId: string, callbacks?: ApiCallbacks<StockCount>) {
+    return this.deleteRequest({id, callbacks, config: {urlSuffix: `lines/${lineId}/reasons/${reasonId}`}})
   }
 
   saveSurplusCost(id: string, lineId: string, reasonId: string, body: StockCountSurplusCostRequest, callbacks?: ApiCallbacks<StockCount>) {
