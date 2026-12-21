@@ -1,19 +1,28 @@
 <div class="flex flex-column gap-4">
   @if (addingIsActive()) {
-    <esr-new-form-cancel-button (onCancel)="setAddingActiveFalse()"/>
+    <div class="flex align-items-start justify-content-between">
+      <div class="flex flex-column">
+        <h2 class="m-0">Add Tax Type</h2>
+        <span class="text-color-secondary">Choose a tax your business deals with.</span>
+      </div>
+
+      <esr-new-form-cancel-button (onCancel)="setAddingActiveFalse()"/>
+    </div>
+
     <esr-org-tax-type-add-form (allSaved)="closeAddRow()" class="h-full"/>
+
+  } @else if (editingEntity(); as editingEntity) {
+    <esr-org-tax-type-edit-form [orgJurisdictionTaxType]="editingEntity" (closed)="stopEditing()"/>
+    <esr-org-tax-type-default-category [orgTaxType]="editingEntity"/>
 
   } @else {
     <p-table [loading]="loading() && !addingIsActive()"
-             rowExpandMode="single"
              dataKey="id"
              scrollHeight="flex"
              [scrollable]="true"
              sortField="taxLabel"
              #orgTaxTypesTable
              [globalFilterFields]="['taxLabel']"
-             (onRowExpand)="rowIsExpanded.set(true)"
-             (onRowCollapse)="rowIsExpanded.set(false)"
              [value]="entities()">
 
       <ng-template #caption>
@@ -47,8 +56,8 @@
         </tr>
       </ng-template>
 
-      <ng-template #body let-entity let-expanded="expanded">
-        <tr [ngClass]="{ 'expanded-row': expanded }">
+      <ng-template #body let-entity>
+        <tr>
           <td>{{ entity?.taxLabel | nullSafe }}</td>
           <td>{{ entity?.status | prettifyEnum }}</td>
           <td>{{ entity?.payableAccount | nullSafe }}</td>
@@ -57,18 +66,10 @@
             <button pButton
                     rounded
                     severity="secondary"
-                    [disabled]="loading() || addingIsActive()"
-                    [pRowToggler]="entity">
-              <i [class]="expanded ? 'pi pi-times' : 'pi pi-pen-to-square'"></i>
+                    [disabled]="loading()"
+                    (click)="startEditing(entity.id)">
+              <i class="pi pi-pen-to-square"></i>
             </button>
-          </td>
-        </tr>
-      </ng-template>
-
-      <ng-template #expandedrow let-entity>
-        <tr>
-          <td colspan="5" class="filled-background">
-            <esr-org-tax-type-edit-form [orgJurisdictionTaxType]="entity"/>
           </td>
         </tr>
       </ng-template>

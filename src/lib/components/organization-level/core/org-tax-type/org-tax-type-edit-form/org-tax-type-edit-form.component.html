@@ -1,44 +1,73 @@
-<div class="flex flex-column gap-2 form-container">
-  <esr-form-field [required]="true" label="Status" for="status">
-    <p-select id="status"
-              class="flex-grow-1"
-              [options]="OrgTaxTypeStatus | enumToDropdown"
-              [formField]="editForm.status">
-    </p-select>
-  </esr-form-field>
+<esr-loading-container [loading]="accountTreesLoading()">
+  <div class="flex flex-column gap-3"
+       esrFormActions
+       [signalForm]="editForm()"
+       [processingStatus]="processingStatus()"
+       [fieldMap]="fieldMap"
+       [failureMessages]="failureMessages()">
 
-  <esr-form-field [required]="true" label="Payable Account" for="payableAccount">
-    <p-tree-select id="payableAccount"
-                   [options]="payableAccounts()"
-                   [loading]="accountTreesLoading()"
-                   [(ngModel)]="selectedPayableNode"
-                   (ngModelChange)="onPayableChange()"
-                   placeholder="Select a Payable Account"
-                   class="flex-grow-1">
-    </p-tree-select>
-  </esr-form-field>
 
-  @if (formValue().taxRecoveryType === TaxRecoveryType.RECOVERABLE) {
-    <esr-form-field label="Recoverable Account" [required]="true" for="recoverableAccount">
-      <p-tree-select id="recoverableAccount"
-                     [options]="recoverableAccounts()"
-                     [loading]="accountTreesLoading()"
-                     [(ngModel)]="selectedRecoverableNode"
-                     (ngModelChange)="onRecoverableChange()"
-                     placeholder="Select a Recoverable Account"
-                     class="flex-grow-1">
-      </p-tree-select>
-    </esr-form-field>
-  }
+    <div class="flex gap-3">
+      <button pButton type="button" severity="secondary" (click)="closed.emit()">
+        <i class="pi pi-arrow-left"></i>
+      </button>
 
-  <esr-forms-buttons [disableSave]="editForm().invalid() || !editForm().dirty()"
-                     [disableReset]="!editForm().dirty()"
-                     [hideDelete]="true"
-                     [signalForm]="editForm()"
-                     [fieldMap]="fieldMap"
-                     [processingStatus]="processingStatus()"
-                     [failureMessages]="failureMessages()"
-                     (save)="save()"
-                     (resetAction)="resetForm()">
-  </esr-forms-buttons>
-</div>
+      <div class="flex gap-3 align-items-end">
+        <h2 class="m-0">Edit Tax Type</h2>
+        <span class="font-semibold text-color-secondary">{{ taxLabel() }}</span>
+      </div>
+    </div>
+
+    <div class="flex flex-column gap-2 form-container filled-background">
+      <esr-form-field [required]="true" label="Status" for="status">
+        <p-select id="status"
+                  class="flex-grow-1"
+                  [options]="OrgTaxTypeStatus | enumToDropdown"
+                  [formField]="editForm.status">
+        </p-select>
+      </esr-form-field>
+
+      <esr-form-field [required]="true" label="Payable Account" for="payableAccount">
+        <p-tree-select id="payableAccount"
+                       appendTo="body"
+                       [options]="payableAccounts()"
+                       [loading]="accountTreesLoading()"
+                       [(ngModel)]="selectedPayableNode"
+                       (ngModelChange)="onPayableChange()"
+                       placeholder="Select a Payable Account"
+                       class="flex-grow-1">
+        </p-tree-select>
+      </esr-form-field>
+
+      @if (formValue().taxRecoveryType === TaxRecoveryType.RECOVERABLE) {
+        <esr-form-field label="Recoverable Account" [required]="true" for="recoverableAccount">
+          <p-tree-select id="recoverableAccount"
+                         appendTo="body"
+                         [options]="recoverableAccounts()"
+                         [loading]="accountTreesLoading()"
+                         [(ngModel)]="selectedRecoverableNode"
+                         (ngModelChange)="onRecoverableChange()"
+                         placeholder="Select a Recoverable Account"
+                         class="flex-grow-1">
+          </p-tree-select>
+        </esr-form-field>
+      }
+
+      <div class="flex justify-content-between">
+        <esr-form-feedback/>
+
+        <div class="flex gap-2 justify-content-end pr-4">
+          <button pButton esrResetAction severity="secondary" (activated)="resetForm()">
+            <i class="pi pi-times"></i> Reset
+          </button>
+          <button pButton esrSaveAction severity="primary" (activated)="save()">
+            <i class="pi pi-check"></i> Save
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+
+  </div>
+</esr-loading-container>

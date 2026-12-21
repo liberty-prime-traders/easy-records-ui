@@ -3,6 +3,7 @@ import {computed, Signal} from '@angular/core'
 import {EntityId} from '@ngrx/signals/entities'
 import {isNil} from 'lodash-es'
 import {throwError} from 'rxjs'
+import {LibertyCollections} from '../../../utils/collections'
 import {ProcessingStatus} from '../../../utils/types/processing-status.enum'
 import {LibertyDeclaredTypes} from '../../../utils/types/liberty-declared-types'
 import {isPaginated} from '../paginated-api/page-response.model'
@@ -20,16 +21,17 @@ export abstract class ServiceFacade<RESPONSE extends BaseModel> {
 
   private readonly defaultApiRequestConfig: ApiRequestConfig = {
     upsertOnSuccess: false,
+    upsertResponseOnDelete: false,
     urlSuffix: '',
     urlPrefix: 'secured/'
   }
 
   protected constructor(protected readonly store: BaseStore<RESPONSE>) {
-    this.selectLoading = this.store.loading
-    this.selectFirst = this.store.selectFirst
-    this.selectAll = this.store.entities
-    this.selectProcessingStatus = this.store.processingStatus
-    this.selectFailureMessages = this.store.failureMessages
+    this.selectLoading = store.loading
+    this.selectFirst = store.selectFirst
+    this.selectAll = computed(() => store.entities().sort(this.sortBy))
+    this.selectProcessingStatus = store.processingStatus
+    this.selectFailureMessages = store.failureMessages
     this.selectCount = computed(() => this.selectAll().length)
   }
 
@@ -37,8 +39,12 @@ export abstract class ServiceFacade<RESPONSE extends BaseModel> {
     return this.store.selectForId(id)
   }
 
+  protected sortBy(entityA: RESPONSE, entityB: RESPONSE): number {
+    return LibertyCollections.NATURAL_SORT.compare(entityA.referenceNumber ?? '', entityB.referenceNumber ?? '')
+  }
+
   protected prepareResponse(body: LibertyDeclaredTypes.OrPaginated<RESPONSE>, idParam?: EntityId): any {
-    if (idParam) {
+    if (idParam && !Array.isArray(body)) {
       return {...body, id: idParam}
     }
     if (isPaginated(body)) {

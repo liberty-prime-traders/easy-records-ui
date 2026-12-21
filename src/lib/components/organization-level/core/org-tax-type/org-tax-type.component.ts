@@ -1,5 +1,4 @@
-import {NgClass} from '@angular/common'
-import {Component, inject} from '@angular/core'
+import {Component, computed, inject, signal} from '@angular/core'
 import {ButtonDirective} from 'primeng/button'
 import {TableModule} from 'primeng/table'
 import {OrgTaxTypeService} from '../../../../api/organization-level/core/org-tax-type/org-tax-type.service'
@@ -11,6 +10,7 @@ import {GridWithAddButtonComponent} from '../../../reusable/grid-with-add-button
 import {NewFormCancelButtonComponent} from '../../../reusable/new-form-cancel-button.component'
 import {OrgTaxTypeAddFormComponent} from './org-tax-type-add-form/org-tax-type-add-form.component'
 import {OrgTaxTypeEditFormComponent} from './org-tax-type-edit-form/org-tax-type-edit-form.component'
+import {OrgTaxTypeDefaultCategoryComponent} from './org-tax-type-default-category/org-tax-type-default-category.component'
 
 @Component({
   selector: 'esr-org-tax-type',
@@ -21,9 +21,9 @@ import {OrgTaxTypeEditFormComponent} from './org-tax-type-edit-form/org-tax-type
     ButtonDirective,
     OrgTaxTypeAddFormComponent,
     OrgTaxTypeEditFormComponent,
+    OrgTaxTypeDefaultCategoryComponent,
     GridFilterComponent,
     EmptyRowComponent,
-    NgClass,
     NewFormCancelButtonComponent,
     PrettifyEnumPipe
   ]
@@ -33,4 +33,14 @@ export class OrgTaxTypeComponent extends GridWithAddButtonComponent<OrgTaxTypeSe
   readonly apiService = this.orgJurisdictionTaxTypeService
 
   readonly entities = this.orgJurisdictionTaxTypeService.selectAll
+  private readonly editingId = signal<string | null>(null)
+  readonly editingEntity = computed(() => this.entities().find(entity => entity.id === this.editingId()) ?? null)
+
+  startEditing(entityId: string) {
+    this.editingId.set(entityId)
+  }
+
+  stopEditing() {
+    this.editingId.set(null)
+  }
 }
