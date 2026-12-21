@@ -3,8 +3,7 @@ import {AdminDataFixRequestService} from '../../../../api/organization-level/ret
 
 export enum AdminDataFix {
   SEED_DEFAULTS = 'SEED_DEFAULTS',
-  SALE_ACTIVITY_BACKFILL_DRY_RUN = 'SALE_ACTIVITY_BACKFILL_DRY_RUN',
-  SALE_ACTIVITY_BACKFILL = 'SALE_ACTIVITY_BACKFILL'
+  ORG_TAX_TYPE_DEFAULT_CATEGORY_BACKFILL = 'ORG_TAX_TYPE_DEFAULT_CATEGORY_BACKFILL'
 }
 
 export interface AdminDataFixItem {
@@ -14,6 +13,5 @@ export interface AdminDataFixItem {
   buttonLabel: string
   successDetail: string
   requestService: AdminDataFixRequestService<unknown>
-  onResult?: (result: unknown) => void
   isLoading: Signal<boolean>
 }

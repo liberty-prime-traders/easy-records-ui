@@ -21,15 +21,15 @@ New forms use the form-actions directives in `@src/lib/components/reusable/form-
 - Reference implementation: `@src/lib/components/organization-level/retail/products/product-form`.
 
 # API
-I have reusable setups for API calls. @src/lib/api/util has my reusable setup. Try not to override all the time. 
+I have reusable setups for API calls. @src/lib/api/util has my reusable setup. Try not to override all the time.
 The set-up is flexible and can be used for most cases.
-If you need to do something different, talk to me about it. I want to keep the API calls consistent across the application, 
-but I am open to adjustments if there is a good reason for it. 
+If you need to do something different, talk to me about it. I want to keep the API calls consistent across the application,
+but I am open to adjustments if there is a good reason for it.
 The goal is to have a consistent and maintainable codebase, so any changes to the API setup should be made with that in mind.
 
 # component templates
-Use pipes instead of calling functions from the template. The only exception is when responding 
-to an event. For example, when a user clicks a button, you can call a function to handle that event. 
+Use pipes instead of calling functions from the template. The only exception is when responding
+to an event. For example, when a user clicks a button, you can call a function to handle that event.
 But for displaying data or transforming it for the template, use pipes.
 
 Use the `date` pipe bare (`{{ value | date }}`). `DATE_PIPE_DEFAULT_OPTIONS` in `app.config.ts` sets the format and the
@@ -51,10 +51,10 @@ Show an in-flight request with `<rts-loading-container [loading]="...">` wrapped
 Do not put `[loading]` on buttons.
 
 # Grids
-I prefer expanding a grid row for quick edits instead of navigating to a new page. 
+I prefer expanding a grid row for quick edits instead of navigating to a new page.
 This allows for a more seamless user experience and keeps the user in context.
-However, some forms are larger and may need a full page. I choose to hide the grid behind the form. 
-I use `@If` to conditionally show the grid or the form. 
+However, some forms are larger and may need a full page. I choose to hide the grid behind the form.
+I use `@If` to conditionally show the grid or the form.
 This way, I can easily switch between them without navigating away from the page.
 Add forms will typically be on such a new page. An example can be found:
 @src/lib/components/organization-level/retail/product-group/product-group-form
@@ -66,6 +66,24 @@ If an enum exists, use it. This makes the code more maintainable and less error-
 The backend tends to break up data classes into response and create/update dtos. However, we keep
 it simple on the frontend and just use one type for both. This is because the frontend often needs to handle both cases in the same component,
 and having separate types can lead to unnecessary complexity.
+
+# Wording
+Our users run small businesses: a cashier, a shop owner, a stock clerk. Every label, hint, button, empty state and
+error is written for them, in the words they use at the till, not the words we use in the code.
+- Say what happened and what to do next. "This change has not taken effect yet, so you can still delete it" is good.
+  "Only a default that has not started yet can be deleted" is not: it still talks in our terms.
+- Tell a short story with real dates, not a rule. Say what the user did and when, where we are today, and what happens
+  next: "On 3 March you scheduled Zero rated to become the default tax category from 10 March. Today is 5 March, so it
+  takes effect in 5 days. If you delete this, Standard stays the default." Use the actual names and dates, and say how long is left ("in 5 days",
+  "tomorrow") instead of leaving the user to count. The same applies to refusals: say what stands in the way and since
+  when ("This change took effect on 10 March, so it can no longer be deleted.").
+- Reuse the words already on the screen for the same thing ("default tax category", not "the tax category products start
+  with"). Pick verbs that match the button: "Delete" removes, and "cancel" reads as closing the panel.
+- Keep software words off the screen: ids, enum names and codes, table, row, record, entity, payload, null, sync.
+  Show the product, tax, supplier or sale by name.
+- Before a destructive action, say why it is offered and what happens afterwards.
+- Short sentences, no blame, no "invalid". Tell them what is needed ("Choose a payable account"), not what they got wrong.
+- Show enums through their labels (`prettifyEnum` or the label the server sends), never the raw value.
 
 ### Comments
 - Gotchas only — never restate what the code already says.

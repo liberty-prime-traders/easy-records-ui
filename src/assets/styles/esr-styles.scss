@@ -44,6 +44,10 @@ button.p-button {
   background-color: theme.$globalBackground !important;
 }
 
+.filled-background-light {
+  background-color: theme.$globalBackgroundLight !important;
+}
+
 .expanded-row {
   background-color: theme.$expandedRowBackground !important;
 }
@@ -51,6 +55,8 @@ button.p-button {
 .expanded-sub-row {
   background-color: theme.$expandedSubRowBackground !important;
 }
+
+
 
 .scrollable {
   overflow: auto;
