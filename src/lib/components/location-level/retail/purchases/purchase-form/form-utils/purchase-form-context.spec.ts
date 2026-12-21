@@ -378,4 +378,53 @@ describe('PurchaseFormContext session state', () => {
     expect(request.updates).toEqual([])
     expect(request.removals).toEqual([{transientId: 'line-1'}])
   })
+
+  it('runs a new legacy purchase without session requests', () => {
+    purchaseFormContext.startLegacyPurchase()
+
+    expect(purchaseFormContext.isSessionMode()).toBe(false)
+    expect(purchaseFormContext.sessionStarted()).toBe(false)
+    expect(purchaseFormContext.purchaseForm.generalFields().value()).toMatchObject({
+      sessionBacked: false,
+      sessionStarted: false
+    })
+    expect(purchaseFormContext.purchaseForm.generalFields.dateOrdered().disabled()).toBe(false)
+    expect(purchaseFormContext.purchaseForm.generalFields.orderedById().disabled()).toBe(false)
+    expect(purchaseFormContext.canAddLines()).toBe(true)
+  })
+
+  it('adds, increments, edits and removes legacy lines locally', () => {
+    purchaseFormContext.startLegacyPurchase()
+
+    purchaseFormContext.addProductOrIncrementLine(productForPurchase(), 3)
+    expect(purchaseFormContext.purchaseLinesArray()).toEqual([
+      expect.objectContaining({
+        locationProductId: 'product-2',
+        quantityOrdered: 3,
+        unitCost: 4.5,
+        lineTotal: 13.5
+      })
+    ])
+    expect(purchaseFormContext.keysForLinesBeingEdited()).toEqual({'product:product-2': true})
+
+    purchaseFormContext.addProductOrIncrementLine(productForPurchase(), 2)
+    const incrementedLine = purchaseFormContext.purchaseLinesArray()[0]
+    expect(incrementedLine).toMatchObject({quantityOrdered: 5, lineTotal: 22.5})
+
+    purchaseFormContext.updatePurchaseLine({...incrementedLine, quantityOrdered: 7, unitCost: 5})
+    expect(purchaseFormContext.purchaseLinesArray()[0]).toMatchObject({
+      quantityOrdered: 7,
+      unitCost: 5,
+      lineTotal: 35
+    })
+
+    purchaseFormContext.removePurchaseLine(purchaseFormContext.purchaseLinesArray()[0])
+    expect(purchaseFormContext.purchaseLinesArray()).toEqual([])
+    expect(purchaseFormContext.getSavableFormValue()).toMatchObject({
+      linesToAdd: [],
+      linesToUpdate: [],
+      linesToRemove: []
+    })
+    expect(updatePurchaseLines).not.toHaveBeenCalled()
+  })
 })

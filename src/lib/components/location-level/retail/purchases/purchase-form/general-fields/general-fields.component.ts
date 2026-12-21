@@ -62,9 +62,11 @@ export class PurchaseFormGeneralFieldsComponent implements OnInit {
     const errors = new Set<string>()
     this.purchaseService.selectFailureMessages().forEach(msg => errors.add(msg))
     this.purchaseDeliveryService.selectFailureMessages().forEach(msg => errors.add(msg))
-    this.purchaseSessionService.selectFailureMessages().forEach(msg => errors.add(msg))
-    this.purchaseFormContext.saveDraftBlockers().forEach(msg => errors.add(msg))
-    this.purchaseFormContext.placeOrderBlockers().forEach(msg => errors.add(msg))
+    if (this.isSessionMode()) {
+      this.purchaseSessionService.selectFailureMessages().forEach(msg => errors.add(msg))
+      this.purchaseFormContext.saveDraftBlockers().forEach(msg => errors.add(msg))
+      this.purchaseFormContext.placeOrderBlockers().forEach(msg => errors.add(msg))
+    }
     return Array.from(errors)
   })
 

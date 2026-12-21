@@ -10,6 +10,7 @@ import {PurchaseSessionSummaryService} from '../../../../../../api/location-leve
 import {PurchaseSessionService} from '../../../../../../api/location-level/retail/purchase_session/purchase-session.service'
 import {parseError} from '../../../../../../utils/errors'
 import {PurchasesFilterState} from '../../purchases-filter/purchases-filter.state'
+import {PurchaseFlowModeService} from '../../purchase-flow-mode.service'
 import {PurchaseFormContext} from './purchase-form-context'
 import {PurchaseFormMode} from './purchase-form-mode.enum'
 
@@ -17,6 +18,7 @@ import {PurchaseFormMode} from './purchase-form-mode.enum'
 export class PurchaseFormNavigator {
 
   private readonly formContext = inject(PurchaseFormContext)
+  private readonly purchaseFlowModeService = inject(PurchaseFlowModeService)
   private readonly purchaseSessionService = inject(PurchaseSessionService)
   private readonly purchaseSessionSummaryService = inject(PurchaseSessionSummaryService)
   private readonly purchaseService = inject(PurchaseService)
@@ -30,6 +32,11 @@ export class PurchaseFormNavigator {
 
   openForNewPurchase() {
     this._formOpenedFromPicker.set(false)
+    if (!this.purchaseFlowModeService.isSessionFlow()) {
+      this.formContext.startLegacyPurchase()
+      this._mode.set(PurchaseFormMode.FORM)
+      return
+    }
     this.formContext.loadSession(defaultPurchaseSession())
     this._mode.set(PurchaseFormMode.FORM)
     this.purchaseSessionSummaryService.getMySessions({
@@ -60,6 +67,7 @@ export class PurchaseFormNavigator {
   }
 
   openForCopyOfPurchase(sourcePurchaseId: EntityId) {
+    if (!this.purchaseFlowModeService.isSessionFlow()) return
     this.purchaseSessionService.startNewSession({copyFromPurchaseId: sourcePurchaseId}, {
       onSuccess: session => {
         this._formOpenedFromPicker.set(false)

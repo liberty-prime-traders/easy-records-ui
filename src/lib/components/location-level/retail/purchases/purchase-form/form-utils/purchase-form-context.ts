@@ -52,6 +52,7 @@ export class PurchaseFormContext {
 
   private readonly originalPurchase = signal<Purchase | null>(null)
   private readonly _purchaseSession = signal<PurchaseSession>(defaultPurchaseSession())
+  private readonly sessionFlowActive = signal(false)
   readonly purchaseSession = this._purchaseSession.asReadonly()
   readonly formIsVisible = signal(false)
 
@@ -62,7 +63,7 @@ export class PurchaseFormContext {
   })
 
   readonly purchaseLinesArray = computed(() => this.purchaseForm.purchaseLines().value())
-  readonly isSessionMode = computed(() => this.originalPurchase() === null)
+  readonly isSessionMode = computed(() => this.sessionFlowActive())
   readonly purchaseStatus = computed(() =>
     this.originalPurchase()?.purchaseStatus ?? this._purchaseSession().purchaseStatus
   )
@@ -95,15 +96,18 @@ export class PurchaseFormContext {
 
   readonly sessionStarted = computed(() => !!this._purchaseSession().id)
   readonly canAddLines = computed(() =>
-    this.isSessionMode() && this.sessionStarted() && this._purchaseSession().uiOptions.canAddLines
+    this.isSessionMode()
+      ? this.sessionStarted() && this._purchaseSession().uiOptions.canAddLines
+      : this.isDraftOrNew()
   )
   readonly canEditLines = computed(() =>
-    this.isSessionMode() && this.sessionStarted() && this._purchaseSession().uiOptions.canEditLines
+    this.isSessionMode()
+      ? this.sessionStarted() && this._purchaseSession().uiOptions.canEditLines
+      : this.isDraftOrNew()
   )
-  readonly canCopyPurchase = computed(() => {
-    if (this.isSessionMode()) return !!this._purchaseSession().purchaseId
-    return !!this.originalPurchase()?.id
-  })
+  readonly canCopyPurchase = computed(() =>
+    this.isSessionMode() && !!this._purchaseSession().purchaseId
+  )
   readonly canDiscardUnsavedSession = computed(() =>
     this.isSessionMode() && this.sessionStarted() && !this._purchaseSession().purchaseId
   )
@@ -144,8 +148,10 @@ export class PurchaseFormContext {
     if (purchase) {
       this.formIsVisible.set(true)
       this.originalPurchase.set(purchase)
+      this.sessionFlowActive.set(false)
       this._purchaseSession.set(defaultPurchaseSession())
       this.clearScans()
+      this.purchaseActivityService.clear()
       this.purchaseForm().reset(PurchaseFormDefinition.convertToFormModel(purchase, this.zonedDatesService))
       this.clearLineChangesOutsideTheForm()
     }
@@ -162,6 +168,7 @@ export class PurchaseFormContext {
     this.sendingPausedAfterFailure.set(false)
     this.formIsVisible.set(true)
     this.originalPurchase.set(null)
+    this.sessionFlowActive.set(true)
     this._purchaseSession.set(session)
     this.purchaseForm().reset(PurchaseFormDefinition.convertSessionToFormModel(session, this.zonedDatesService))
     this.clearLineChangesOutsideTheForm()
@@ -174,6 +181,17 @@ export class PurchaseFormContext {
 
   startNewPurchase() {
     this.loadSession(defaultPurchaseSession())
+  }
+
+  startLegacyPurchase() {
+    this.formIsVisible.set(true)
+    this.originalPurchase.set(null)
+    this.sessionFlowActive.set(false)
+    this._purchaseSession.set(defaultPurchaseSession())
+    this.clearScans()
+    this.purchaseActivityService.clear()
+    this.purchaseForm().reset(PurchaseFormDefinition.createDefaultPurchaseFormModel())
+    this.clearLineChangesOutsideTheForm()
   }
 
   hideForm() {
@@ -228,19 +246,35 @@ export class PurchaseFormContext {
         quantityOrdered: existingLine.quantityOrdered + quantity
       })
       this.replaceLine(incrementedLine)
-      this.sendLineRequest()
-    } else {
-      this.sendLineRequest({newProduct: productForPurchase, newProductQuantity: quantity})
+      if (this.isSessionMode()) {
+        this.sendLineRequest()
+      }
+      return
     }
+    if (this.isSessionMode()) {
+      this.sendLineRequest({newProduct: productForPurchase, newProductQuantity: quantity})
+      return
+    }
+    const gridPriority = this.purchaseLinesArray()
+      .reduce((highest, line) => Math.max(highest, line.gridPriority), 0) + 1
+    const newLine = PurchaseLineFormDefinition.withQuantitiesRecalculated({
+      ...PurchaseLineFormDefinition.createFromProduct(productForPurchase, gridPriority),
+      quantityOrdered: quantity
+    })
+    this.purchaseForm.purchaseLines().value.update(lines => [...lines, newLine])
+    this.purchaseForm.purchaseLines().markAsDirty()
+    this.keysForLinesBeingEdited.update(keys => ({...keys, [newLine.rowKey]: true}))
   }
 
   updatePurchaseLine(line: PurchaseLineFormDefinition.PurchaseLineModel) {
     this.replaceLine(PurchaseLineFormDefinition.withQuantitiesRecalculated(line))
-    this.sendLineRequest()
+    if (this.isSessionMode()) {
+      this.sendLineRequest()
+    }
   }
 
   removePurchaseLine(line: PurchaseLineFormDefinition.PurchaseLineModel) {
-    if (line.identity) {
+    if (this.isSessionMode() && line.identity) {
       this.sendLineRequest({removedIdentity: line.identity})
       return
     }

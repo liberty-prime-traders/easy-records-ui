@@ -43,7 +43,7 @@ export namespace PurchaseGeneralFieldsFormDefinition {
     createdBy: '',
     paymentStatus: PaymentStatus.UNPAID,
     orderedTotal: 0,
-    sessionBacked: true,
+    sessionBacked: false,
     sessionStarted: false
   })
 

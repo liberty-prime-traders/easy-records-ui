@@ -16,6 +16,7 @@ import {PrettifyEnumPipe} from '../../../../../utils/pipes/prettify-enum.pipe'
 import {AutoStretchDirective} from '../../../../reusable/auto-stretch.directive'
 import {EmptyRowComponent} from '../../../../reusable/empty-row/empty-row.component'
 import {PaymentStatusSeverityPipe} from '../../../../../api/cross-tier/payment-status-severity.pipe'
+import {PurchaseFlowModeService} from '../purchase-flow-mode.service'
 import {PurchaseFormNavigator} from '../purchase-form/form-utils/purchase-form-navigator'
 import {PurchaseStatusSeverityPipe} from '../purchase-status-severity.pipe'
 
@@ -40,6 +41,7 @@ import {PurchaseStatusSeverityPipe} from '../purchase-status-severity.pipe'
 export class PurchaseGridComponent {
   private readonly purchaseSearchResultService = inject(PurchaseSearchResultService)
   private readonly purchaseSessionService = inject(PurchaseSessionService)
+  private readonly purchaseFlowModeService = inject(PurchaseFlowModeService)
   private readonly navigator = inject(PurchaseFormNavigator)
 
   private readonly table = viewChild(Table)
@@ -62,7 +64,7 @@ export class PurchaseGridComponent {
   }
 
   onEditPurchase(purchase: PurchaseSearchResult) {
-    if (purchase.purchaseStatus === PurchaseStatus.DRAFT) {
+    if (this.purchaseFlowModeService.isSessionFlow() && purchase.purchaseStatus === PurchaseStatus.DRAFT) {
       this.navigator.openForEditPurchase(purchase.id)
     } else {
       this.navigator.openSavedPurchase(purchase)

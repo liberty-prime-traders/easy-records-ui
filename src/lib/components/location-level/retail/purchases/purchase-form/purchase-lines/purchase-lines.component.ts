@@ -1,5 +1,6 @@
 import {CurrencyPipe, NgClass} from '@angular/common'
-import {Component, computed, inject, viewChild} from '@angular/core'
+import {HttpErrorResponse} from '@angular/common/http'
+import {Component, computed, effect, inject, signal, untracked, viewChild} from '@angular/core'
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
 import {FormsModule} from '@angular/forms'
 import {EntityId} from '@ngrx/signals/entities'
@@ -10,6 +11,12 @@ import {InputNumber} from 'primeng/inputnumber'
 import {Select} from 'primeng/select'
 import {TableModule} from 'primeng/table'
 import {ProductForPurchase} from '../../../../../../api/location-level/retail/product-lookup/product-for-purchase.model'
+import {
+  PurchaseBarcodeScans
+} from '../../../../../../api/location-level/retail/product-lookup/purchase-barcode-scans.model'
+import {
+  PurchaseBarcodeScanService
+} from '../../../../../../api/location-level/retail/product-lookup/purchase-barcode-scan.service'
 import {PurchaseLineCancelDto} from '../../../../../../api/location-level/retail/purchase/purchase.model'
 import {PurchaseService} from '../../../../../../api/location-level/retail/purchase/purchase.service'
 import {
@@ -29,7 +36,12 @@ import {
   UnitConversionGraphService
 } from '../../../../../../api/organization-level/retail/unit-conversion/unit-conversion-graph.service'
 import {RoundNumbersPipe} from '../../../../../../utils/pipes/round-numbers.pipe'
-import {unregisteredBarcodeScansOf} from '../../../../../reusable/barcode-scan/scanned-barcodes'
+import {parseError} from '../../../../../../utils/errors'
+import {
+  barcodesWithinOneRequest,
+  normalizeScannedBarcode,
+  unregisteredBarcodeScansOf
+} from '../../../../../reusable/barcode-scan/scanned-barcodes'
 import {EmptyRowComponent} from '../../../../../reusable/empty-row/empty-row.component'
 import {FormFieldLayout} from '../../../../../reusable/form-field/form-field-layout'
 import {
@@ -70,10 +82,23 @@ export class PurchaseLinesComponent {
 
   private readonly purchaseFormContext = inject(PurchaseFormContext)
   private readonly purchaseService = inject(PurchaseService)
+  private readonly purchaseBarcodeScanService = inject(PurchaseBarcodeScanService)
   private readonly unitConversionGraphService = inject(UnitConversionGraphService)
   private readonly moduleService = inject(ModuleService)
   protected readonly barcodeScanningGranted = computed(() => this.moduleService.has(Module.BARCODE_SCANNING))
   private readonly messageService = inject(MessageService)
+
+  private readonly scannedProductLoading = this.purchaseBarcodeScanService.selectLoading
+  private readonly legacyHeldScans = signal<string[]>([])
+  private readonly legacySendingPausedAfterFailure = signal(false)
+  private readonly sendLegacyHeldScansWhenIdle = effect(() => {
+    if (!this.purchaseFormContext.isSessionMode()
+      && this.legacyHeldScans().length > 0
+      && !this.legacySendingPausedAfterFailure()
+      && !this.scannedProductLoading()) {
+      untracked(() => this.sendLegacyHeldScans())
+    }
+  })
 
   private readonly scannedBarcodeRegistration = viewChild(ScannedBarcodeRegistrationComponent)
   readonly registrationIsOpen = computed(() => this.scannedBarcodeRegistration()?.isOpen() ?? false)
@@ -140,7 +165,44 @@ export class PurchaseLinesComponent {
   }
 
   holdScan(barcodeValue: string) {
-    this.purchaseFormContext.holdScan(barcodeValue)
+    if (this.purchaseFormContext.isSessionMode()) {
+      this.purchaseFormContext.holdScan(barcodeValue)
+      return
+    }
+    this.legacySendingPausedAfterFailure.set(false)
+    this.legacyHeldScans.update(heldScans => [...heldScans, normalizeScannedBarcode(barcodeValue)])
+  }
+
+  private sendLegacyHeldScans() {
+    const sentBarcodeValues = barcodesWithinOneRequest(this.legacyHeldScans())
+    this.legacyHeldScans.update(heldScans => heldScans.slice(sentBarcodeValues.length))
+    this.purchaseBarcodeScanService.findScannedProducts(sentBarcodeValues, {
+      onSuccess: scans => this.applyLegacyScans(sentBarcodeValues, scans),
+      onFail: error => this.holdLegacyForRetry(sentBarcodeValues, error)
+    })
+  }
+
+  private applyLegacyScans(sentBarcodeValues: string[], scans: PurchaseBarcodeScans) {
+    const productsByBarcodeValue = new Map(scans.foundProducts.map(scannedProduct =>
+      [scannedProduct.barcodeValue, scannedProduct.productForPurchase]
+    ))
+    sentBarcodeValues.forEach(barcodeValue => {
+      const productForPurchase = productsByBarcodeValue.get(barcodeValue)
+      if (productForPurchase) {
+        this.purchaseFormContext.addProductOrIncrementLine(productForPurchase)
+      }
+    })
+    this.reportRefusedScans({refusedBarcodes: scans.refusedBarcodes, sentBarcodeValues})
+  }
+
+  private holdLegacyForRetry(sentBarcodeValues: string[], error: HttpErrorResponse) {
+    this.legacyHeldScans.update(heldScans => [...sentBarcodeValues, ...heldScans])
+    this.legacySendingPausedAfterFailure.set(true)
+    this.messageService.add({
+      severity: 'error',
+      summary: 'Scanned barcodes are waiting',
+      detail: `${parseError(error).join(' ')} They are looked up again with the next scan.`
+    })
   }
 
   registerScannedBarcode(productForPurchase: ProductForPurchase) {
