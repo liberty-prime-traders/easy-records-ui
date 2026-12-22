@@ -1,7 +1,8 @@
-import {Component, inject, Input, model, OnInit, signal} from '@angular/core'
+import {Component, computed, effect, inject, Input, model, OnInit, output, signal, untracked} from '@angular/core'
 import {FormsModule} from '@angular/forms'
 import {form, FormField} from '@angular/forms/signals'
 import {TreeNode} from 'primeng/api'
+import {ButtonDirective} from 'primeng/button'
 import {Select} from 'primeng/select'
 import {TreeSelect} from 'primeng/treeselect'
 import {AccountTreesService} from '../../../../../api/organization-level/core/account-trees/account-trees.service'
@@ -13,16 +14,25 @@ import {TaxRecoveryType} from '../../../../../api/platform-level/tax-type/tax-re
 import {EnumToDropdownPipe} from '../../../../../utils/pipes/enum-to-dropdown.pipe'
 import {LibertyTreeNode} from '../../../../../utils/types/liberty-tree-node'
 import {BaseFormComponent} from '../../../../reusable/base-form.component'
-import {FormButtonsComponent} from '../../../../reusable/form-buttons/form-buttons.component'
+import {FormActionsDirective} from '../../../../reusable/form-actions/form-actions.directive'
+import {FormFeedbackComponent} from '../../../../reusable/form-actions/form-feedback.component'
+import {ResetActionDirective} from '../../../../reusable/form-actions/reset-action.directive'
+import {SaveActionDirective} from '../../../../reusable/form-actions/save-action.directive'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
+import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
 import {OrgTaxTypeEditFormDefinition} from './org-tax-type-edit-form.definition'
 
 @Component({
   selector: 'esr-org-tax-type-edit-form',
   templateUrl: 'org-tax-type-edit-form.component.html',
   imports: [
-    FormButtonsComponent,
+    ButtonDirective,
+    FormActionsDirective,
+    FormFeedbackComponent,
     FormFieldComponent,
+    ResetActionDirective,
+    SaveActionDirective,
+    LoadingContainerComponent,
     Select,
     FormField,
     EnumToDropdownPipe,
@@ -40,7 +50,7 @@ export class OrgTaxTypeEditFormComponent extends BaseFormComponent<OrgTaxTypeSer
   set orgJurisdictionTaxType(entity: OrgTaxType | null) {
     if (entity) {
       this.originalTaxType.set(entity)
-      this.formValue.set(OrgTaxTypeEditFormDefinition.convertToFormModel(entity))
+      this.editForm().reset(OrgTaxTypeEditFormDefinition.convertToFormModel(entity))
       this.selectedPayableNode.set(this.findOriginalPayableNode())
       this.selectedRecoverableNode.set(this.findOriginalRecoverableNode())
     }
@@ -50,7 +60,10 @@ export class OrgTaxTypeEditFormComponent extends BaseFormComponent<OrgTaxTypeSer
     OrgTaxTypeEditFormDefinition.defaultFormModel
   )
 
+  readonly closed = output<void>()
+
   private readonly originalTaxType = signal<OrgTaxType | null>(null)
+  readonly taxLabel = computed(() => this.originalTaxType()?.taxLabel)
   readonly editForm = form(this.formValue, OrgTaxTypeEditFormDefinition.formSchema)
   readonly fieldMap = OrgTaxTypeEditFormDefinition.fieldMap
   readonly OrgTaxTypeStatus = OrgTaxTypeStatus
@@ -62,6 +75,19 @@ export class OrgTaxTypeEditFormComponent extends BaseFormComponent<OrgTaxTypeSer
 
   readonly selectedPayableNode = model<TreeNode<Account> | null>()
   readonly selectedRecoverableNode = model<TreeNode<Account> | null>()
+
+  constructor() {
+    super()
+    effect(() => {
+      this.payableAccounts()
+      this.recoverableAccounts()
+      untracked(() => {
+        if (this.editForm().dirty()) return
+        this.selectedPayableNode.set(this.findOriginalPayableNode())
+        this.selectedRecoverableNode.set(this.findOriginalRecoverableNode())
+      })
+    })
+  }
 
   override ngOnInit() {
     super.ngOnInit()

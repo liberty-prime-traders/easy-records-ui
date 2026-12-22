@@ -52,11 +52,6 @@ export class LibertyAccessService {
     )
   }
 
-  clear(): void {
-    this._libertyPermissions.set([])
-    this.loadedForOrganizationId = null
-  }
-
   private startActivityTracking(): void {
     if (this.trackingStarted) return
     this.trackingStarted = true

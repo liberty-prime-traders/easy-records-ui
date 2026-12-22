@@ -1,5 +1,6 @@
 import {disabled, required, schema} from '@angular/forms/signals'
 import {CalculationMethod} from '../../../../../api/platform-level/tax-type/calculation-method.enum'
+import {TaxCategory} from '../../../../../api/platform-level/tax-type/tax-category.enum'
 import {TaxRate} from '../../../../../api/organization-level/core/tax-rate/tax-rate.model'
 import {toLocaleDateString} from '../../../../../utils/dates'
 
@@ -7,6 +8,7 @@ export namespace TaxRateAddFormDefinition {
 
   export interface TaxRateAddFormModel {
     orgJurisdictionTaxTypeId: string
+    taxCategory: TaxCategory | null
     name: string
     ratePercentage: number | null
     rateFlatAmount: number | null
@@ -19,6 +21,7 @@ export namespace TaxRateAddFormDefinition {
 
   export const fieldMap = new Map<keyof TaxRateAddFormModel, string>([
     ['orgJurisdictionTaxTypeId', 'Tax Type'],
+    ['taxCategory', 'Tax Category'],
     ['name', 'Name'],
     ['ratePercentage', 'Rate Percentage'],
     ['rateFlatAmount', 'Flat Rate Amount'],
@@ -30,6 +33,7 @@ export namespace TaxRateAddFormDefinition {
 
   export const defaultFormModel: TaxRateAddFormModel = {
     orgJurisdictionTaxTypeId: '',
+    taxCategory: null,
     name: '',
     ratePercentage: null,
     rateFlatAmount: null,
@@ -73,6 +77,7 @@ export namespace TaxRateAddFormDefinition {
 
   export const convertToBackendModel = (formValue: TaxRateAddFormModel): Partial<TaxRate> => ({
     orgJurisdictionTaxTypeId: formValue.orgJurisdictionTaxTypeId,
+    taxCategory: formValue.taxCategory ?? undefined,
     name: formValue.name,
     ratePercentage: formValue.ratePercentage ?? undefined,
     rateFlatAmount: formValue.rateFlatAmount ?? undefined,

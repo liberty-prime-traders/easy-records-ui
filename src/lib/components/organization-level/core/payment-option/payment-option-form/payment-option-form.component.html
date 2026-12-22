@@ -23,6 +23,12 @@
     <input id="description" class="flex-grow-1" pInputText [formField]="paymentOptionForm.description"/>
   </esr-form-field>
 
+  @if (isSalesHeldAtAnyLocation()) {
+    <esr-form-field label="Accepted at Point of Sale" for="acceptedAtPointOfSale">
+      <p-checkbox id="acceptedAtPointOfSale" [formField]="paymentOptionForm.acceptedAtPointOfSale" [binary]="true"/>
+    </esr-form-field>
+  }
+
   <esr-forms-buttons [disableReset]="!paymentOptionForm().dirty()"
                      [disableSave]="paymentOptionForm().invalid() || !paymentOptionForm().dirty()"
                      [hideDelete]="!originalPaymentOption()?.id"

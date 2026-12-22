@@ -1,6 +1,8 @@
 import {HttpClient, HttpErrorResponse} from '@angular/common/http'
 import {inject} from '@angular/core'
 import {EntityId} from '@ngrx/signals/entities'
+import {isNil} from 'lodash-es'
+import {LibertyDeclaredTypes} from '../../../utils/types/liberty-declared-types'
 import {defer, finalize, Observable, Subscription} from 'rxjs'
 import {catchError, first, tap} from 'rxjs/operators'
 import {ApiCallbacks} from './api-callbacks'
@@ -44,7 +46,10 @@ export abstract class BaseService<RESPONSE extends BaseModel, PAYLOAD = Partial<
 
   deleteRequest(apiRequest: ApiRequest<PAYLOAD, RESPONSE>): Subscription | undefined {
     if (!apiRequest.id) return
-    const subscription = this.whenSessionReady(apiRequest.config, () => this.sendDelete(apiRequest)).subscribe()
+    const subscription = this.whenSessionReady(
+      apiRequest.config,
+      () => this.sendDelete(apiRequest)
+    ).subscribe()
     return this.captureInFlight('DELETE', subscription)
   }
 
@@ -110,7 +115,13 @@ export abstract class BaseService<RESPONSE extends BaseModel, PAYLOAD = Partial<
     }).pipe(
       first(),
       tap((response) => {
-        this.finishDeletingWithSuccess(apiRequest.id!)
+        const serverAnswersWithRecords = this.resolveApiRequestConfig(apiRequest.config).upsertResponseOnDelete
+        if (serverAnswersWithRecords) {
+          this.finishSavingWithSuccess(response, {config: {...apiRequest.config, upsertOnSuccess: true}})
+        }
+        if (!serverAnswersWithRecords || !this.responseKeepsRecord(response, apiRequest.id!)) {
+          this.finishDeletingWithSuccess(apiRequest.id!)
+        }
         apiRequest.callbacks?.onSuccess?.(response)
       }),
       catchError((error: HttpErrorResponse) => {
@@ -120,4 +131,10 @@ export abstract class BaseService<RESPONSE extends BaseModel, PAYLOAD = Partial<
       finalize(() => this.finalizeApiRequest())
     )
   }
+
+  private responseKeepsRecord(response: LibertyDeclaredTypes.OrPaginated<RESPONSE>, id: EntityId): boolean {
+    const records: RESPONSE[] = [this.prepareResponse(response)].flat()
+    return records.some(record => !isNil(record) && String(this.store.selectId(record)) === String(id))
+  }
+
 }

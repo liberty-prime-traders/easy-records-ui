@@ -17,7 +17,9 @@
 
   } @else {
     <div class="pl-1">
-      <button pButton (click)="showMenu.set(true)" size="small" severity="secondary"><i class="pi pi-bars"></i></button>
+      <button pButton (click)="showMenu.set(true)" size="small" severity="secondary">
+        <i class="pi pi-bars"></i>
+      </button>
     </div>
   }
 
@@ -26,6 +28,7 @@
           esrAutoStretch="organization-dashboard-card"
           [padding]="0">
     <router-outlet />
+    <div class="h-3rem"></div>
   </p-card>
 </div>
 

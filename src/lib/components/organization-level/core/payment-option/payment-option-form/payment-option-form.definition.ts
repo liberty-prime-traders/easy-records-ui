@@ -8,19 +8,22 @@ export namespace PaymentOptionFormDefinition {
     name: string
     description: string
     accountCode: string
+    acceptedAtPointOfSale: boolean
   }
 
   export const fieldMap = new Map<keyof PaymentOptionFormModel, string>([
     ['name', 'Name'],
     ['description', 'Description'],
-    ['accountCode', 'Account Code']
+    ['accountCode', 'Account Code'],
+    ['acceptedAtPointOfSale', 'Accepted at Point of Sale']
   ])
 
   export const defaultFormModel: PaymentOptionFormModel = {
     id: '',
     name: '',
     description: '',
-    accountCode: ''
+    accountCode: '',
+    acceptedAtPointOfSale: true
   }
 
   export const formSchema = schema<PaymentOptionFormModel>((path) => {
@@ -32,13 +35,15 @@ export namespace PaymentOptionFormDefinition {
     id: entity?.id as string ?? '',
     name: entity?.name ?? '',
     description: entity?.description ?? '',
-    accountCode: entity?.accountCode ?? ''
+    accountCode: entity?.accountCode ?? '',
+    acceptedAtPointOfSale: entity?.acceptedAtPointOfSale ?? true
   })
 
   export const convertToBackendModel = (formValue: PaymentOptionFormModel): Partial<PaymentOption> => ({
     id: formValue.id,
     name: formValue.name,
     description: formValue.description,
-    accountCode: formValue.accountCode
+    accountCode: formValue.accountCode,
+    acceptedAtPointOfSale: formValue.acceptedAtPointOfSale
   })
 }

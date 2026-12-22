@@ -16,6 +16,7 @@ export class DeleteActionComponent {
   readonly label = input('Delete')
   readonly warning = input('Are you sure you want to delete this record?')
   readonly inProgressMessage = input('Deleting...')
+  readonly disabled = input(false)
   readonly confirmed = output<void>()
 
   readonly confirmationIsActive = signal(false)

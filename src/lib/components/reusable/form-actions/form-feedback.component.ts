@@ -22,4 +22,10 @@ export class FormFeedbackComponent {
       ? this.formActions.failureMessages() ?? []
       : []
   )
+
+  readonly visibleFailureMessageParts = computed(() =>
+    this.formActions.visibleProcessingStatus() === ProcessingStatus.FAILURE
+      ? this.formActions.failureMessageParts()
+      : undefined
+  )
 }

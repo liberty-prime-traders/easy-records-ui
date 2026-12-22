@@ -6,6 +6,7 @@ import {TaxTrigger} from './tax-trigger.enum'
 
 
 export interface TaxType extends BaseModel {
+  code?: string
   name?: string
   description?: string
   calculationMethod: CalculationMethod

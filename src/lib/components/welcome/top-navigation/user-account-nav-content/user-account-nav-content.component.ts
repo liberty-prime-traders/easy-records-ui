@@ -1,6 +1,5 @@
 import {Component, effect, inject, signal} from '@angular/core'
 import {FormsModule} from '@angular/forms'
-import {Router} from '@angular/router'
 import {Avatar} from 'primeng/avatar'
 import {ButtonDirective} from 'primeng/button'
 import {Divider} from 'primeng/divider'
@@ -28,7 +27,6 @@ import {LocalStorageKey} from '../../../../utils/types/local-storage-key.enum'
 })
 export class UserAccountNavContentComponent {
   readonly userContextService = inject(UserContextService)
-  private readonly router = inject(Router)
   private readonly localStorageService = inject(LocalStorageService)
 
   readonly TIMEZONES = TIMEZONES
@@ -40,8 +38,7 @@ export class UserAccountNavContentComponent {
   )
 
   logout() {
-    this.userContextService.signOut()
-    this.router.navigateByUrl('/').then()
+    this.userContextService.signOut('/')
   }
 
   private readonly updateDarkMode = effect(() => {

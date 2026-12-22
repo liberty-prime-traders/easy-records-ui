@@ -7,4 +7,5 @@ export interface PaymentOption extends BaseModel{
   description?: string
   accountCode?: string
   linkedAccount?: string
+  acceptedAtPointOfSale?: boolean
 }
