@@ -8,6 +8,7 @@
 @if (formActions.signalForm().dirty()) {
   <esr-error-summary [signalFormErrors]="formActions.signalForm().errorSummary()"
                      [fieldMap]="formActions.fieldMap()"
-                     [regularErrorMessages]="visibleFailureMessages()">
+                     [regularErrorMessages]="visibleFailureMessages()"
+                     [messageParts]="visibleFailureMessageParts()">
   </esr-error-summary>
 }

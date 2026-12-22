@@ -7,6 +7,7 @@ import {DatePicker} from 'primeng/datepicker'
 import {Panel} from 'primeng/panel'
 import {Select} from 'primeng/select'
 import {TableModule} from 'primeng/table'
+import {Tag} from 'primeng/tag'
 import {OrgTaxType} from '../../../../../api/organization-level/core/org-tax-type/org-tax-type.model'
 import {DefaultCategoryStatus} from '../../../../../api/organization-level/core/org-tax-type-default-category/default-category-status.enum'
 import {OrgTaxTypeCategoryService} from '../../../../../api/organization-level/core/org-tax-type-category/org-tax-type-category.service'
@@ -24,6 +25,7 @@ import {ResetActionDirective} from '../../../../reusable/form-actions/reset-acti
 import {SaveActionDirective} from '../../../../reusable/form-actions/save-action.directive'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
 import {LoadingContainerComponent} from '../../../../reusable/loading-container/loading-container.component'
+import {CurrentRateLabelPipe} from '../../../../../utils/pipes/current-rate-label.pipe'
 import {PrettifyEnumPipe} from '../../../../../utils/pipes/prettify-enum.pipe'
 import {TaxCategoryUsedByLabelPipe} from './tax-category-used-by-label.pipe'
 import {OrgTaxTypeDefaultCategoryDefinition} from './org-tax-type-default-category.definition'
@@ -36,6 +38,7 @@ const labelFor = (taxCategory: string): string => TaxCategoryOptions.find(option
   imports: [
     ButtonDirective,
     DatePicker,
+    CurrentRateLabelPipe,
     DatePipe,
     DaysUntilPipe,
     DeleteActionComponent,
@@ -50,6 +53,7 @@ const labelFor = (taxCategory: string): string => TaxCategoryOptions.find(option
     SaveActionDirective,
     Select,
     TableModule,
+    Tag,
     NullSafePipe,
     PrecedingDefaultPipe,
     TaxCategoryUsedByLabelPipe,
@@ -77,8 +81,12 @@ export class OrgTaxTypeDefaultCategoryComponent extends BaseFormComponent<OrgTax
 
   readonly taxCategoryOptions = computed(() =>
     this.orgTaxTypeCategories()
-      .filter(orgTaxTypeCategory => !orgTaxTypeCategory.endDate)
+      .filter(orgTaxTypeCategory => orgTaxTypeCategory.offered)
       .map(orgTaxTypeCategory => ({value: orgTaxTypeCategory.taxCategory, label: labelFor(orgTaxTypeCategory.taxCategory)}))
+  )
+
+  readonly defaultRateIsMissing = computed(() =>
+    this.history().some(row => row.status === DefaultCategoryStatus.CURRENT && row.rateIsMissing)
   )
 
   readonly hasSingleSupportedTaxCategory = computed(() => {

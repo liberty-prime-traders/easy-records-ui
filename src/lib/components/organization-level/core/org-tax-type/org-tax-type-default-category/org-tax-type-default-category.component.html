@@ -6,6 +6,9 @@
         <div class="flex justify-content-between align-items-center w-full">
           <div class="flex align-items-center gap-2">
           <span class="font-bold">Default Tax Category</span>
+          @if (defaultRateIsMissing()) {
+            <p-tag value="No rate configured" severity="warn"/>
+          }
         </div>
           @if (!hasSingleSupportedTaxCategory()) {
             <button pButton rounded
@@ -40,7 +43,8 @@
              [signalForm]="defaultCategoryForm()"
              [processingStatus]="processingStatus()"
              [fieldMap]="fieldMap"
-             [failureMessages]="failureMessages()">
+             [failureMessages]="failureMessages()"
+             [failureMessageParts]="failureMessageParts()">
 
           <esr-form-field [required]="true" label="Tax Category" for="defaultTaxCategory">
             <p-select id="defaultTaxCategory"
@@ -51,7 +55,10 @@
                       [formField]="defaultCategoryForm.taxCategory"
                       placeholder="Select a Tax Category">
             </p-select>
-            <small class="text-color-secondary">Used for every product that does not have its own setting.</small>
+            <small class="text-color-secondary">
+              Used for every product that does not have its own setting.
+              Standard and Reduced are listed once you add a rate for them under Tax Rates.
+            </small>
           </esr-form-field>
 
           <esr-form-field [required]="true" label="Starts on" for="defaultStartsOn">
@@ -119,7 +126,8 @@
                      [signalForm]="defaultCategoryForm()"
                      [processingStatus]="processingStatus()"
                      [fieldMap]="fieldMap"
-                     [failureMessages]="failureMessages()">
+                     [failureMessages]="failureMessages()"
+                     [failureMessageParts]="failureMessageParts()">
                   @let earlierDefault = row | precedingDefault : history();
                   <p class="mt-0 text-color-secondary">
                     You scheduled <b>{{ row.taxCategoryLabel }}</b> to become the default tax category
@@ -161,6 +169,7 @@
       <ng-template #header>
         <tr>
           <th>Category</th>
+          <th>Current Rate</th>
           <th>Used by</th>
         </tr>
       </ng-template>
@@ -168,12 +177,13 @@
       <ng-template #body let-row>
         <tr>
           <td>{{ row.taxCategory | prettifyEnum }}</td>
+          <td>{{ row | currentRateLabel }}</td>
           <td>{{ row | taxCategoryUsedByLabel }}</td>
         </tr>
       </ng-template>
 
       <ng-template #emptymessage>
-        <tr><td colspan="2">No tax categories.</td></tr>
+        <tr><td colspan="3">No tax categories.</td></tr>
       </ng-template>
     </p-table>
   </p-panel>

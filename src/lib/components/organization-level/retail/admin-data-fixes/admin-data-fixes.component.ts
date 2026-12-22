@@ -35,7 +35,7 @@ export class AdminDataFixesComponent {
       fix: AdminDataFix.ORG_TAX_TYPE_DEFAULT_CATEGORY_BACKFILL,
       title: 'Tax Type Defaults',
       description: 'Tax types added before default tax categories existed have no default. This gives each of them ' +
-        'a Standard default starting on the day the tax type was added. Tax types that already have a default ' +
+        'a Standard default that starts today. Tax types that already have a default ' +
         'are skipped, so it is safe to run again.',
       buttonLabel: 'Set Tax Type Defaults',
       successDetail: 'Tax type defaults set',

@@ -1,12 +1,16 @@
 import {Component, computed, effect, inject, input, signal} from '@angular/core'
 import {form, FormField} from '@angular/forms/signals'
+import {ButtonDirective} from 'primeng/button'
 import {DatePicker} from 'primeng/datepicker'
 import {InputText} from 'primeng/inputtext'
 import {TaxRateService} from '../../../../../api/organization-level/core/tax-rate/tax-rate.service'
 import {TaxRate} from '../../../../../api/organization-level/core/tax-rate/tax-rate.model'
 import {minDateFrom} from '../../../../../utils/dates'
 import {BaseFormComponent} from '../../../../reusable/base-form.component'
-import {FormButtonsComponent} from '../../../../reusable/form-buttons/form-buttons.component'
+import {FormActionsDirective} from '../../../../reusable/form-actions/form-actions.directive'
+import {FormFeedbackComponent} from '../../../../reusable/form-actions/form-feedback.component'
+import {ResetActionDirective} from '../../../../reusable/form-actions/reset-action.directive'
+import {SaveActionDirective} from '../../../../reusable/form-actions/save-action.directive'
 import {FormFieldComponent} from '../../../../reusable/form-field/form-field.component'
 import {TaxRateEditFormDefinition} from './tax-rate-edit-form.definition'
 
@@ -14,7 +18,11 @@ import {TaxRateEditFormDefinition} from './tax-rate-edit-form.definition'
   selector: 'esr-tax-rate-edit-form',
   templateUrl: 'tax-rate-edit-form.component.html',
   imports: [
-    FormButtonsComponent,
+    ButtonDirective,
+    FormActionsDirective,
+    FormFeedbackComponent,
+    ResetActionDirective,
+    SaveActionDirective,
     FormFieldComponent,
     FormField,
     InputText,
