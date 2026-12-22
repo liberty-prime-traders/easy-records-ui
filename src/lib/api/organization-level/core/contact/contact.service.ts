@@ -1,4 +1,5 @@
 import {computed, Injectable} from '@angular/core'
+import {LibertyCollections} from '../../../../utils/collections'
 import {ContactType} from './contact-type.enum'
 import {BaseService} from '../../../util/base-api/base.service'
 import {Contact} from './contact.model'
@@ -21,5 +22,11 @@ export class ContactService extends BaseService<Contact> {
 
   constructor(protected override readonly store: ContactStore) {
     super(store)
+  }
+
+  override sortBy(entityA: Contact, entityB: Contact): number {
+    const nameA = entityA.fullName ?? ''
+    const nameB = entityB.fullName ?? ''
+    return LibertyCollections.NATURAL_SORT.compare(nameA, nameB)
   }
 }

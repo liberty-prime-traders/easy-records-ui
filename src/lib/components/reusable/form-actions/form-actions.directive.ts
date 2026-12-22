@@ -1,5 +1,6 @@
 import {computed, Directive, input, linkedSignal, signal} from '@angular/core'
 import {FieldState} from '@angular/forms/signals'
+import {MessageParts} from '../../../utils/types/message-parts.model'
 import {FormAction} from '../../../utils/types/form-action.enum'
 import {ProcessingStatus} from '../../../utils/types/processing-status.enum'
 
@@ -17,6 +18,7 @@ export class FormActionsDirective {
   readonly processingStatus = input<ProcessingStatus | undefined | null>(ProcessingStatus.IDLE)
   readonly fieldMap = input<Map<string, string>>()
   readonly failureMessages = input<string[]>()
+  readonly failureMessageParts = input<MessageParts>()
   readonly saveInProgressMessage = input('Saving...')
   readonly successMessage = input('Success')
 

@@ -3,6 +3,8 @@ import {BaseModel} from '../api/util/base-api/base.model'
 
 export namespace LibertyCollections {
 
+  export const NATURAL_SORT = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'})
+
   export declare type OrArray<T> = T | T[]
 
   // some models don't carry a real id from the backend
