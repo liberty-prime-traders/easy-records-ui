@@ -16,7 +16,7 @@
           severity="danger"
           class="h-fit"
           (click)="confirmationIsActive.set(true)"
-          [disabled]="formActions.processingIsUnderway()">
+          [disabled]="formActions.processingIsUnderway() || disabled()">
     <i class="pi pi-trash"></i> {{ label() }}
   </button>
 }

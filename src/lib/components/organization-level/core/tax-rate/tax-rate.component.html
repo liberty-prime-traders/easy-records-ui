@@ -85,7 +85,8 @@
             <button pButton
                     rounded
                     severity="secondary"
-                    [disabled]="loading() || addingIsActive()"
+                    [disabled]="loading() || addingIsActive() || taxRate.parentIsActive === false"
+                    [attr.title]="taxRate.parentIsActive === false ? 'Activate this tax to change its rates.' : null"
                     [pRowToggler]="taxRate">
               <i [class]="expanded ? 'pi pi-times' : 'pi pi-pen-to-square'"></i>
             </button>
