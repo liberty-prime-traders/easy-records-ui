@@ -1,4 +1,10 @@
-<div class="flex flex-column gap-2 form-container filled-background">
+<div class="flex flex-column gap-2 form-container filled-background"
+     esrFormActions
+     [signalForm]="taxRateForm()"
+     [processingStatus]="processingStatus()"
+     [fieldMap]="fieldMap"
+     [failureMessages]="failureMessages()"
+     [failureMessageParts]="failureMessageParts()">
 
   <esr-form-field [required]="true" label="Tax Type" for="orgJurisdictionTaxTypeId">
     <p-select id="orgJurisdictionTaxTypeId"
@@ -11,6 +17,19 @@
               placeholder="Select tax type">
     </p-select>
   </esr-form-field>
+
+  @if (taxCategoryOptions().length) {
+    <esr-form-field label="Tax Category" for="taxCategory">
+      <p-select id="taxCategory"
+                class="flex-grow-1"
+                [options]="taxCategoryOptions()"
+                optionLabel="label"
+                optionValue="value"
+                [formField]="taxRateForm.taxCategory"
+                placeholder="Select tax category">
+      </p-select>
+    </esr-form-field>
+  }
 
   <esr-form-field [required]="true" label="Name" for="name">
     <input id="name" class="flex-grow-1" pInputText [formField]="taxRateForm.name"/>
@@ -77,15 +96,18 @@
     </p-checkbox>
   </esr-form-field>
 
-  <esr-forms-buttons [disableReset]="!taxRateForm().dirty()"
-                     [disableSave]="taxRateForm().invalid() || !taxRateForm().dirty()"
-                     [hideDelete]="true"
-                     [signalForm]="taxRateForm()"
-                     [fieldMap]="fieldMap"
-                     [processingStatus]="processingStatus()"
-                     [failureMessages]="failureMessages()"
-                     (save)="save()"
-                     (resetAction)="resetForm()">
-  </esr-forms-buttons>
+
+  <div class="flex justify-content-between gap-2">
+    <esr-form-feedback/>
+
+    <div class="flex justify-content-end gap-2">
+      <button pButton esrResetAction severity="secondary" (activated)="resetForm()">
+        <i class="pi pi-times"></i> Reset
+      </button>
+      <button pButton esrSaveAction severity="primary" (activated)="save()">
+        <i class="pi pi-check"></i> Save
+      </button>
+    </div>
+  </div>
 
 </div>

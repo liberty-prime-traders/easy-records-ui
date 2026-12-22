@@ -17,6 +17,7 @@ export abstract class ServiceFacade<RESPONSE extends BaseModel> {
   readonly selectAll: Signal<RESPONSE[]>
   readonly selectProcessingStatus
   readonly selectFailureMessages
+  readonly selectErrorMessageParts
   readonly selectCount: Signal<number>
 
   private readonly defaultApiRequestConfig: ApiRequestConfig = {
@@ -32,6 +33,7 @@ export abstract class ServiceFacade<RESPONSE extends BaseModel> {
     this.selectAll = computed(() => store.entities().sort(this.sortBy))
     this.selectProcessingStatus = store.processingStatus
     this.selectFailureMessages = store.failureMessages
+    this.selectErrorMessageParts = store.errorMessageParts
     this.selectCount = computed(() => this.selectAll().length)
   }
 

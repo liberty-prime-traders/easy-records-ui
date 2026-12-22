@@ -8,6 +8,7 @@ export abstract class BaseFormComponent<SERVICE extends BaseService<any, any>> i
 
   protected readonly processingStatus = computed(() => this.apiService.selectProcessingStatus())
   protected readonly failureMessages = computed(() => this.apiService.selectFailureMessages())
+  protected readonly failureMessageParts = computed(() => this.apiService.selectErrorMessageParts())
 
   ngOnInit() {
     this.apiService.resetProcessingStatus()

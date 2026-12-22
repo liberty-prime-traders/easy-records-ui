@@ -11,6 +11,9 @@ export interface OrgTaxTypeCategory extends BaseModel {
   taxCategory: TaxCategory
   startDate: string
   endDate?: string | null
+  offered: boolean
+  currentRatePercentage?: number | null
+  currentRateFlatAmount?: number | null
   currentDefault: boolean
   usedBy: TaxCategoryUsage[]
 }

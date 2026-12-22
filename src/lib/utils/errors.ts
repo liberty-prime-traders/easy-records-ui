@@ -1,4 +1,5 @@
 import {isNil} from 'lodash-es'
+import {MessageParts} from './types/message-parts.model'
 
 // The body may list the individual errors under the headline: plain strings, or objects carrying a message
 const addBodyMessages = (body: unknown, errorMessages: Set<string>) => {
@@ -35,3 +36,6 @@ export const parseError = (errorObj: any): string[] => {
 
   return Array.from(errorMessages)
 }
+
+export const parseMessageParts = (errorObj: any): MessageParts | undefined =>
+  errorObj?.error?.messageParts ?? undefined

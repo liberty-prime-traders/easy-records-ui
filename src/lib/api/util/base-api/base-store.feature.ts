@@ -11,7 +11,7 @@ import {
   upsertEntity,
   withEntities
 } from '@ngrx/signals/entities'
-import {parseError} from '../../../utils/errors'
+import {parseError, parseMessageParts} from '../../../utils/errors'
 import {ProcessingStatus} from '../../../utils/types/processing-status.enum'
 import {BaseModel} from './base.model'
 import {BaseState, createInitialState} from './base.state'
@@ -51,12 +51,12 @@ export const withBaseStore = <ENTITY extends BaseModel>(selectId: SelectEntityId
     },
 
     setError<T>(error: T) {
-      patchState(store, {failureMessages: parseError(error)})
+      patchState(store, {failureMessages: parseError(error), errorMessageParts: parseMessageParts(error)})
       this.setProcessingStatus(ProcessingStatus.FAILURE)
     },
 
     clearError() {
-      patchState(store, {failureMessages: []})
+      patchState(store, {failureMessages: [], errorMessageParts: undefined})
     },
 
     resetStore() {

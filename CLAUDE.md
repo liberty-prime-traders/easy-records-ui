@@ -32,8 +32,11 @@ Use pipes instead of calling functions from the template. The only exception is 
 to an event. For example, when a user clicks a button, you can call a function to handle that event.
 But for displaying data or transforming it for the template, use pipes.
 
-Use the `date` pipe bare (`{{ value | date }}`). `DATE_PIPE_DEFAULT_OPTIONS` in `app.config.ts` sets the format and the
-organization's timezone for the whole app, so never pass a format such as `'mediumDate'` to it.
+Use the `date` pipe bare (`{{ value | date }}`) for date-times. `DATE_PIPE_DEFAULT_OPTIONS` in `app.config.ts` sets the
+format and the organization's timezone for the whole app, so never pass a format string to it.
+A calendar date (a `yyyy-MM-dd` string with no time) takes a `DateFormat` value and an empty timezone
+(`{{ value | date: DateFormat.MEDIUM_DATE : '' }}`): the default format would add a time of day, and the default timezone
+would shift the day.
 
 Enum dropdowns have a pipe ( `enumToDropdown`) that transforms the enum into a dropdown format. This keeps the template clean and separates concerns.
 
@@ -68,22 +71,8 @@ it simple on the frontend and just use one type for both. This is because the fr
 and having separate types can lead to unnecessary complexity.
 
 # Wording
-Our users run small businesses: a cashier, a shop owner, a stock clerk. Every label, hint, button, empty state and
-error is written for them, in the words they use at the till, not the words we use in the code.
-- Say what happened and what to do next. "This change has not taken effect yet, so you can still delete it" is good.
-  "Only a default that has not started yet can be deleted" is not: it still talks in our terms.
-- Tell a short story with real dates, not a rule. Say what the user did and when, where we are today, and what happens
-  next: "On 3 March you scheduled Zero rated to become the default tax category from 10 March. Today is 5 March, so it
-  takes effect in 5 days. If you delete this, Standard stays the default." Use the actual names and dates, and say how long is left ("in 5 days",
-  "tomorrow") instead of leaving the user to count. The same applies to refusals: say what stands in the way and since
-  when ("This change took effect on 10 March, so it can no longer be deleted.").
-- Reuse the words already on the screen for the same thing ("default tax category", not "the tax category products start
-  with"). Pick verbs that match the button: "Delete" removes, and "cancel" reads as closing the panel.
-- Keep software words off the screen: ids, enum names and codes, table, row, record, entity, payload, null, sync.
-  Show the product, tax, supplier or sale by name.
-- Before a destructive action, say why it is offered and what happens afterwards.
-- Short sentences, no blame, no "invalid". Tell them what is needed ("Choose a payable account"), not what they got wrong.
-- Show enums through their labels (`prettifyEnum` or the label the server sends), never the raw value.
+Every label, hint, button, empty state, info-icon and error follows `esrc-wording`, shared with the server:
+`../easy-records/.claude/commands/esrc-wording.md`. Read it before writing or touching any user-facing string.
 
 ### Comments
 - Gotchas only — never restate what the code already says.

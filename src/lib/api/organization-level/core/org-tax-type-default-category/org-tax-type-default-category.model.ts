@@ -9,4 +9,5 @@ export interface OrgTaxTypeDefaultCategory extends BaseModel {
   status: DefaultCategoryStatus
   startDate: string
   endDate?: string | null
+  rateIsMissing: boolean
 }
