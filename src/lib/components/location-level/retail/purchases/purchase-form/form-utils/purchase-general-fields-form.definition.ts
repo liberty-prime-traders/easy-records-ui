@@ -2,7 +2,6 @@ import {disabled, required, schema} from '@angular/forms/signals'
 import {PaymentStatus} from '../../../../../../api/location-level/retail/purchase/payment-status.enum'
 import {PurchaseStatus} from '../../../../../../api/location-level/retail/purchase/purchase-status.enum'
 import {Purchase} from '../../../../../../api/location-level/retail/purchase/purchase.model'
-import {PurchaseSession} from '../../../../../../api/location-level/retail/purchase_session/purchase-session.model'
 import {ZonedDatesService} from '../../../../../../utils/services/zoned-dates.service'
 
 export namespace PurchaseGeneralFieldsFormDefinition {
@@ -19,8 +18,6 @@ export namespace PurchaseGeneralFieldsFormDefinition {
     createdBy: string
     paymentStatus: PaymentStatus
     orderedTotal: number
-    sessionBacked: boolean
-    sessionStarted: boolean
   }
 
   export const fieldMap = new Map<keyof PurchaseGeneralFieldsModel, string>([
@@ -42,9 +39,7 @@ export namespace PurchaseGeneralFieldsFormDefinition {
     purchaseStatus: PurchaseStatus.DRAFT,
     createdBy: '',
     paymentStatus: PaymentStatus.UNPAID,
-    orderedTotal: 0,
-    sessionBacked: false,
-    sessionStarted: false
+    orderedTotal: 0
   })
 
 
@@ -55,12 +50,9 @@ export namespace PurchaseGeneralFieldsFormDefinition {
       const purchaseStatus = valueOf(path.purchaseStatus)
       return purchaseStatus && purchaseStatus !== PurchaseStatus.DRAFT
     }
-    const sessionHasNotStarted = ({valueOf}: any) =>
-      valueOf(path.sessionBacked) && !valueOf(path.sessionStarted)
     disabled(path.supplierId, {when: isReadOnly})
-    disabled(path.dateOrdered, {when: ({valueOf}: any) => isReadOnly({valueOf}) || sessionHasNotStarted({valueOf})})
-    disabled(path.orderedById, {when: ({valueOf}: any) => isReadOnly({valueOf}) || sessionHasNotStarted({valueOf})})
-    disabled(path.notes, {when: ({valueOf}: any) => isReadOnly({valueOf}) && valueOf(path.sessionBacked)})
+    disabled(path.dateOrdered, {when: isReadOnly})
+    disabled(path.orderedById, {when: isReadOnly})
   })
 
   export const convertToFormModel = (
@@ -77,30 +69,7 @@ export namespace PurchaseGeneralFieldsFormDefinition {
     purchaseStatus: purchase?.purchaseStatus ?? PurchaseStatus.DRAFT,
     createdBy: purchase?.createdBy ?? '',
     paymentStatus: purchase?.paymentStatus ?? PaymentStatus.UNPAID,
-    orderedTotal: purchase?.orderedTotal ?? 0,
-    sessionBacked: false,
-    sessionStarted: false
-  })
-
-  export const convertSessionToFormModel = (
-    session: PurchaseSession, zonedDatesService: ZonedDatesService
-  ): PurchaseGeneralFieldsModel => ({
-    id: session.purchaseId ? String(session.purchaseId) : '',
-    referenceNumber: session.referenceNumber ?? '',
-    supplierId: session.header.supplierId != null ? String(session.header.supplierId) : '',
-    supplierName: session.header.supplierName ?? '',
-    dateOrdered: session.header.dateOrdered
-      ? zonedDatesService.serverInstantToPickerDate(session.header.dateOrdered)
-      : null,
-    orderedBy: session.header.orderedBy ?? '',
-    orderedById: session.header.orderedById ? String(session.header.orderedById) : '',
-    notes: session.header.notes ?? '',
-    purchaseStatus: session.purchaseStatus,
-    createdBy: session.createdBy,
-    paymentStatus: PaymentStatus.UNPAID,
-    orderedTotal: session.orderedTotal,
-    sessionBacked: true,
-    sessionStarted: !!session.id
+    orderedTotal: purchase?.orderedTotal ?? 0
   })
 
   export const convertToBackendModel = (

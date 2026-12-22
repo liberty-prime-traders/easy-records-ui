@@ -1,0 +1,42 @@
+<div class="flex gap-2">
+  <button pButton
+          type="button"
+          severity="secondary"
+          (click)="resetForm()"
+          [disabled]="!purchaseForm().dirty()">
+    <i class="pi pi-times"></i> Reset
+  </button>
+
+  <button pButton
+          type="button"
+          severity="secondary"
+          (click)="placeOrder()"
+          [disabled]="purchaseForm().invalid() || !canPlaceOrder() || isEditingLines()">
+    <i class="pi pi-send"></i> Place Order
+  </button>
+
+  <button pButton
+          type="button"
+          (click)="saveDraft()"
+          [disabled]="purchaseForm().invalid() || !canSaveDraft() || isEditingLines()">
+    <i class="pi pi-save"></i> Save Draft
+  </button>
+
+  @if (canCopyPurchase()) {
+    <button pButton
+            type="button"
+            severity="secondary"
+            (click)="copyPurchase()">
+      <i class="pi pi-copy"></i> Copy Purchase
+    </button>
+  }
+
+  @if (canDiscardUnsavedPurchase()) {
+    <button pButton
+            type="button"
+            severity="danger"
+            (click)="discardUnsavedPurchase()">
+      <i class="pi pi-trash"></i> Discard Purchase
+    </button>
+  }
+</div>

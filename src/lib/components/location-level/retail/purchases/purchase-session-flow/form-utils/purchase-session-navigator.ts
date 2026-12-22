@@ -9,40 +9,35 @@ import {PurchaseSession} from '../../../../../../api/location-level/retail/purch
 import {PurchaseSessionSummaryService} from '../../../../../../api/location-level/retail/purchase_session/purchase-session-summary.service'
 import {PurchaseSessionService} from '../../../../../../api/location-level/retail/purchase_session/purchase-session.service'
 import {parseError} from '../../../../../../utils/errors'
+import {PurchaseFormContext} from '../../purchase-form/form-utils/purchase-form-context'
 import {PurchasesFilterState} from '../../purchases-filter/purchases-filter.state'
-import {PurchaseFlowModeService} from '../../purchase-flow-mode.service'
-import {PurchaseFormContext} from './purchase-form-context'
-import {PurchaseFormMode} from './purchase-form-mode.enum'
+import {PurchaseSessionFormContext} from './purchase-session-form-context'
+import {PurchaseSessionFormMode} from './purchase-session-form-mode.enum'
 
 @Injectable()
-export class PurchaseFormNavigator {
+export class PurchaseSessionNavigator {
 
-  private readonly formContext = inject(PurchaseFormContext)
-  private readonly purchaseFlowModeService = inject(PurchaseFlowModeService)
+  private readonly sessionFormContext = inject(PurchaseSessionFormContext)
+  private readonly confirmedPurchaseFormContext = inject(PurchaseFormContext)
   private readonly purchaseSessionService = inject(PurchaseSessionService)
   private readonly purchaseSessionSummaryService = inject(PurchaseSessionSummaryService)
   private readonly purchaseService = inject(PurchaseService)
   private readonly filterState = inject(PurchasesFilterState)
   private readonly messageService = inject(MessageService)
 
-  private readonly _mode = signal<PurchaseFormMode>(PurchaseFormMode.FORM)
+  private readonly _mode = signal<PurchaseSessionFormMode>(PurchaseSessionFormMode.FORM)
   private readonly _formOpenedFromPicker = signal(false)
 
   readonly mode = this._mode.asReadonly()
 
   openForNewPurchase() {
     this._formOpenedFromPicker.set(false)
-    if (!this.purchaseFlowModeService.isSessionFlow()) {
-      this.formContext.startLegacyPurchase()
-      this._mode.set(PurchaseFormMode.FORM)
-      return
-    }
-    this.formContext.loadSession(defaultPurchaseSession())
-    this._mode.set(PurchaseFormMode.FORM)
+    this.sessionFormContext.loadSession(defaultPurchaseSession())
+    this._mode.set(PurchaseSessionFormMode.FORM)
     this.purchaseSessionSummaryService.getMySessions({
       onSuccess: () => {
         if (this.purchaseSessionSummaryService.selectCount() > 0) {
-          this._mode.set(PurchaseFormMode.PICKER)
+          this._mode.set(PurchaseSessionFormMode.PICKER)
         }
       },
       onFail: error => this.reportFailure(error, 'Could not load your unsaved purchases')
@@ -55,25 +50,24 @@ export class PurchaseFormNavigator {
         this._formOpenedFromPicker.set(false)
         this.enterFormWithSession(session)
       },
-      onFail: error => this.reportFailure(error, 'Could not open purchase session')
+      onFail: error => this.reportFailure(error, 'Could not open the purchase')
     })
   }
 
-  openSavedPurchase(purchase: PurchaseSearchResult) {
+  openConfirmedPurchase(purchase: PurchaseSearchResult) {
     this._formOpenedFromPicker.set(false)
     this.purchaseService.applyResponse(purchase)
-    this.formContext.loadLegacyPurchase(purchase)
-    this._mode.set(PurchaseFormMode.FORM)
+    this.confirmedPurchaseFormContext.initializeForm(purchase)
+    this._mode.set(PurchaseSessionFormMode.FORM)
   }
 
   openForCopyOfPurchase(sourcePurchaseId: EntityId) {
-    if (!this.purchaseFlowModeService.isSessionFlow()) return
     this.purchaseSessionService.startNewSession({copyFromPurchaseId: sourcePurchaseId}, {
       onSuccess: session => {
         this._formOpenedFromPicker.set(false)
         this.enterFormWithSession(session)
       },
-      onFail: error => this.reportFailure(error, 'Could not copy purchase')
+      onFail: error => this.reportFailure(error, 'Could not copy the purchase')
     })
   }
 
@@ -83,20 +77,20 @@ export class PurchaseFormNavigator {
         this._formOpenedFromPicker.set(true)
         this.enterFormWithSession(session)
       },
-      onFail: error => this.reportFailure(error, 'Could not resume purchase session')
+      onFail: error => this.reportFailure(error, 'Could not resume the purchase')
     })
   }
 
   proceedToNewSession() {
-    this.formContext.loadSession(defaultPurchaseSession())
+    this.sessionFormContext.loadSession(defaultPurchaseSession())
     this._formOpenedFromPicker.set(true)
-    this._mode.set(PurchaseFormMode.FORM)
+    this._mode.set(PurchaseSessionFormMode.FORM)
   }
 
   backFromForm() {
     if (this._formOpenedFromPicker() && this.purchaseSessionSummaryService.selectCount() > 0) {
       this.purchaseSessionSummaryService.refetch()
-      this._mode.set(PurchaseFormMode.PICKER)
+      this._mode.set(PurchaseSessionFormMode.PICKER)
     } else {
       this.closeForm()
     }
@@ -104,20 +98,21 @@ export class PurchaseFormNavigator {
 
   discardSession(sessionId: string) {
     this.purchaseSessionSummaryService.abandonSession(sessionId, {
-      onFail: error => this.reportFailure(error, 'Could not abandon purchase session')
+      onFail: error => this.reportFailure(error, 'Could not discard the purchase')
     })
   }
 
   closeForm() {
-    this.formContext.hideForm()
+    this.sessionFormContext.hideForm()
+    this.confirmedPurchaseFormContext.hideForm()
     this.purchaseSessionService.markPurchaseResultsFresh()
     this.filterState.refreshResults()
-    this._mode.set(PurchaseFormMode.FORM)
+    this._mode.set(PurchaseSessionFormMode.FORM)
   }
 
   private enterFormWithSession(session: PurchaseSession) {
-    this.formContext.loadSession(session)
-    this._mode.set(PurchaseFormMode.FORM)
+    this.sessionFormContext.loadSession(session)
+    this._mode.set(PurchaseSessionFormMode.FORM)
   }
 
   private reportFailure(error: HttpErrorResponse, summary: string) {

@@ -2,13 +2,12 @@ import {HttpErrorResponse} from '@angular/common/http'
 import {signal} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
 import {ProductForPurchase} from '../../../../../../api/location-level/retail/product-lookup/product-for-purchase.model'
-import {PurchaseStatus} from '../../../../../../api/location-level/retail/purchase/purchase-status.enum'
 import {PurchaseActivityService} from '../../../../../../api/location-level/retail/purchase_activity/purchase-activity.service'
 import {defaultPurchaseSession} from '../../../../../../api/location-level/retail/purchase_session/purchase-session-default.value'
 import {PurchaseSession, PurchaseSessionLine} from '../../../../../../api/location-level/retail/purchase_session/purchase-session.model'
 import {PurchaseSessionService} from '../../../../../../api/location-level/retail/purchase_session/purchase-session.service'
 import {ApiCallbacks} from '../../../../../../api/util/base-api/api-callbacks'
-import {PurchaseFormContext, RefusedScanBatch} from './purchase-form-context'
+import {PurchaseSessionFormContext, RefusedScanBatch} from './purchase-session-form-context'
 
 const sessionLine = (overrides: Partial<PurchaseSessionLine> = {}): PurchaseSessionLine => ({
   identity: {transientId: 'line-1'},
@@ -63,8 +62,8 @@ const productForPurchase = (overrides: Partial<ProductForPurchase> = {}): Produc
   ...overrides
 } as ProductForPurchase)
 
-describe('PurchaseFormContext held scans', () => {
-  let purchaseFormContext: PurchaseFormContext
+describe('PurchaseSessionFormContext held scans', () => {
+  let purchaseFormContext: PurchaseSessionFormContext
   let updatePurchaseLines: jest.Mock
   let refusedScanBatches: RefusedScanBatch[]
   const sessionRequestLoading = signal(false)
@@ -88,12 +87,12 @@ describe('PurchaseFormContext held scans', () => {
     sessionRequestLoading.set(false)
     TestBed.configureTestingModule({
       providers: [
-        PurchaseFormContext,
+        PurchaseSessionFormContext,
         {provide: PurchaseSessionService, useValue: {updatePurchaseLines, selectLoading: sessionRequestLoading}},
         {provide: PurchaseActivityService, useValue: {refreshIfLoaded: jest.fn(), clear: jest.fn()}}
       ]
     })
-    purchaseFormContext = TestBed.inject(PurchaseFormContext)
+    purchaseFormContext = TestBed.inject(PurchaseSessionFormContext)
     purchaseFormContext.refusedScanBatches.subscribe(refusedScanBatch => refusedScanBatches.push(refusedScanBatch))
     purchaseFormContext.loadSession({...defaultPurchaseSession(), id: 'session-1'})
   })
@@ -190,8 +189,8 @@ describe('PurchaseFormContext held scans', () => {
   })
 })
 
-describe('PurchaseFormContext session state', () => {
-  let purchaseFormContext: PurchaseFormContext
+describe('PurchaseSessionFormContext session state', () => {
+  let purchaseFormContext: PurchaseSessionFormContext
   let updatePurchaseLines: jest.Mock
   let updateHeader: jest.Mock
   let startNewSession: jest.Mock
@@ -204,7 +203,7 @@ describe('PurchaseFormContext session state', () => {
     purchaseActivityService = {refreshIfLoaded: jest.fn(), clear: jest.fn()}
     TestBed.configureTestingModule({
       providers: [
-        PurchaseFormContext,
+        PurchaseSessionFormContext,
         {
           provide: PurchaseSessionService,
           useValue: {
@@ -217,14 +216,13 @@ describe('PurchaseFormContext session state', () => {
         {provide: PurchaseActivityService, useValue: purchaseActivityService}
       ]
     })
-    purchaseFormContext = TestBed.inject(PurchaseFormContext)
+    purchaseFormContext = TestBed.inject(PurchaseSessionFormContext)
   })
 
   it('loads session header and lines into the form model', () => {
     const session = sessionWithLine()
     purchaseFormContext.loadSession(session)
 
-    expect(purchaseFormContext.isSessionMode()).toBe(true)
     expect(purchaseFormContext.sessionStarted()).toBe(true)
     expect(purchaseFormContext.supplierId()).toBe('supplier-1')
     expect(purchaseFormContext.purchaseForm.generalFields().value()).toMatchObject({
@@ -233,7 +231,6 @@ describe('PurchaseFormContext session state', () => {
       notes: 'Call before delivery',
       orderedById: 'user-1',
       orderedBy: 'Buyer One',
-      sessionBacked: true,
       sessionStarted: true
     })
     expect(purchaseFormContext.purchaseLinesArray()).toEqual([
@@ -252,7 +249,7 @@ describe('PurchaseFormContext session state', () => {
   })
 
   it('keeps header date and ordered-by disabled until the session has started, then enables them', () => {
-    purchaseFormContext.startNewPurchase()
+    purchaseFormContext.loadSession(defaultPurchaseSession())
     expect(purchaseFormContext.purchaseForm.generalFields.dateOrdered().disabled()).toBe(true)
     expect(purchaseFormContext.purchaseForm.generalFields.orderedById().disabled()).toBe(true)
 
@@ -261,17 +258,12 @@ describe('PurchaseFormContext session state', () => {
     expect(purchaseFormContext.purchaseForm.generalFields.orderedById().disabled()).toBe(false)
   })
 
-  it('clears activity instead of refreshing it when an ordered session response loads', () => {
-    const session = sessionWithLine()
-    purchaseFormContext.loadSession(session)
+  it('clears activity instead of refreshing it when a session without an id loads', () => {
+    purchaseFormContext.loadSession(sessionWithLine())
     purchaseActivityService.refreshIfLoaded.mockClear()
     purchaseActivityService.clear.mockClear()
 
-    purchaseFormContext.loadSession({
-      ...session,
-      purchaseId: 'purchase-1',
-      purchaseStatus: PurchaseStatus.ORDERED
-    })
+    purchaseFormContext.loadSession(defaultPurchaseSession())
 
     expect(purchaseActivityService.refreshIfLoaded).not.toHaveBeenCalled()
     expect(purchaseActivityService.clear).toHaveBeenCalled()
@@ -377,54 +369,5 @@ describe('PurchaseFormContext session state', () => {
     const request = updatePurchaseLines.mock.calls[0][0]
     expect(request.updates).toEqual([])
     expect(request.removals).toEqual([{transientId: 'line-1'}])
-  })
-
-  it('runs a new legacy purchase without session requests', () => {
-    purchaseFormContext.startLegacyPurchase()
-
-    expect(purchaseFormContext.isSessionMode()).toBe(false)
-    expect(purchaseFormContext.sessionStarted()).toBe(false)
-    expect(purchaseFormContext.purchaseForm.generalFields().value()).toMatchObject({
-      sessionBacked: false,
-      sessionStarted: false
-    })
-    expect(purchaseFormContext.purchaseForm.generalFields.dateOrdered().disabled()).toBe(false)
-    expect(purchaseFormContext.purchaseForm.generalFields.orderedById().disabled()).toBe(false)
-    expect(purchaseFormContext.canAddLines()).toBe(true)
-  })
-
-  it('adds, increments, edits and removes legacy lines locally', () => {
-    purchaseFormContext.startLegacyPurchase()
-
-    purchaseFormContext.addProductOrIncrementLine(productForPurchase(), 3)
-    expect(purchaseFormContext.purchaseLinesArray()).toEqual([
-      expect.objectContaining({
-        locationProductId: 'product-2',
-        quantityOrdered: 3,
-        unitCost: 4.5,
-        lineTotal: 13.5
-      })
-    ])
-    expect(purchaseFormContext.keysForLinesBeingEdited()).toEqual({'product:product-2': true})
-
-    purchaseFormContext.addProductOrIncrementLine(productForPurchase(), 2)
-    const incrementedLine = purchaseFormContext.purchaseLinesArray()[0]
-    expect(incrementedLine).toMatchObject({quantityOrdered: 5, lineTotal: 22.5})
-
-    purchaseFormContext.updatePurchaseLine({...incrementedLine, quantityOrdered: 7, unitCost: 5})
-    expect(purchaseFormContext.purchaseLinesArray()[0]).toMatchObject({
-      quantityOrdered: 7,
-      unitCost: 5,
-      lineTotal: 35
-    })
-
-    purchaseFormContext.removePurchaseLine(purchaseFormContext.purchaseLinesArray()[0])
-    expect(purchaseFormContext.purchaseLinesArray()).toEqual([])
-    expect(purchaseFormContext.getSavableFormValue()).toMatchObject({
-      linesToAdd: [],
-      linesToUpdate: [],
-      linesToRemove: []
-    })
-    expect(updatePurchaseLines).not.toHaveBeenCalled()
   })
 })

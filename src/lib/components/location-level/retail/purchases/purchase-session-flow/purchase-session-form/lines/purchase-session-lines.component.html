@@ -1,0 +1,151 @@
+<div class="flex flex-column gap-4">
+  @if (canAddLines()) {
+    <esr-location-product-lookup
+      kind="purchase"
+      supportsBarcodeScanning
+      [pauseScans]="registrationIsOpen()"
+      (barcodeScanned)="holdScan($event)"
+      (productSelected)="addPurchaseLine($event)"
+      [selectedProductIds]="selectedProductIds()">
+    </esr-location-product-lookup>
+
+    @if (barcodeScanningGranted()) {
+      <esr-scanned-barcode-registration documentName="purchase">
+        <ng-template #productPicker>
+          <esr-location-product-lookup kind="purchase"
+                                       appendTo="body"
+                                       [layout]="compactLayout"
+                                       (productSelected)="registerScannedBarcode($event)">
+          </esr-location-product-lookup>
+        </ng-template>
+      </esr-scanned-barcode-registration>
+    }
+  } @else {
+    <span class="info-message">Select a supplier to start adding products.</span>
+  }
+
+  <p-table [value]="purchaseLinesArray()"
+           [editingRowKeys]="editingRowKeys()"
+           dataKey="rowKey"
+           sortMode="multiple"
+           [multiSortMeta]="linesMultiSort"
+           editMode="row">
+
+    <ng-template #header>
+      <tr>
+        <th>Product</th>
+        <th>Units</th>
+        <th>Qty Ordered</th>
+        <th>Unit Price</th>
+        <th>Total</th>
+        <th style="width: 100px"></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-purchaseLine let-editing="editing">
+      <tr [pEditableRow]="purchaseLine">
+
+        <td>
+          {{ purchaseLine.productLabel }}
+          @if (!purchaseLine.productActive) {
+            <small class="block text-red-500">Inactive product</small>
+          }
+        </td>
+
+        <td>
+          <p-cell-editor>
+            <ng-template #input>
+              <p-select [options]="purchaseLine.baseUnitId | alternativeUnitsFinder"
+                        appendTo="body"
+                        class="col-10 p-0"
+                        [(ngModel)]="purchaseLine.unitId">
+              </p-select>
+            </ng-template>
+            <ng-template #output>
+              {{ purchaseLine.unitId | fullUnitDescription }}
+            </ng-template>
+          </p-cell-editor>
+          <small class="block info-message">
+            {{ purchaseLine.unitId | buildConversionContext : purchaseLine | unitConversionDescriptor }}
+          </small>
+        </td>
+
+        <td>
+          <p-cell-editor>
+            <ng-template #input>
+              <p-input-number [min]="0.01" [maxFractionDigits]="2" [(ngModel)]="purchaseLine.quantityOrdered"/>
+            </ng-template>
+            <ng-template #output>
+              {{ purchaseLine.quantityOrdered }}
+            </ng-template>
+          </p-cell-editor>
+          <small class="block info-message">
+            {{
+              purchaseLine.unitId
+                | buildConversionContext : purchaseLine : purchaseLine.quantityOrdered
+                | convertToTargetUnitForDisplay
+            }}
+          </small>
+        </td>
+
+        <td>
+          <p-cell-editor>
+            <ng-template #input>
+              <p-input-number [min]="0" [maxFractionDigits]="2" [(ngModel)]="purchaseLine.unitCost"/>
+            </ng-template>
+            <ng-template #output>
+              {{ purchaseLine.unitCost | currency }}
+            </ng-template>
+          </p-cell-editor>
+          <small class="block info-message">
+            {{
+              purchaseLine.unitId
+                | buildConversionContext : purchaseLine : purchaseLine.unitCost
+                | convertToTargetUnitAsCurrency
+            }}
+          </small>
+        </td>
+
+        <td>{{ purchaseLine.lineTotal | currency }}</td>
+
+        <td>
+          <div class="flex gap-1">
+            @if (editing) {
+              <button pButton
+                      text
+                      rounded
+                      pSaveEditableRow
+                      (keydown.enter)="completeEditingLine(purchaseLine)"
+                      (click)="completeEditingLine(purchaseLine)">
+                <i class="pi pi-check"></i>
+              </button>
+            } @else if (canEditLines()) {
+              <button pButton
+                      text
+                      rounded
+                      pInitEditableRow
+                      (keydown.enter)="initializeEditingLine(purchaseLine)"
+                      (click)="initializeEditingLine(purchaseLine)">
+                <i class="pi pi-pencil"></i>
+              </button>
+            }
+            @if (canEditLines()) {
+              <button pButton
+                      text
+                      rounded
+                      severity="danger"
+                      aria-label="Remove line"
+                      (click)="removeLine(purchaseLine)">
+                <i class="pi pi-trash"></i>
+              </button>
+            }
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr esr-empty-row [colspan]="6" [message]="emptyPurchaseLinesMessage()"></tr>
+    </ng-template>
+  </p-table>
+</div>

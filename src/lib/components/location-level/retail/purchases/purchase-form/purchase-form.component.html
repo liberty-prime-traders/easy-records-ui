@@ -1,74 +1,50 @@
 <esr-loading-container [loading]="isLoading()" loadingText="Saving...">
-  @if (formMode() === PurchaseFormMode.PICKER) {
-    <esr-unsaved-purchases/>
-  } @else {
-    <p-divider/>
+  <p-divider/>
 
-    @if (showActiveUserWarning()) {
-      <div class="flex align-items-center gap-2 p-2 mb-2 border-round surface-100">
-        <i class="pi pi-info-circle"></i>
-        <span>
-          This purchase session was last accessed by {{ purchaseSession().lastAccessedBy }}
-          at {{ purchaseSession().lastAccessedAt | date : 'medium' }}.
-        </span>
-      </div>
-    }
+  <div class="flex flex-column form-container" id="purchaseForm" esrAutoStretch="purchaseForm">
 
-    <div class="flex flex-column form-container" id="purchaseForm" esrAutoStretch="purchaseForm">
+    <esr-purchase-form-general-fields/>
 
-      <esr-purchase-form-general-fields/>
+    <p-tabs value="items">
+      <p-tablist>
+        <p-tab value="items">Items</p-tab>
 
-      <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
-        <p-tablist>
-          <p-tab value="items">Items</p-tab>
+        @if (!isDraftOrNew()) {
+          <p-tab value="deliveries">Deliveries</p-tab>
+          <p-tab value="payments">Payments</p-tab>
+          <p-tab value="expenses">Expenses</p-tab>
+        }
+      </p-tablist>
 
-          @if (showPurchaseDetailTabs()) {
-            <p-tab value="deliveries">Deliveries</p-tab>
-            <p-tab value="payments">Payments</p-tab>
-            <p-tab value="expenses">Expenses</p-tab>
-          }
+      <p-tabpanels>
+        <p-tabpanel value="items">
+          <esr-purchase-lines/>
+        </p-tabpanel>
 
-          @if (canShowActivity()) {
-            <p-tab value="activity">Activity</p-tab>
-          }
-        </p-tablist>
-
-        <p-tabpanels>
-          <p-tabpanel value="items">
-            <esr-purchase-lines/>
+        @if (!isDraftOrNew()) {
+          <p-tabpanel value="deliveries">
+            <esr-purchase-deliveries/>
           </p-tabpanel>
 
-          @if (showPurchaseDetailTabs()) {
-            <p-tabpanel value="deliveries">
-              <esr-purchase-deliveries/>
-            </p-tabpanel>
+          <p-tabpanel value="payments">
+            <esr-supplier-payment-grid [purchaseId]="purchaseId()"
+                                       [canAddPayment]="canAddPayments()"
+                                       (paymentChanged)="reloadFormFromStore()">
+            </esr-supplier-payment-grid>
+          </p-tabpanel>
 
-            <p-tabpanel value="payments">
-              <esr-supplier-payment-grid [purchaseId]="purchaseId()"
-                                         [canAddPayment]="canAddPayments()"
-                                         (paymentChanged)="reloadFormFromStore()">
-              </esr-supplier-payment-grid>
-            </p-tabpanel>
+          <p-tabpanel value="expenses">
+            <esr-contextual-expense-grid
+              [sourceReference]="purchaseReference()"
+              [defaultPayeeContactId]="supplierId()"
+              [sourceType]="ExpenseSourceType.PURCHASE"
+              [canAddExpense]="true">
+            </esr-contextual-expense-grid>
+          </p-tabpanel>
+        }
+      </p-tabpanels>
+    </p-tabs>
 
-            <p-tabpanel value="expenses">
-              <esr-contextual-expense-grid
-                [sourceReference]="purchaseReference()"
-                [defaultPayeeContactId]="supplierId()"
-                [sourceType]="ExpenseSourceType.PURCHASE"
-                [canAddExpense]="true">
-              </esr-contextual-expense-grid>
-            </p-tabpanel>
-          }
-
-          @if (canShowActivity()) {
-            <p-tabpanel value="activity">
-              <esr-purchase-activity-log/>
-            </p-tabpanel>
-          }
-        </p-tabpanels>
-      </p-tabs>
-
-      <div style="height: 100px"></div>
-    </div>
-  }
+    <div style="height: 100px"></div>
+  </div>
 </esr-loading-container>
