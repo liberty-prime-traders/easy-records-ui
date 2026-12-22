@@ -50,7 +50,7 @@ export class OrgTaxTypeEditFormComponent extends BaseFormComponent<OrgTaxTypeSer
   set orgJurisdictionTaxType(entity: OrgTaxType | null) {
     if (entity) {
       this.originalTaxType.set(entity)
-      this.formValue.set(OrgTaxTypeEditFormDefinition.convertToFormModel(entity))
+      this.editForm().reset(OrgTaxTypeEditFormDefinition.convertToFormModel(entity))
       this.selectedPayableNode.set(this.findOriginalPayableNode())
       this.selectedRecoverableNode.set(this.findOriginalRecoverableNode())
     }
@@ -78,7 +78,6 @@ export class OrgTaxTypeEditFormComponent extends BaseFormComponent<OrgTaxTypeSer
 
   constructor() {
     super()
-    // The row can expand before the account trees arrive, so its selected accounts are matched again once they do.
     effect(() => {
       this.payableAccounts()
       this.recoverableAccounts()

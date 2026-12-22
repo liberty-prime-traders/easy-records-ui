@@ -13,12 +13,18 @@
           @if (!hasSingleSupportedTaxCategory()) {
             <button pButton rounded
                     severity="secondary" type="button"
+                    [disabled]="taxIsInactive()"
                     [attr.aria-label]="changing() ? 'Close change form' : 'Change default tax category'"
                     (click)="toggleChanging()">
               <i [class]="changing() ? 'pi pi-times' : 'pi pi-pen-line'"></i>
             </button>
           }
         </div>
+        @if (taxIsInactive()) {
+          <div class="text-sm font-bold">
+            This tax is not active, so its default tax category can't be changed. Activate the tax to make changes.
+          </div>
+        }
         <div class="text-sm">
           A tax category determines how a tax is applied: Standard, Reduced, Zero rated or Exempt.
           The default is the category used for everything you buy or sell, unless that item has its own setting.
@@ -146,6 +152,7 @@
                   <esr-delete-action label="Delete"
                                      warning="Delete this scheduled change? Nothing changes for your products."
                                      inProgressMessage="Deleting..."
+                                     [disabled]="taxIsInactive()"
                                      (confirmed)="deleteFutureDefault(row.id)">
                   </esr-delete-action>
                   @if (rowActions.latestAction()) {

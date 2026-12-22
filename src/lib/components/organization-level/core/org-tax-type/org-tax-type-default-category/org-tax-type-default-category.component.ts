@@ -8,6 +8,7 @@ import {Panel} from 'primeng/panel'
 import {Select} from 'primeng/select'
 import {TableModule} from 'primeng/table'
 import {Tag} from 'primeng/tag'
+import {OrgTaxTypeStatus} from '../../../../../api/organization-level/core/org-tax-type/org-tax-type-status.enum'
 import {OrgTaxType} from '../../../../../api/organization-level/core/org-tax-type/org-tax-type.model'
 import {DefaultCategoryStatus} from '../../../../../api/organization-level/core/org-tax-type-default-category/default-category-status.enum'
 import {OrgTaxTypeCategoryService} from '../../../../../api/organization-level/core/org-tax-type-category/org-tax-type-category.service'
@@ -69,6 +70,7 @@ export class OrgTaxTypeDefaultCategoryComponent extends BaseFormComponent<OrgTax
   readonly orgTaxType = input.required<OrgTaxType>()
 
   readonly orgJurisdictionTaxTypeId = computed(() => this.orgTaxType().id)
+  readonly taxIsInactive = computed(() => this.orgTaxType().status === OrgTaxTypeStatus.INACTIVE)
   readonly appliesToWholeTransaction = computed(() => this.orgTaxType().taxApplicationLevel === TaxApplicationLevel.TRANSACTION)
   readonly orgTaxTypeCategories = this.orgTaxTypeCategoryService.selectForGroup(this.orgJurisdictionTaxTypeId)
   readonly DefaultCategoryStatus = DefaultCategoryStatus
