@@ -6,6 +6,7 @@
     @if (showNavigation()) {
       <div class="relative">
         <button pButton
+                aria-label="Collapse navigation"
                 (click)="showNavigation.set(false)"
                 size="small"
                 severity="secondary"
@@ -21,13 +22,13 @@
 
     } @else {
       <div class="pl-1">
-        <button pButton severity="secondary" (click)="showNavigation.set(true)" size="small">
+        <button pButton severity="secondary" aria-label="Expand navigation" (click)="showNavigation.set(true)" size="small">
           <i class="pi pi-bars"></i>
         </button>
       </div>
     }
 
-    <p-card class="flex-grow-1">
+    <p-card class="flex-grow-1 min-w-0">
       <div id="location-dashboard-router-outlet" [esrAutoStretch]="'location-dashboard-router-outlet'">
         <router-outlet/>
       </div>

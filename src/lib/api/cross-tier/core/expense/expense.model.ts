@@ -104,3 +104,18 @@ export interface WageExpenseBatchRequest {
   expenseDate: string
   rows: WageExpenseRowRequest[]
 }
+
+export interface StockCountExpenseRowRequest {
+  payeeContactId: string
+  expenseTypeId: string
+  amount: number
+  description?: string
+  expenseDateOverride: string
+  settlement?: PaymentInstruction
+}
+
+export interface StockCountExpenseBatchRequest {
+  stockCountReference: string
+  expenseDate: string
+  rows: StockCountExpenseRowRequest[]
+}

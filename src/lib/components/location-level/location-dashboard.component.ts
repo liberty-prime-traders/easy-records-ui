@@ -79,6 +79,7 @@ export class LocationDashboardComponent implements OnInit {
       routerLink: 'stock-adjustments',
       requires: INVENTORY_MANAGEMENT_REQUIRED
     },
+    {label: 'Stock Counts', icon: 'pi pi-list-check', routerLink: 'stock-counts', requires: INVENTORY_MANAGEMENT_REQUIRED},
     {label: 'Expenses', icon: 'pi pi-wallet', routerLink: 'expenses'}
   ]
 
@@ -103,6 +104,7 @@ export class LocationDashboardComponent implements OnInit {
     if (!this.userContextService.isLibertyAdmin()) {
       return [
         ...this.commonTasksMenuItems,
+        {label: 'Stock Counts', icon: 'pi pi-list-check', routerLink: 'stock-counts', requires: INVENTORY_MANAGEMENT_REQUIRED},
         {label: 'Sales', icon: 'pi pi-receipt', routerLink: 'sales', requires: SALES_REQUIRED}
       ]
     }

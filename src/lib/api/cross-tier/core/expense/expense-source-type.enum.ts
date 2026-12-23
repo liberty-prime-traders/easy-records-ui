@@ -2,6 +2,7 @@ export enum ExpenseSourceType {
   PURCHASE = 'PURCHASE',
   SALE = 'SALE',
   STOCK_TRANSFER = 'STOCK_TRANSFER',
+  STOCK_COUNT = 'STOCK_COUNT',
   WAGES = 'WAGES',
   ADHOC = 'ADHOC'
 }

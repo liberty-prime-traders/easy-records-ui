@@ -1,6 +1,7 @@
 @if (showAddForm()) {
   <esr-expense-form [purchaseReference]="sourceReference()"
                     [defaultPayeeContactId]="defaultPayeeContactId()"
+                    [sourceType]="sourceType()"
                     (expensesSaved)="showAddForm.set(false)"
                     (cancelled)="showAddForm.set(false)">
   </esr-expense-form>

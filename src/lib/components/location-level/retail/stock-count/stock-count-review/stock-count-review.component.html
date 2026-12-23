@@ -1,0 +1,608 @@
+@let editing = editable();
+<section class="flex flex-column gap-3">
+  <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
+    <p-tablist>
+      <p-tab [value]="StockCountReviewTab.VARIANCES" class="flex align-items-center gap-2">
+        Variances
+        <p-badge [value]="varianceLines().length"/>
+      </p-tab>
+      <p-tab [value]="StockCountReviewTab.ZERO_STOCK" class="flex align-items-center gap-2">
+        Uncounted, zero stock
+        <p-badge [value]="zeroStockLines().length"/>
+      </p-tab>
+      <p-tab [value]="StockCountReviewTab.HAS_STOCK" class="flex align-items-center gap-2">
+        Uncounted, has stock
+        <p-badge [value]="hasStockLines().length"/>
+      </p-tab>
+    </p-tablist>
+  </p-tabs>
+
+  <div class="surface-ground border-1 surface-border border-round p-3 flex flex-wrap align-items-center justify-content-between gap-3">
+    <span class="font-semibold">Count type</span>
+    <div class="flex flex-wrap gap-4">
+      <label class="flex align-items-center gap-2">
+        <p-radio-button name="countType"
+                        [value]="StockCountType.FULL"
+                        [disabled]="!editing"
+                        [ngModel]="countType()"
+                        (ngModelChange)="countType.set($event)"/>
+        Full count
+      </label>
+      <label class="flex align-items-center gap-2">
+        <p-radio-button name="countType"
+                        [value]="StockCountType.PARTIAL"
+                        [disabled]="!editing"
+                        [ngModel]="countType()"
+                        (ngModelChange)="countType.set($event)"/>
+        Partial count
+      </label>
+    </div>
+  </div>
+
+  @switch (activeTab()) {
+    @case (StockCountReviewTab.VARIANCES) {
+      <div class="surface-ground border-1 surface-border border-round p-3 flex flex-wrap gap-4">
+        <span>Approving posts {{ varianceLines().length }} adjustments in the Other category</span>
+        <span>
+          Net stock value change
+          @if (varianceValueChange() === null) {
+            <strong>FIFO value unavailable</strong>
+          } @else {
+            <strong [class]="varianceValueChange()! < 0 ? 'text-red-600' : 'text-orange-600'">
+              {{ varianceValueChange() | currency }}
+            </strong>
+          }
+        </span>
+      </div>
+
+      @if ((isTabletOrSmaller$ | async) === true) {
+        <div class="flex flex-column gap-3">
+          @for (line of varianceLines(); track line.id) {
+            @let draft = draftFor(line);
+            @let surplus = isSurplus(line);
+            <article class="surface-card border-1 surface-border border-round p-3 flex flex-column gap-3">
+              <strong>{{ productLabel(line) }}</strong>
+              <small class="block text-color-secondary">{{ productDetail(line) }}</small>
+              <div class="grid">
+                <span class="col-6 text-color-secondary">Expected</span>
+                <strong class="col-6 text-right">{{ quantityLabel(line.expectedStorageQuantity ?? 0, line) }}</strong>
+                <span class="col-6 text-color-secondary">Counted</span>
+                <strong class="col-6 text-right">{{ quantityLabel(line.storageCountedQuantity, line) }}</strong>
+                <span class="col-6 text-color-secondary">Variance</span>
+                <strong class="col-6 text-right"
+                        [class.text-orange-600]="surplus"
+                        [class.text-red-600]="!surplus">
+                  {{ signedQuantityLabel(variance(line), line) }}
+                </strong>
+              </div>
+              @if (hasSavedReasons(line)) {
+                <div class="flex flex-wrap align-items-center justify-content-between gap-2">
+                  <span>{{ line.reasons.length | plural: 'saved reason split' }}</span>
+                  <button pButton type="button" link [disabled]="!editing" (click)="removeSavedReasons(line)">Edit splits</button>
+                </div>
+              } @else {
+                @if (draft.splits.length === 1 && !draft.expanded) {
+                  <div class="flex flex-column gap-2">
+                    <label [for]="'reason-' + line.id">Reason</label>
+                    <p-select [inputId]="'reason-' + line.id"
+                              [options]="reasonOptions(line)"
+                              optionLabel="label"
+                              optionValue="value"
+                              [ngModel]="draft.splits[0].stockMovementReasonId"
+                              [disabled]="!editing"
+                              placeholder="Select reason"
+                              appendTo="body"
+                              class="w-full"
+                              (onChange)="updateSingleReason(line, $event.value)"/>
+                    <button pButton
+                            type="button"
+                            link
+                            class="align-self-start"
+                            [disabled]="!editing"
+                            (click)="expandSplits(line)">Split</button>
+                  </div>
+                } @else {
+                  @for (split of draft.splits; track $index) {
+                    <div class="surface-ground border-1 surface-border border-round p-2 flex flex-column gap-2">
+                      <div class="flex justify-content-between align-items-center">
+                        <strong>Reason {{ $index + 1 }}</strong>
+                        <button pButton
+                                type="button"
+                                text
+                                severity="secondary"
+                                [disabled]="!editing"
+                                [attr.aria-label]="'Remove split ' + ($index + 1)"
+                                (click)="removeSplit(line, $index)">
+                          <i class="pi pi-times"></i>
+                        </button>
+                      </div>
+                      <p-select [options]="reasonOptions(line)"
+                                optionLabel="label"
+                                optionValue="value"
+                                [ngModel]="split.stockMovementReasonId"
+                                [disabled]="!editing"
+                                placeholder="Select reason"
+                                appendTo="body"
+                                class="w-full"
+                                (onChange)="updateSplit(line, $index, {stockMovementReasonId: $event.value})"/>
+                      <div class="flex flex-wrap gap-2">
+                        <p-input-number [ngModel]="split.userProvidedQuantity"
+                                        [disabled]="!editing"
+                                        [min]="0"
+                                        [maxFractionDigits]="4"
+                                        [useGrouping]="false"
+                                        [inputStyleClass]="'w-full'"
+                                        class="flex-1 min-w-0"
+                                        [attr.aria-label]="'Split quantity ' + ($index + 1)"
+                                        (ngModelChange)="updateSplitQuantity(line, $index, $event)"/>
+                        <p-select [options]="splitUnitOptions(line)"
+                                  optionLabel="label"
+                                  optionValue="value"
+                                  [ngModel]="splitUnitId(line, split)"
+                                  [disabled]="!editing"
+                                  appendTo="body"
+                                  class="flex-1 min-w-0"
+                                  (ngModelChange)="updateSplitUnit(line, $index, $event)"/>
+                      </div>
+                    </div>
+                  }
+                  <div class="flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="flex flex-wrap align-items-center gap-2">
+                      <button pButton type="button" link [disabled]="!editing" (click)="addSplit(line)">
+                        <i class="pi pi-plus"></i> Add reason
+                      </button>
+                      <button pButton type="button" link [disabled]="!editing" (click)="collapseSplits(line)">
+                        Collapse <i class="pi pi-chevron-up"></i>
+                      </button>
+                    </div>
+                    <strong [class.text-green-600]="addsUp(line)"
+                            [class.text-red-600]="!addsUp(line)">
+                      {{ addsUp(line) ? 'Adds up' : splitTotal(line) + ' of ' + quantityLabel(absoluteVariance(line), line) }}
+                    </strong>
+                  </div>
+                }
+              }
+              @if (surplus) {
+                <label [for]="'cost-' + line.id">Unit cost</label>
+                <div class="flex flex-wrap gap-2">
+                  <p-select [inputId]="'cost-unit-' + line.id"
+                            [options]="unitCostOptions(line)"
+                            optionLabel="label"
+                            optionValue="value"
+                            [ngModel]="unitCostUnitId(line)"
+                            [disabled]="!editing || !canEditUnitCost(line)"
+                            appendTo="body"
+                            class="flex-1 min-w-0"
+                            (ngModelChange)="updateUnitCostUnit(line, $event)"/>
+                  <p-input-number [inputId]="'cost-' + line.id"
+                                  class="flex-1 min-w-0"
+                                  [ngModel]="unitCostInput(line)"
+                                  [disabled]="!editing || !canEditUnitCost(line)"
+                                  [min]="0"
+                                  [minFractionDigits]="2"
+                                  [maxFractionDigits]="2"
+                                  [useGrouping]="false"
+                                  [inputStyleClass]="'w-full'"
+                                  (ngModelChange)="updateUnitCost(line, $event)"/>
+                </div>
+              } @else {
+                <span class="text-color-secondary">FIFO, consumed</span>
+              }
+              <div class="flex justify-content-between border-top-1 surface-border pt-2">
+                <span>Value</span>
+                <strong>{{ lineValue(line) === null ? 'Cost unavailable' : (lineValue(line) | currency) }}</strong>
+              </div>
+            </article>
+          } @empty {
+            <p class="text-center p-4 text-color-secondary">No variances. Every counted line matches its expected stock.</p>
+          }
+        </div>
+      } @else {
+      <p-table [value]="varianceLines()"
+               dataKey="id"
+               responsiveLayout="scroll"
+               [tableStyle]="{'min-width': '72rem'}">
+        <ng-template #header>
+          <tr>
+            <th class="w-16rem">Product</th>
+            <th class="w-8rem text-right">Expected</th>
+            <th class="w-8rem text-right">Counted</th>
+            <th class="w-8rem text-right">Variance</th>
+            <th class="w-16rem">Reason</th>
+            <th class="w-18rem">Unit cost</th>
+            <th class="w-10rem text-right">Value</th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-line>
+          @let draft = draftFor(line);
+          @let surplus = isSurplus(line);
+          @let lineVariance = variance(line);
+          <tr>
+            <td>
+              {{ productLabel(line) }}
+              <small class="block text-color-secondary">{{ productDetail(line) }}</small>
+            </td>
+            <td class="text-right">{{ quantityLabel(line.expectedStorageQuantity ?? 0, line) }}</td>
+            <td class="text-right">{{ quantityLabel(line.storageCountedQuantity, line) }}</td>
+            <td class="text-right font-semibold" [class]="surplus ? 'text-orange-600' : 'text-red-600'">
+              {{ signedQuantityLabel(lineVariance, line) }}
+            </td>
+            <td>
+              @if (hasSavedReasons(line)) {
+                <div class="flex flex-column align-items-start gap-1">
+                  <span>
+                    {{ line.reasons.length === 1
+                      ? reasonName(line.reasons[0].stockMovementReasonId)
+                      : line.reasons.length + ' reasons' }}
+                  </span>
+                  <button pButton type="button" link [disabled]="!editing" (click)="removeSavedReasons(line)">Edit splits</button>
+                </div>
+              } @else if (draft.splits.length === 1 && !draft.expanded) {
+                <div class="flex align-items-center gap-2">
+                  <p-select [options]="reasonOptions(line)"
+                            optionLabel="label"
+                            optionValue="value"
+                            [ngModel]="draft.splits[0].stockMovementReasonId"
+                            [disabled]="!editing"
+                            placeholder="Select reason"
+                            appendTo="body"
+                            class="w-14rem"
+                            (onChange)="updateSingleReason(line, $event.value)"/>
+                  <button pButton type="button" link [disabled]="!editing" (click)="expandSplits(line)">Split</button>
+                </div>
+              } @else {
+                <button pButton
+                        type="button"
+                        severity="secondary"
+                        outlined
+                        class="w-14rem justify-content-between"
+                        [attr.aria-expanded]="draft.expanded"
+                        (click)="draft.expanded ? collapseSplits(line) : expandSplits(line)">
+                  {{ draft.splits.length | plural: 'reason' }}
+                  <i class="pi pi-chevron-down"></i>
+                </button>
+              }
+            </td>
+            <td>
+              @if (surplus) {
+                <div class="flex gap-2">
+                  <p-select [options]="unitCostOptions(line)"
+                            optionLabel="label"
+                            optionValue="value"
+                            [ngModel]="unitCostUnitId(line)"
+                            [disabled]="!editing || !canEditUnitCost(line)"
+                            appendTo="body"
+                            class="w-8rem flex-none"
+                            (ngModelChange)="updateUnitCostUnit(line, $event)"/>
+                  <p-input-number class="w-8rem flex-none"
+                                  [ngModel]="unitCostInput(line)"
+                                  [disabled]="!editing || !canEditUnitCost(line)"
+                                  [min]="0"
+                                  [minFractionDigits]="2"
+                                  [maxFractionDigits]="2"
+                                  [useGrouping]="false"
+                                  [inputStyleClass]="'w-full'"
+                                  (ngModelChange)="updateUnitCost(line, $event)"/>
+                </div>
+              } @else {
+                <span class="text-color-secondary">FIFO, consumed</span>
+              }
+            </td>
+            <td class="text-right font-semibold" [class]="surplus ? 'text-orange-600' : 'text-red-600'">
+              {{ lineValue(line) === null ? 'Cost unavailable' : (lineValue(line) | currency) }}
+            </td>
+          </tr>
+
+          @if (draft.expanded && !hasSavedReasons(line)) {
+            @for (split of draft.splits; track $index) {
+              <tr class="surface-ground">
+                <td colspan="3">
+                  <div class="flex flex-wrap align-items-center gap-2 pl-3">
+                    <span class="text-color-secondary" aria-hidden="true">↳</span>
+                    <p-input-number class="w-6rem flex-none"
+                                    [ngModel]="split.userProvidedQuantity"
+                                    [disabled]="!editing"
+                                    [min]="0"
+                                    [maxFractionDigits]="4"
+                                    [useGrouping]="false"
+                                    [inputStyleClass]="'w-full'"
+                                    [attr.aria-label]="'Split quantity ' + ($index + 1)"
+                                    (ngModelChange)="updateSplitQuantity(line, $index, $event)"/>
+                    <p-select [options]="splitUnitOptions(line)"
+                              optionLabel="label"
+                              optionValue="value"
+                              [ngModel]="splitUnitId(line, split)"
+                              [disabled]="!editing"
+                              appendTo="body"
+                              class="w-10rem flex-none"
+                              (ngModelChange)="updateSplitUnit(line, $index, $event)"/>
+                  </div>
+                </td>
+                <td class="text-right">{{ signedQuantityLabel((surplus ? 1 : -1) * (split.storageQuantity ?? 0), line) }}</td>
+                <td>
+                  <p-select [options]="reasonOptions(line)"
+                            optionLabel="label"
+                            optionValue="value"
+                            [ngModel]="split.stockMovementReasonId"
+                            [disabled]="!editing"
+                            placeholder="Select reason"
+                            appendTo="body"
+                            class="w-14rem"
+                            (onChange)="updateSplit(line, $index, {stockMovementReasonId: $event.value})"/>
+                </td>
+                <td>
+                  @if (!surplus) {
+                    <span class="text-color-secondary">FIFO, consumed</span>
+                  }
+                </td>
+                <td class="text-right">
+                  <button pButton
+                          type="button"
+                          severity="secondary"
+                          text
+                          [disabled]="!editing"
+                          [attr.aria-label]="'Remove split ' + ($index + 1)"
+                          (click)="removeSplit(line, $index)">
+                    <i class="pi pi-times"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+            <tr class="surface-ground">
+              <td colspan="3">
+                <div class="flex align-items-center gap-2 pl-3">
+                  <button pButton type="button" link [disabled]="!editing" (click)="addSplit(line)">
+                    <i class="pi pi-plus"></i>
+                    Add reason
+                  </button>
+                  <button pButton type="button" link (click)="collapseSplits(line)">
+                    Collapse
+                    <i class="pi pi-chevron-up"></i>
+                  </button>
+                </div>
+              </td>
+              <td class="text-right font-semibold">
+                @if (addsUp(line)) {
+                  Adds up <i class="pi pi-check text-green-600"></i>
+                } @else {
+                  <span class="text-red-600">{{ splitTotal(line) }} of {{ quantityLabel(absoluteVariance(line), line) }}</span>
+                }
+              </td>
+              <td colspan="3"></td>
+            </tr>
+          }
+        </ng-template>
+
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="7" class="text-center p-4">No variances. Every counted line matches its expected stock.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+      }
+    }
+
+    @case (StockCountReviewTab.ZERO_STOCK) {
+      <div class="surface-ground border-1 surface-border border-round p-3">
+        @if (countType() === StockCountType.FULL) {
+          Approving records these {{ zeroStockLines().length | plural: 'line' }} as counted at zero. No stock changes and nothing is posted for them.
+        } @else {
+          A partial count leaves these {{ zeroStockLines().length | plural: 'line' }} as they are. Nothing is posted for them.
+        }
+      </div>
+
+      @if ((isTabletOrSmaller$ | async) === true) {
+        <div class="flex flex-column gap-2">
+          @for (line of zeroStockLines(); track line.id) {
+            <article class="surface-card border-1 surface-border border-round p-3 flex flex-column gap-2">
+              <strong>{{ productLabel(line) }}</strong>
+              <small class="block text-color-secondary">{{ productDetail(line) }}</small>
+              <div class="flex justify-content-between">
+                <span class="text-color-secondary">Expected</span>
+                <span>{{ quantityLabel(line.expectedStorageQuantity ?? 0, line) }}</span>
+              </div>
+              <div class="flex justify-content-between"><span class="text-color-secondary">Counted</span><span>Not counted</span></div>
+              <div class="flex justify-content-between"><span class="text-color-secondary">Value</span><span>{{ 0 | currency }}</span></div>
+            </article>
+          } @empty {
+            <p class="text-center p-4 text-color-secondary">No uncounted lines with zero stock.</p>
+          }
+        </div>
+      } @else {
+      <p-table [value]="zeroStockLines()" dataKey="id" responsiveLayout="scroll">
+        <ng-template #header>
+          <tr>
+            <th>Product</th>
+            <th class="text-right">Expected</th>
+            <th>Counted</th>
+            <th class="text-right">Value</th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-line>
+          <tr>
+            <td>
+              {{ productLabel(line) }}
+              <small class="block text-color-secondary">{{ productDetail(line) }}</small>
+            </td>
+            <td class="text-right">{{ quantityLabel(line.expectedStorageQuantity ?? 0, line) }}</td>
+            <td class="text-color-secondary">Not counted</td>
+            <td class="text-right text-color-secondary">{{ 0 | currency }}</td>
+          </tr>
+        </ng-template>
+
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="4" class="text-center p-4">No uncounted lines with zero stock.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+      }
+    }
+
+    @case (StockCountReviewTab.HAS_STOCK) {
+      <div class="surface-ground border-1 surface-border border-round p-3">
+        @if (treatsHasStockAsZero()) {
+          Treating as zero posts
+          <strong class="text-red-600">{{ hasStockZeroLines().length | plural: 'decrease' }}</strong>
+          to zero, reason Count Discrepancy, a net stock value change of
+          @if (hasStockValueChange() === null) {
+            <strong class="text-red-600">FIFO value unavailable</strong>.
+          } @else {
+            <strong class="text-red-600">{{ hasStockValueChange() | currency }}</strong>.
+          }
+          Ignoring posts nothing and leaves these lines at their current stock.
+        } @else if (countType() === StockCountType.FULL) {
+          Choose per line whether to treat it as zero or ignore it.
+        } @else {
+          A partial count leaves these {{ hasStockLines().length | plural: 'line' }} at their current stock. Nothing is posted for them.
+        }
+      </div>
+
+      @if ((isTabletOrSmaller$ | async) === true) {
+        <div class="flex flex-column gap-2">
+          @for (line of hasStockLines(); track line.id) {
+            <article class="surface-card border-1 surface-border border-round p-3 flex flex-column gap-2">
+              <strong>{{ productLabel(line) }}</strong>
+              <small class="block text-color-secondary">{{ productDetail(line) }}</small>
+              <div class="flex justify-content-between">
+                <span class="text-color-secondary">Expected</span>
+                <span>{{ quantityLabel(line.expectedStorageQuantity ?? 0, line) }}</span>
+              </div>
+              <div class="flex justify-content-between"><span class="text-color-secondary">Counted</span><span>Not counted</span></div>
+              @if (countType() === StockCountType.FULL) {
+                <label [for]="'decision-' + line.id">Review decision</label>
+                <p-select-button [options]="hasStockDecisionOptions"
+                                 optionLabel="label"
+                                 optionValue="value"
+                                 [allowEmpty]="false"
+                                 [disabled]="!editing"
+                                 [ngModel]="decisionFor(line)"
+                                 (ngModelChange)="updateLineDecision(line, $event)"/>
+                @if (decisionFor(line) === StockCountUncountedDecision.ZERO) {
+                  <div class="flex justify-content-between text-red-600">
+                    <span>Decrease / value</span>
+                    <span>
+                      {{ signedQuantityLabel(-(line.expectedStorageQuantity ?? 0), line) }}
+                      &middot; {{ uncountedValue(line) === null ? 'Cost unavailable' : (uncountedValue(line) | currency) }}
+                    </span>
+                  </div>
+                } @else {
+                  <span class="text-color-secondary">Ignored. Current stock remains unchanged.</span>
+                }
+              } @else {
+                <span class="text-color-secondary">Not posted for a partial count.</span>
+              }
+            </article>
+          } @empty {
+            <p class="text-center p-4 text-color-secondary">No uncounted lines with stock.</p>
+          }
+        </div>
+      } @else {
+      <p-table [value]="hasStockLines()" dataKey="id" responsiveLayout="scroll">
+        <ng-template #header>
+          <tr>
+            <th>Product</th>
+            <th class="text-right">Expected</th>
+            <th>Counted</th>
+            <th>Decision</th>
+            <th class="text-right">Decrease</th>
+            <th class="text-right">Value</th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-line>
+          <tr>
+            <td>
+              {{ productLabel(line) }}
+              <small class="block text-color-secondary">{{ productDetail(line) }}</small>
+            </td>
+            <td class="text-right">{{ quantityLabel(line.expectedStorageQuantity, line) }}</td>
+            <td class="text-color-secondary">Not counted</td>
+            <td>
+              @if (countType() === StockCountType.FULL) {
+                <p-select-button [options]="hasStockDecisionOptions"
+                                 optionLabel="label"
+                                 optionValue="value"
+                                 [allowEmpty]="false"
+                                 [disabled]="!editing"
+                                 [ngModel]="decisionFor(line)"
+                                 (ngModelChange)="updateLineDecision(line, $event)"/>
+              } @else {
+                <span class="text-color-secondary">Not posted for a partial count</span>
+              }
+            </td>
+            @if (countType() === StockCountType.FULL && decisionFor(line) === StockCountUncountedDecision.ZERO) {
+              <td class="text-right text-red-600">{{ signedQuantityLabel(-line.expectedStorageQuantity, line) }}</td>
+              <td class="text-right text-red-600">
+                {{ uncountedValue(line) === null ? 'Cost unavailable' : (uncountedValue(line) | currency) }}
+              </td>
+            } @else {
+              <td class="text-right text-color-secondary">None</td>
+              <td class="text-right text-color-secondary">{{ 0 | currency }}</td>
+            }
+          </tr>
+        </ng-template>
+
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6" class="text-center p-4">No uncounted lines with stock.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+      }
+    }
+  }
+
+  <footer class="sticky bottom-0 z-1 surface-card border-top-1 surface-border py-3 flex flex-column lg:flex-row
+                 align-items-stretch lg:align-items-center gap-3">
+    <div class="flex flex-column md:flex-row justify-content-between align-items-stretch md:align-items-end gap-3 w-full lg:flex-1">
+      <p class="flex-1 m-0 text-color-secondary">
+        @switch (activeTab()) {
+          @case (StockCountReviewTab.VARIANCES) {
+            Use Split when one product went missing for more than one reason. The parts must add up to the variance before
+            the count can be approved. Send back reopens the count for more recording.
+          }
+          @case (StockCountReviewTab.ZERO_STOCK) {
+            Use this tab to confirm lines that are empty on the shelf. Send back reopens the count so more lines can be counted.
+          }
+          @default {
+            Send back reopens the count so these lines can be counted. Approving posts the decision with the variances.
+          }
+        }
+      </p>
+      <div class="flex flex-column flex-shrink-0">
+        @switch (activeTab()) {
+          @case (StockCountReviewTab.VARIANCES) {
+            <span class="text-color-secondary text-sm">Lines with variance</span>
+            <strong class="text-xl">{{ varianceLines().length }}</strong>
+          }
+          @case (StockCountReviewTab.ZERO_STOCK) {
+            <span class="text-color-secondary text-sm">Lines with no stock</span>
+            <strong class="text-xl">{{ zeroStockLines().length }}</strong>
+          }
+          @default {
+            <span class="text-color-secondary text-sm">Lines with stock</span>
+            <strong class="text-xl">{{ hasStockLines().length }}</strong>
+          }
+        }
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 w-full lg:w-auto">
+      <button pButton type="button" class="w-full sm:flex-1 lg:flex-initial" severity="secondary" outlined [disabled]="!editing" (click)="sendBack()">
+        Send back
+      </button>
+      <button pButton type="button" class="w-full sm:flex-1 lg:flex-initial" [disabled]="!canApprove()" (click)="approveAndPost()">
+        <i class="pi pi-check"></i>
+        Approve and post {{ postCount() }}
+      </button>
+    </div>
+  </footer>
+
+  @if (unresolvedLineCount() > 0 && editing) {
+    <p-message severity="warn" class="block">
+      {{ unresolvedLineCount() | plural: 'variance line' }} still {{ unresolvedLineCount() === 1 ? 'needs' : 'need' }} reasons that add up to the variance, and surplus lines need a unit cost.
+    </p-message>
+  }
+</section>

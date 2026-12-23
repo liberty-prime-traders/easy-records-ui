@@ -1,0 +1,78 @@
+@if ((isTabletOrSmaller$ | async) !== true) {
+<p-table [value]="counts()" dataKey="id" responsiveLayout="scroll">
+  <ng-template #header>
+    <tr>
+      <th>Reference</th>
+      <th>Type</th>
+      <th>Started</th>
+      <th>Started By</th>
+      <th>Counted</th>
+      <th>Variances</th>
+      <th>Status</th>
+      <th aria-label="Open"></th>
+    </tr>
+  </ng-template>
+
+  <ng-template #body let-count>
+    <tr>
+      <td>
+        <strong class="text-primary">{{ count.referenceNumber }}</strong>
+      </td>
+      <td>{{ count.countType ? (count.countType | prettifyEnum) : 'Set at close' }}</td>
+      <td>{{ count.startedOn ? (count.startedOn | date:'medium') : '—' }}</td>
+      <td>{{ count.startedBy ?? '—' }}</td>
+      <td>{{ count.countedLineCount }} of {{ count.lineCount }}</td>
+      <td>{{ count.varianceLineCount != null && count.varianceLineCount > 0 ? count.varianceLineCount : '—' }}</td>
+      <td>
+        <p-tag [value]="count.status | prettifyEnum"
+               [severity]="count.status | stockCountStatusSeverity"/>
+      </td>
+      <td>
+        <button pButton
+                type="button"
+                severity="secondary"
+                outlined
+                aria-label="Open stock count"
+                class="w-2rem h-2rem p-0"
+                (click)="countSelected.emit(count)">
+          <i class="pi pi-arrow-up-right text-primary"></i>
+        </button>
+      </td>
+    </tr>
+  </ng-template>
+
+  <ng-template #emptymessage>
+    <tr>
+        <td colspan="8" class="text-center p-4">No stock counts yet. Create a count to begin.</td>
+    </tr>
+  </ng-template>
+</p-table>
+} @else {
+<div class="flex flex-column gap-3 w-full">
+  @for (count of counts(); track count.id) {
+    <button pButton
+            type="button"
+            text
+            class="surface-card border-1 surface-border border-round-lg p-3 text-left flex flex-column align-items-stretch gap-2 w-full"
+            (click)="countSelected.emit(count)">
+      <span class="flex justify-content-between align-items-center gap-2 w-full">
+        <strong class="text-primary text-lg">{{ count.referenceNumber }}</strong>
+        <p-tag [value]="count.status | prettifyEnum"
+               [severity]="count.status | stockCountStatusSeverity"/>
+      </span>
+      <span class="text-color-secondary w-full">{{ (count.startedOn ? (count.countDate | date:'MMM d') : 'Not started') + (count.startedBy ? ' · ' + count.startedBy : '') }}</span>
+      @if (count.status === StockCountStatus.OPEN) {
+        <p-progressbar [value]="progress(count)" [showValue]="false" class="w-full stock-count-progress"/>
+      }
+      <span class="w-full"
+            [class.text-color]="!!count.startedOn"
+            [class.text-color-secondary]="!count.startedOn">{{ count.countedLineCount }} of {{ count.lineCount }} counted{{ count.varianceLineCount != null && count.varianceLineCount > 0 ? ' · ' + (count.varianceLineCount | plural:'variance') : '' }}</span>
+      @if (count.status === StockCountStatus.REVIEW) {
+        <span class="text-orange-500 text-sm w-full">Review is done on the desktop.</span>
+      }
+    </button>
+  } @empty {
+    <div class="text-center p-4 text-color-secondary w-full">No stock counts yet. Create a count to begin.</div>
+  }
+</div>
+}

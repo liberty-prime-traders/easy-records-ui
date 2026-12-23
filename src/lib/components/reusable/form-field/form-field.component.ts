@@ -48,12 +48,15 @@ export class FormFieldComponent {
   })
 
   readonly effectiveLayoutClass = computed(() => {
+    const leftPaddingClass = /(^|\s)pl-(?:0|1|2|3|4|5|6)(?:\s|$)/.test(this.containerClass())
+      ? ''
+      : this.layout() === FormFieldLayout.COMPACT ? '' : 'pl-4'
     switch (this.layout()) {
       case FormFieldLayout.COMPACT: return 'flex-column'
-      case FormFieldLayout.VERTICAL: return 'field flex-column gap-1 pl-4'
+      case FormFieldLayout.VERTICAL: return `field flex-column gap-1 ${leftPaddingClass}`
       case FormFieldLayout.HORIZONTAL:
       default:
-        return 'field gap-2 align-items-center pl-4'
+        return `field gap-2 align-items-center ${leftPaddingClass}`
     }
   })
   protected readonly FormFieldDirection = FormFieldLayout

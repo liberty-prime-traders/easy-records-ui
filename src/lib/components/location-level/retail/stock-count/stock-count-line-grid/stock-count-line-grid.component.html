@@ -1,0 +1,150 @@
+@if ((isTabletOrSmaller$ | async) !== true) {
+<p-table [value]="filteredLines()" dataKey="id" class="w-full" [tableStyle]="{'table-layout': 'fixed', 'width': '100%'}">
+  <colgroup>
+    <col [style.width]="count().blind ? '60%' : '30%'"/>
+    @if (!count().blind) {
+      <col style="width: 18%"/>
+    }
+    <col [style.width]="count().blind ? '40%' : '34%'"/>
+    @if (!count().blind) {
+      <col style="width: 18%"/>
+    }
+  </colgroup>
+  <ng-template #header>
+    <tr>
+      <th>Product</th>
+      @if (!count().blind) {
+        <th>Expected</th>
+      }
+      <th class="text-right">Counted</th>
+      @if (!count().blind) {
+        <th class="text-right">Variance</th>
+      }
+    </tr>
+  </ng-template>
+
+  <ng-template #body let-line>
+    @let product = productFor(line);
+    @let lineVariance = variance(line);
+    <tr [class.bg-yellow-50]="line.storageCountedQuantity === null">
+      <td [class.bg-yellow-50]="line.storageCountedQuantity === null">
+        <strong>{{ product?.productName ?? line.locationProductId }}</strong>
+        <small class="block text-color-secondary">
+          {{ product ? (product.referenceNumber + ' · ' + product.productGroupName) : 'Location product' }}
+        </small>
+      </td>
+      @if (!count().blind) {
+        <td [class.bg-yellow-50]="line.storageCountedQuantity === null">
+          @if (line.expectedStorageQuantity !== null) {
+            {{ line.expectedStorageQuantity }}
+            {{ product?.baseUnitId ? (product.baseUnitId | fullUnitDescription) : '' }}
+          } @else {
+            <span class="text-color-secondary">—</span>
+          }
+        </td>
+      }
+      <td [class.bg-yellow-50]="line.storageCountedQuantity === null">
+        <div class="flex flex-wrap justify-content-end align-items-center gap-2 min-w-0">
+          @if (product?.baseUnitId; as baseUnitId) {
+            <p-select [options]="unitOptions(baseUnitId)"
+                      optionLabel="label"
+                      optionValue="value"
+                      [ngModel]="line.unitId"
+                      placeholder="Each"
+                      appendTo="body"
+                      class="w-8rem flex-shrink-1"
+                      (onChange)="lineUnitChange.emit({line, unitId: $event.value})"/>
+          } @else {
+            <span class="text-color-secondary">Loading units</span>
+          }
+          <p-input-number class="w-6rem flex-shrink-1"
+                          [class.border-green-500]="line.storageCountedQuantity !== null"
+                          [inputStyle]="{width: '100%', minWidth: '0'}"
+                          [disabled]="!canEditLine(line)"
+                          [(ngModel)]="line.userProvidedQuantity"
+                          [min]="0"
+                          [useGrouping]="false"
+                          placeholder="Enter"
+                          (onBlur)="lineQuantityBlur.emit(line)"/>
+        </div>
+      </td>
+      @if (!count().blind) {
+        <td class="text-right font-semibold"
+            [class.bg-yellow-50]="line.storageCountedQuantity === null"
+            [class.text-red-600]="lineVariance !== null && lineVariance < 0"
+            [class.text-orange-600]="lineVariance !== null && lineVariance > 0">
+          {{ varianceLabel(line) }}
+        </td>
+      }
+    </tr>
+  </ng-template>
+
+  <ng-template #emptymessage>
+    <tr>
+      <td [attr.colspan]="count().blind ? 2 : 4" class="text-center p-4">No count lines found.</td>
+    </tr>
+  </ng-template>
+</p-table>
+} @else {
+<div class="flex flex-column gap-3">
+  @for (line of filteredLines(); track line.id) {
+    @let product = productFor(line);
+    <article class="stock-count-line-card border-1 border-round p-3 flex flex-column gap-3"
+             [class.bg-white]="line.storageCountedQuantity !== null"
+             [class.bg-yellow-50]="line.storageCountedQuantity === null"
+             [class.border-primary]="activeLineId() === line.id"
+             [class.surface-border]="activeLineId() !== line.id"
+             (focusin)="activeLineId.set(line.id)"
+             (focusout)="clearActiveLine(line.id, $event)">
+      <div>
+        <strong>{{ product?.productName ?? line.locationProductId }}</strong>
+        <small class="block text-color-secondary">
+          {{ product ? (product.referenceNumber + ' · ' + product.productGroupName) : 'Location product' }}
+        </small>
+      </div>
+
+      @if (!count().blind && line.expectedStorageQuantity !== null) {
+        <div class="flex justify-content-between gap-3">
+          <span class="text-color-secondary">Expected</span>
+          <span>{{ line.expectedStorageQuantity }} {{ product?.baseUnitId ? (product.baseUnitId | fullUnitDescription) : '' }}</span>
+        </div>
+        @if (line.storageCountedQuantity !== null) {
+          <div class="flex justify-content-between gap-3">
+            <span class="text-color-secondary">Variance</span>
+            <strong [class.text-red-600]="line.storageCountedQuantity < line.expectedStorageQuantity"
+                    [class.text-orange-600]="line.storageCountedQuantity > line.expectedStorageQuantity">
+              {{ varianceLabel(line) }}
+            </strong>
+          </div>
+        }
+      }
+
+      <div class="flex gap-2 min-w-0">
+        @if (product?.baseUnitId; as baseUnitId) {
+          <p-select [options]="unitOptions(baseUnitId)"
+                    optionLabel="label"
+                    optionValue="value"
+                    [ngModel]="line.unitId"
+                    placeholder="Each"
+                    appendTo="body"
+                    class="flex-1"
+                    (onChange)="lineUnitChange.emit({line, unitId: $event.value})"/>
+        } @else {
+          <span class="text-color-secondary">Loading units</span>
+        }
+        <p-input-number class="flex-1"
+                        [class.border-green-500]="line.storageCountedQuantity !== null"
+                        [inputStyle]="{width: '100%', minWidth: '0'}"
+                        [disabled]="!canEditLine(line)"
+                        [(ngModel)]="line.userProvidedQuantity"
+                        [min]="0"
+                        [useGrouping]="false"
+                        placeholder="Enter"
+                        (onBlur)="lineQuantityBlur.emit(line)"/>
+      </div>
+    </article>
+  } @empty {
+    <div class="text-center p-4 text-color-secondary">No count lines match these filters.</div>
+  }
+</div>
+}

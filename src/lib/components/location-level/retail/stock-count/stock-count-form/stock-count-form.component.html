@@ -1,0 +1,50 @@
+<main class="w-full mx-auto text-color flex flex-column h-full">
+  <esr-breadcrumb [items]="breadcrumbItems()"/>
+
+  <header class="flex flex-wrap justify-content-between align-items-start gap-3">
+    <h1 class="m-0 text-2xl">New Stock Count</h1>
+    <div class="hidden md:flex gap-2">
+      <button pButton type="button" severity="secondary" outlined (click)="saveDraft.emit()">
+        {{ draft() ? 'Save changes' : 'Save as draft' }}
+      </button>
+      <button pButton type="button" (click)="start.emit()">
+        {{ draft() ? 'Resume counting' : 'Start count' }}
+      </button>
+    </div>
+  </header>
+
+  <div class="lg:w-6">
+    <p-message severity="warn" class="block my-3">
+      This location will be frozen for sales, purchases and stock adjustments until this count closes.
+    </p-message>
+
+    <div class="mb-3">
+      <esr-form-field label="Count date" [layout]="FormFieldLayout.VERTICAL" [contentClass]="'w-full'" containerClass="pl-0">
+        <p-date-picker [ngModel]="dateValue()"
+                       (onSelect)="onDateSelected($event)"
+                       [showIcon]="true"
+                       dateFormat="M d, yy"
+                       appendTo="body"/>
+      </esr-form-field>
+    </div>
+
+    <esr-form-field label="Start blind" [layout]="FormFieldLayout.VERTICAL" [contentClass]="'w-full'" containerClass="pl-0">
+      <div class="flex gap-3 w-full">
+        <p-toggle-switch inputId="blind-count"
+                         class="flex-none"
+                         [ngModel]="blind()"
+                         (ngModelChange)="blindChange.emit($event)"/>
+        <label for="blind-count">Counters don't see expected quantities. This can be switched during the count.</label>
+      </div>
+    </esr-form-field>
+  </div>
+
+  <div class="stock-count-new-actions flex gap-2 w-full mt-auto surface-card border-top-1 surface-border py-3 md:hidden">
+    <button pButton type="button" class="flex-1" severity="secondary" outlined (click)="saveDraft.emit()">
+      {{ draft() ? 'Save changes' : 'Save as draft' }}
+    </button>
+    <button pButton type="button" class="flex-1" (click)="start.emit()">
+      {{ draft() ? 'Resume counting' : 'Start count' }}
+    </button>
+  </div>
+</main>

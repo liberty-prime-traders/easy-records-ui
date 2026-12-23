@@ -3,6 +3,7 @@ import {inject, Injectable} from '@angular/core'
 import {map} from 'rxjs'
 
 const MOBILE_NAVIGATION_BREAKPOINT = '(max-width: 767px)'
+const TABLET_BREAKPOINT = '(max-width: 1023px)'
 
 @Injectable({providedIn: 'root'})
 export class ScreenSizeService {
@@ -17,6 +18,10 @@ export class ScreenSizeService {
   )
 
   readonly isMobileNavigation$ = this.breakpointObserver.observe(MOBILE_NAVIGATION_BREAKPOINT).pipe(
+    map(breakPointState => breakPointState.matches)
+  )
+
+  readonly isTabletOrSmaller$ = this.breakpointObserver.observe(TABLET_BREAKPOINT).pipe(
     map(breakPointState => breakPointState.matches)
   )
 
