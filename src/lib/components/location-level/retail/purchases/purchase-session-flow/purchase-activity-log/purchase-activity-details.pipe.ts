@@ -19,8 +19,14 @@ export class PurchaseActivityDetailsPipe implements PipeTransform {
   }
 }
 
+const prettifyEnumPipe = new PrettifyEnumPipe()
+
 const formatValue = (detailValue: unknown): string => {
   if (detailValue === null || detailValue === undefined) return '—'
-  if (typeof detailValue === 'object') return JSON.stringify(detailValue)
+  if (typeof detailValue === 'object') {
+    return Object.entries(detailValue as Record<string, unknown>)
+      .map(([key, value]) => `${prettifyEnumPipe.transform(key)}: ${value}`)
+      .join('; ')
+  }
   return String(detailValue)
 }

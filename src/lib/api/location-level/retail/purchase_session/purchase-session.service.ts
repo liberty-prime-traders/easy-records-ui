@@ -21,11 +21,13 @@ interface SessionSideEffects {
 }
 
 @Injectable({providedIn: 'root'})
-export class PurchaseSessionService extends BaseService<PurchaseSession> {
+export class PurchaseSessionService extends BaseService<
+  PurchaseSession,
+  PurchaseSessionStartRequest | PurchaseSessionHeaderUpdateRequest | PurchaseSessionLineRequest
+> {
 
   private readonly purchaseSessionSummaryService = inject(PurchaseSessionSummaryService)
-  readonly currentSession = computed(() => this.selectFirst()!)
-  private readonly currentSessionId = computed(() => this.currentSession()?.id)
+  readonly currentSessionId = computed(() => this.selectFirst()?.id)
 
   private readonly _purchaseResultsStale = signal(false)
   readonly purchaseResultsStale = this._purchaseResultsStale.asReadonly()
@@ -41,7 +43,7 @@ export class PurchaseSessionService extends BaseService<PurchaseSession> {
   startNewSession(newSessionRequest: PurchaseSessionStartRequest, callbacks?: ApiCallbacks<PurchaseSession>) {
     this.resetStoreAndClearCache()
     return this.postRequest({
-      body: newSessionRequest as any,
+      body: newSessionRequest,
       callbacks: this.getSessionCallback({refetchUnsavedSessions: true}, callbacks)
     })
   }
@@ -55,7 +57,7 @@ export class PurchaseSessionService extends BaseService<PurchaseSession> {
     return this.putRequest({
       id: this.currentSessionId(),
       config: {urlSuffix: 'header'},
-      body: headerUpdateRequest as any,
+      body: headerUpdateRequest,
       callbacks: this.getSessionCallback({markPurchaseResultsStale: true}, callbacks)
     })
   }
@@ -64,7 +66,7 @@ export class PurchaseSessionService extends BaseService<PurchaseSession> {
     return this.putRequest({
       id: this.currentSessionId(),
       config: {urlSuffix: 'lines'},
-      body: lineRequest as any,
+      body: lineRequest,
       callbacks: this.getSessionCallback({markPurchaseResultsStale: true}, callbacks)
     })
   }

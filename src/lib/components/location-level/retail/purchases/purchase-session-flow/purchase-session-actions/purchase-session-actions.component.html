@@ -4,7 +4,7 @@
           severity="secondary"
           (click)="resetForm()"
           [disabled]="!purchaseForm().dirty()">
-    <i class="pi pi-times"></i> Reset
+    <i class="pi pi-times"></i> Clear changes
   </button>
 
   <button pButton
@@ -32,11 +32,20 @@
   }
 
   @if (canDiscardUnsavedPurchase()) {
-    <button pButton
-            type="button"
-            severity="danger"
-            (click)="discardUnsavedPurchase()">
-      <i class="pi pi-trash"></i> Discard Purchase
-    </button>
+    @if (discardConfirm()) {
+      <div class="flex gap-1 align-items-center">
+        <span class="text-sm">Discarding removes all unsaved lines on this purchase. Discard it?</span>
+        <button pButton size="small" severity="danger" (click)="confirmDiscardUnsavedPurchase()">Yes</button>
+        <button pButton size="small" severity="secondary" (click)="discardConfirm.set(false)">No</button>
+      </div>
+    } @else {
+      <button pButton
+              type="button"
+              severity="danger"
+              aria-label="Discard unsaved purchase"
+              (click)="discardConfirm.set(true)">
+        <i class="pi pi-trash"></i> Discard Purchase
+      </button>
+    }
   }
 </div>

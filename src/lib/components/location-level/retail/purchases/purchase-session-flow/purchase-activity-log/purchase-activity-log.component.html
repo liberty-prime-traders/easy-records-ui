@@ -47,7 +47,7 @@
           </div>
 
           @if (entry.outcome === purchaseActivityOutcome.FAILED) {
-            <span class="text-red-500">{{ entry.failureCode }}: {{ entry.failureMessage }}</span>
+            <span class="text-red-500">{{ entry.failureMessage }}</span>
           }
           @let details = entry.details | purchaseActivityDetails;
           @if (details.length) {

@@ -371,3 +371,55 @@ describe('PurchaseSessionFormContext session state', () => {
     expect(request.removals).toEqual([{transientId: 'line-1'}])
   })
 })
+
+describe('PurchaseSessionFormContext server updates keep local edits', () => {
+  let purchaseFormContext: PurchaseSessionFormContext
+  let updatePurchaseLines: jest.Mock
+  let updateHeader: jest.Mock
+
+  beforeEach(() => {
+    updatePurchaseLines = jest.fn()
+    updateHeader = jest.fn()
+    TestBed.configureTestingModule({
+      providers: [
+        PurchaseSessionFormContext,
+        {
+          provide: PurchaseSessionService,
+          useValue: {
+            updatePurchaseLines,
+            updateHeader,
+            selectLoading: signal(false)
+          }
+        },
+        {provide: PurchaseActivityService, useValue: {refreshIfLoaded: jest.fn(), clear: jest.fn()}}
+      ]
+    })
+    purchaseFormContext = TestBed.inject(PurchaseSessionFormContext)
+  })
+
+  it('keeps a dirty header field when the server returns it unchanged', () => {
+    purchaseFormContext.loadSession(sessionWithLine())
+    purchaseFormContext.purchaseForm.generalFields.notes().value.set('locally edited notes')
+
+    purchaseFormContext.updateSessionHeader({notes: null})
+    const callbacks = updateHeader.mock.calls[0][1] as ApiCallbacks<PurchaseSession>
+    callbacks.onSuccess!({...sessionWithLine(), header: {...sessionWithLine().header, notes: null}})
+
+    expect(purchaseFormContext.purchaseForm.generalFields.notes().value()).toBe('locally edited notes')
+    expect(purchaseFormContext.purchaseForm.generalFields.notes().dirty()).toBe(true)
+  })
+
+  it('keeps an active row edit when the server returns the session', () => {
+    purchaseFormContext.loadSession(sessionWithLine())
+    const line = purchaseFormContext.purchaseLinesArray()[0]
+    purchaseFormContext.keysForLinesBeingEdited.set({[line.rowKey]: true})
+
+    purchaseFormContext.updatePurchaseLine({...line, quantityOrdered: 5, unitCost: 12})
+    const callbacks = updatePurchaseLines.mock.calls[0][1] as ApiCallbacks<PurchaseSession>
+    callbacks.onSuccess!(sessionWithLine())
+
+    expect(purchaseFormContext.purchaseLinesArray()[0].quantityOrdered).toBe(5)
+    expect(purchaseFormContext.purchaseLinesArray()[0].unitCost).toBe(12)
+    expect(purchaseFormContext.purchaseForm.purchaseLines().dirty()).toBe(true)
+  })
+})

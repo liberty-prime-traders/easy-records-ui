@@ -1,4 +1,4 @@
-import {Component, computed, inject} from '@angular/core'
+import {Component, computed, inject, signal} from '@angular/core'
 import {ButtonDirective} from 'primeng/button'
 import {
   PurchaseSessionSummaryService
@@ -27,6 +27,8 @@ export class PurchaseSessionActionsComponent {
   readonly canSaveDraft = this.purchaseSessionFormContext.canSaveDraft
   readonly canCopyPurchase = this.purchaseSessionFormContext.canCopyPurchase
   readonly canDiscardUnsavedPurchase = this.purchaseSessionFormContext.canDiscardUnsavedSession
+
+  private readonly discardConfirm = signal(false)
 
   readonly canPlaceOrder = computed(() => {
     const hasOrderedLines = this.purchaseSessionFormContext.purchaseLinesArray()
@@ -66,5 +68,10 @@ export class PurchaseSessionActionsComponent {
     this.purchaseSessionSummaryService.abandonSession(String(sessionId), {
       onSuccess: () => this.navigator.closeForm()
     })
+  }
+
+  confirmDiscardUnsavedPurchase() {
+    this.discardConfirm.set(false)
+    this.discardUnsavedPurchase()
   }
 }

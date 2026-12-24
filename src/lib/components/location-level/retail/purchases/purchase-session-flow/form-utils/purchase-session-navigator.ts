@@ -98,7 +98,7 @@ export class PurchaseSessionNavigator {
 
   discardSession(sessionId: string) {
     this.purchaseSessionSummaryService.abandonSession(sessionId, {
-      onFail: error => this.reportFailure(error, 'Could not discard the purchase')
+      onFail: error => this.reportFailure(error, 'Could not discard the unsaved purchase')
     })
   }
 

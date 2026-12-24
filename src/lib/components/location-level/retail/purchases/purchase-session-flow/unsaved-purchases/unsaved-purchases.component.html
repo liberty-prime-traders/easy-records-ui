@@ -5,7 +5,7 @@
       These are purchase orders that have been started but not saved.
     </span>
     <span class="info-message">
-      The sessions are not retained for long. Save them as drafts if you want to keep them for a long time without completing.
+      The server keeps an unsaved purchase for two hours. Save it as a draft to keep working on it longer.
     </span>
   </div>
 
@@ -14,7 +14,7 @@
     <ng-template #caption>
       <div class="flex justify-content-end gap-4">
         <button pButton severity="secondary" (click)="exit()"><i class="pi pi-times"></i> Exit</button>
-        <button pButton (click)="proceedToNewSession()"><i class="pi pi-plus"></i> Start New Purchase Anyway</button>
+        <button pButton (click)="proceedToNewSession()"><i class="pi pi-plus"></i> Start a new purchase</button>
       </div>
     </ng-template>
 
@@ -26,8 +26,8 @@
         <th>Supplier</th>
         <th>Lines</th>
         <th>Ordered Total</th>
-        <th style="width: 50px">Abandon</th>
-        <th style="width: 50px">Continue</th>
+        <th style="width: 50px">Discard</th>
+        <th style="width: 50px">Open</th>
       </tr>
     </ng-template>
 
@@ -51,19 +51,29 @@
         <td>{{ session.orderedTotal | currency }}</td>
 
         <td>
-          <button pButton
-                  severity="danger"
-                  text
-                  (click)="discardSession(session.id)">
-            <i class="pi pi-trash"></i>
-          </button>
+          @if (discardConfirmId() === session.id) {
+            <div class="flex gap-1 align-items-center">
+              <span class="text-sm">Discarding removes all unsaved lines on this purchase. Discard it?</span>
+              <button pButton size="small" severity="danger" (click)="confirmDiscardSession(session.id)">Yes</button>
+              <button pButton size="small" severity="secondary" (click)="clearDiscardConfirmation()">No</button>
+            </div>
+          } @else {
+            <button pButton
+                    severity="danger"
+                    text
+                    aria-label="Discard unsaved purchase"
+                    (click)="setDiscardConfirmId(session.id)">
+              <i class="pi pi-trash"></i>
+            </button>
+          }
         </td>
 
         <td>
           <button pButton
                   text
+                  aria-label="Open unsaved purchase"
                   (click)="resumeSession(session.id)">
-            <i class="pi pi-arrow-right"></i>
+            <i class="pi pi-arrow-right"></i> Open
           </button>
         </td>
       </tr>

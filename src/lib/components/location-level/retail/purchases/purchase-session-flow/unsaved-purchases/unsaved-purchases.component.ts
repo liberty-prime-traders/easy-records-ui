@@ -1,5 +1,5 @@
 import {CurrencyPipe, DatePipe} from '@angular/common'
-import {Component, computed, inject} from '@angular/core'
+import {Component, computed, inject, signal} from '@angular/core'
 import {ButtonDirective} from 'primeng/button'
 import {TableModule} from 'primeng/table'
 import {
@@ -36,11 +36,22 @@ export class UnsavedPurchasesComponent {
     this.purchaseSessionSummaryService.selectLoading() || this.purchaseSessionService.selectLoading()
   )
 
+  private readonly discardConfirmId = signal<string | null>(null)
+
   resumeSession(sessionId: string) {
     this.navigator.resumeOpenSession(sessionId)
   }
 
-  discardSession(sessionId: string) {
+  setDiscardConfirmId(sessionId: string) {
+    this.discardConfirmId.set(sessionId)
+  }
+
+  clearDiscardConfirmation() {
+    this.discardConfirmId.set(null)
+  }
+
+  confirmDiscardSession(sessionId: string) {
+    this.clearDiscardConfirmation()
     this.navigator.discardSession(sessionId)
   }
 
