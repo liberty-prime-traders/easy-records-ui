@@ -43,7 +43,7 @@ export class PurchaseSessionActionsComponent {
 
   saveDraft() {
     this.purchaseSessionService.saveAsDraft({
-      onSuccess: session => this.purchaseSessionFormContext.loadSession(session)
+      onSuccess: session => this.purchaseSessionFormContext.applyServerUpdate(session)
     })
   }
 

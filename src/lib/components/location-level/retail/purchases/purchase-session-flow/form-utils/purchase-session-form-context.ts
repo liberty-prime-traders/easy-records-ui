@@ -110,6 +110,60 @@ export class PurchaseSessionFormContext {
     this._purchaseSession.set(session)
     this.purchaseForm().reset(PurchaseSessionFormDefinition.convertToFormModel(session, this.zonedDatesService))
     this.clearLineChangesOutsideTheForm()
+    this.refreshActivityFor(session)
+  }
+
+  applyServerUpdate(session: PurchaseSession) {
+    const currentSession = this._purchaseSession()
+    if (session.id !== currentSession.id) {
+      this.loadSession(session)
+      return
+    }
+    const serverFormModel = PurchaseSessionFormDefinition.convertToFormModel(session, this.zonedDatesService)
+    const currentFormModel = this.purchaseForm().value()
+    const previousFormModel = PurchaseSessionFormDefinition.convertToFormModel(currentSession, this.zonedDatesService)
+    const generalFields = {...serverFormModel.generalFields}
+    const pendingHeaderFields: Array<keyof PurchaseSessionGeneralFieldsFormDefinition.PurchaseSessionGeneralFieldsModel> = []
+
+    if (currentFormModel.generalFields.supplierId !== previousFormModel.generalFields.supplierId) {
+      generalFields.supplierId = currentFormModel.generalFields.supplierId
+      if (generalFields.supplierId !== serverFormModel.generalFields.supplierId) pendingHeaderFields.push('supplierId')
+    }
+    if (currentFormModel.generalFields.dateOrdered?.getTime() !== previousFormModel.generalFields.dateOrdered?.getTime()) {
+      generalFields.dateOrdered = currentFormModel.generalFields.dateOrdered
+      if (generalFields.dateOrdered?.getTime() !== serverFormModel.generalFields.dateOrdered?.getTime()) {
+        pendingHeaderFields.push('dateOrdered')
+      }
+    }
+    if (currentFormModel.generalFields.orderedById !== previousFormModel.generalFields.orderedById) {
+      generalFields.orderedById = currentFormModel.generalFields.orderedById
+      if (generalFields.orderedById !== serverFormModel.generalFields.orderedById) pendingHeaderFields.push('orderedById')
+    }
+    if (currentFormModel.generalFields.notes !== previousFormModel.generalFields.notes) {
+      generalFields.notes = currentFormModel.generalFields.notes
+      if (generalFields.notes !== serverFormModel.generalFields.notes) pendingHeaderFields.push('notes')
+    }
+
+    const currentLinesByRowKey = new Map(currentFormModel.purchaseLines.map(line => [line.rowKey, line]))
+    const editingRowKeys = this.keysForLinesBeingEdited()
+    const purchaseLines = serverFormModel.purchaseLines.map(serverLine => {
+      if (!editingRowKeys[serverLine.rowKey]) return serverLine
+      return currentLinesByRowKey.get(serverLine.rowKey) ?? serverLine
+    })
+
+    this._purchaseSession.set(session)
+    this.purchaseForm().reset({generalFields, purchaseLines})
+    pendingHeaderFields.forEach(field => {
+      const fieldTree = this.purchaseForm.generalFields[field]()
+      fieldTree.markAsDirty()
+    })
+    if (Object.keys(editingRowKeys).length > 0) {
+      this.purchaseForm.purchaseLines().markAsDirty()
+    }
+    this.refreshActivityFor(session)
+  }
+
+  private refreshActivityFor(session: PurchaseSession) {
     if (session.id) {
       this.purchaseActivityService.refreshIfLoaded(session.id)
     } else {
@@ -133,7 +187,7 @@ export class PurchaseSessionFormContext {
   }
 
   updateSessionHeader(headerUpdateRequest: PurchaseSessionHeaderUpdateRequest) {
-    this.purchaseSessionService.updateHeader(headerUpdateRequest, {onSuccess: session => this.loadSession(session)})
+    this.purchaseSessionService.updateHeader(headerUpdateRequest, {onSuccess: session => this.applyServerUpdate(session)})
   }
 
   sendLineRequest(change: PurchaseLineRequestChange = {}, callbacks: ApiCallbacks<PurchaseSession> = {}) {
@@ -147,7 +201,7 @@ export class PurchaseSessionFormContext {
     }
     this.purchaseSessionService.updatePurchaseLines(lineRequest, {
       onSuccess: session => {
-        this.loadSession(session)
+        this.applyServerUpdate(session)
         callbacks.onSuccess?.(session)
       },
       onFail: callbacks.onFail
