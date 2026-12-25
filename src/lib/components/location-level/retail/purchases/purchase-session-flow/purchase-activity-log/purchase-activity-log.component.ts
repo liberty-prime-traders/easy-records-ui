@@ -2,6 +2,7 @@ import {DatePipe} from '@angular/common'
 import {Component, computed, inject, linkedSignal, signal} from '@angular/core'
 import {FormsModule} from '@angular/forms'
 import {Checkbox} from 'primeng/checkbox'
+import {ButtonDirective} from 'primeng/button'
 import {Panel} from 'primeng/panel'
 import {
   PurchaseActivityAction,
@@ -22,6 +23,7 @@ import {PurchaseActivityDetailsPipe} from './purchase-activity-details.pipe'
   templateUrl: 'purchase-activity-log.component.html',
   imports: [
     LoadingContainerComponent,
+    ButtonDirective,
     DatePipe,
     PurchaseActivityDetailsPipe,
     PrettifyEnumPipe,
@@ -37,6 +39,7 @@ export class PurchaseActivityLogComponent {
 
   readonly entries = this.purchaseActivityService.selectAll
   readonly loading = this.purchaseActivityService.selectLoading
+  readonly loadFailed = this.purchaseActivityService.loadFailed
   readonly purchaseActivityOutcome = PurchaseActivityOutcome
   readonly formFieldLayout = FormFieldLayout
 
@@ -64,6 +67,10 @@ export class PurchaseActivityLogComponent {
   readonly activitiesHeader = computed(() =>
     filterHeader('Activities', this.actionOptions().length, this.selectedActions().length, this.activitiesCollapsed())
   )
+
+  retry() {
+    this.purchaseActivityService.retry()
+  }
 
   readonly filteredEntries = computed(() => {
     const selectedUserIds = new Set(this.selectedUserIds())

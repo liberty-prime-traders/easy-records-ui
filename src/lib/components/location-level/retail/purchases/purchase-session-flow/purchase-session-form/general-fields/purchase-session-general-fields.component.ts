@@ -53,21 +53,26 @@ export class PurchaseSessionGeneralFieldsComponent implements OnInit {
   readonly purchaseFormFields = PurchaseSessionGeneralFieldsFormDefinition.fieldMap
   readonly suppliers = this.contactService.suppliers
   readonly users = this.orgMembershipUserService.selectAll
+  readonly canChangeSupplier = this.purchaseSessionFormContext.canChangeSupplier
 
-  readonly apiErrors = computed(() => {
-    const errors = new Set<string>()
-    this.purchaseSessionService.selectFailureMessages().forEach(message => errors.add(message))
-    this.purchaseSessionFormContext.saveDraftBlockers().forEach(message => errors.add(message))
-    this.purchaseSessionFormContext.placeOrderBlockers().forEach(message => errors.add(message))
-    return Array.from(errors)
-  })
+  readonly apiErrors = computed(() => Array.from(new Set(this.purchaseSessionService.selectFailureMessages())))
+  readonly blockers = computed(() => Array.from(new Set([
+    ...this.purchaseSessionFormContext.saveDraftBlockers(),
+    ...this.purchaseSessionFormContext.placeOrderBlockers()
+  ])))
+  readonly showsFeedbackCard = computed(() =>
+    this.purchaseForm().invalid() || this.apiErrors().length > 0 || this.blockers().length > 0
+  )
+  readonly feedbackCardHeader = computed(() =>
+    this.purchaseForm().invalid() || this.apiErrors().length > 0 ? 'Errors' : 'Before You Continue'
+  )
 
   ngOnInit() {
     this.contactService.fetch()
   }
 
   onSupplierChange(supplierId: string | null | undefined) {
-    if (!supplierId) return
+    if (!supplierId || !this.canChangeSupplier()) return
     const session = this.purchaseSessionFormContext.purchaseSession()
     if (!session.id) {
       this.purchaseSessionFormContext.startSessionWithSupplier(supplierId)

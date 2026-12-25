@@ -38,31 +38,36 @@
     <div class="flex flex-column flex-grow-1 gap-3 p-3 scrollable"
          id="purchase-activity-log"
          esrAutoStretch="purchase-activity-log">
-      @for (entry of filteredEntries(); track entry.id) {
-        <div class="flex flex-column border-bottom-1 border-black-alpha-20 pb-3">
-          <div class="flex justify-content-between gap-2">
-            <span class="font-semibold w-20rem">{{ entry.action | prettifyEnum }}</span>
-            <span class="text-color-secondary">{{ entry.createdByName }}</span>
-            <span class="text-color-secondary">{{ entry.createdOn | date }}</span>
-          </div>
+      @if (loadFailed()) {
+        <span class="p-3">Could not load the activity.</span>
+        <button pButton type="button" severity="secondary" size="small" (click)="retry()">Try Again</button>
+      } @else {
+        @for (entry of filteredEntries(); track entry.id) {
+          <div class="flex flex-column border-bottom-1 border-black-alpha-20 pb-3">
+            <div class="flex justify-content-between gap-2">
+              <span class="font-semibold w-20rem">{{ entry.action | prettifyEnum }}</span>
+              <span class="text-color-secondary">{{ entry.createdByName }}</span>
+              <span class="text-color-secondary">{{ entry.createdOn | date }}</span>
+            </div>
 
-          @if (entry.outcome === purchaseActivityOutcome.FAILED) {
-            <span class="text-red-500">{{ entry.failureMessage }}</span>
-          }
-          @let details = entry.details | purchaseActivityDetails;
-          @if (details.length) {
-            @for (detail of details; track $index) {
-              <span class="text-sm">
-                <span class="font-italic font-semibold">{{ detail.label }}:</span> {{ detail.value }}
-              </span>
+            @if (entry.outcome === purchaseActivityOutcome.FAILED) {
+              <span class="text-red-500">{{ entry.failureMessage }}</span>
             }
+            @let details = entry.details | purchaseActivityDetails : entry.action;
+            @if (details.length) {
+              @for (detail of details; track $index) {
+                <span class="text-sm">
+                  <span class="font-italic font-semibold">{{ detail.label }}:</span> {{ detail.value }}
+                </span>
+              }
+            }
+          </div>
+        } @empty {
+          @if (entries().length === 0) {
+            <span class="p-3">No activity recorded yet.</span>
+          } @else {
+            <span class="p-3">No activity matches the selected filters.</span>
           }
-        </div>
-      } @empty {
-        @if (entries().length === 0) {
-          <span class="p-3">No activity recorded yet.</span>
-        } @else {
-          <span class="p-3">No activity matches the selected filters.</span>
         }
       }
     </div>

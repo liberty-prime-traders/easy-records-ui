@@ -1,4 +1,4 @@
-<esr-loading-container [loading]="isLoading()" loadingText="Saving...">
+<esr-loading-container [loading]="isLoading()" [loadingText]="loadingText()">
   @if (formMode() === PurchaseSessionFormMode.PICKER) {
     <esr-unsaved-purchases/>
   } @else {

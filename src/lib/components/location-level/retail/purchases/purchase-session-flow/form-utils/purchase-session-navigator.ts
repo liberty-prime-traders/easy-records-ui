@@ -27,34 +27,47 @@ export class PurchaseSessionNavigator {
 
   private readonly _mode = signal<PurchaseSessionFormMode>(PurchaseSessionFormMode.FORM)
   private readonly _formOpenedFromPicker = signal(false)
+  private navigationGeneration = 0
 
   readonly mode = this._mode.asReadonly()
 
   openForNewPurchase() {
+    if (this.purchaseSessionSummaryService.selectLoading()) return
+    const generation = ++this.navigationGeneration
     this._formOpenedFromPicker.set(false)
-    this.sessionFormContext.loadSession(defaultPurchaseSession())
-    this._mode.set(PurchaseSessionFormMode.FORM)
     this.purchaseSessionSummaryService.getMySessions({
       onSuccess: () => {
-        if (this.purchaseSessionSummaryService.selectCount() > 0) {
-          this._mode.set(PurchaseSessionFormMode.PICKER)
-        }
+        if (generation !== this.navigationGeneration) return
+        const hasUnsavedPurchases = this.purchaseSessionSummaryService.selectCount() > 0
+        this.sessionFormContext.loadSession(defaultPurchaseSession())
+        this._mode.set(
+          hasUnsavedPurchases ? PurchaseSessionFormMode.PICKER : PurchaseSessionFormMode.FORM
+        )
       },
-      onFail: error => this.reportFailure(error, 'Could not load your unsaved purchases')
+      onFail: error => {
+        if (generation !== this.navigationGeneration) return
+        this.reportFailure(error, 'Could not load your unsaved purchases')
+      }
     })
   }
 
   openForEditPurchase(purchaseId: EntityId) {
+    const generation = ++this.navigationGeneration
     this.purchaseSessionService.startNewSession({purchaseId}, {
       onSuccess: session => {
+        if (generation !== this.navigationGeneration) return
         this._formOpenedFromPicker.set(false)
         this.enterFormWithSession(session)
       },
-      onFail: error => this.reportFailure(error, 'Could not open the purchase')
+      onFail: error => {
+        if (generation !== this.navigationGeneration) return
+        this.reportFailure(error, 'Could not open the purchase')
+      }
     })
   }
 
   openConfirmedPurchase(purchase: PurchaseSearchResult) {
+    this.navigationGeneration++
     this._formOpenedFromPicker.set(false)
     this.purchaseService.applyResponse(purchase)
     this.confirmedPurchaseFormContext.initializeForm(purchase)
@@ -62,26 +75,37 @@ export class PurchaseSessionNavigator {
   }
 
   openForCopyOfPurchase(sourcePurchaseId: EntityId) {
+    const generation = ++this.navigationGeneration
     this.purchaseSessionService.startNewSession({copyFromPurchaseId: sourcePurchaseId}, {
       onSuccess: session => {
+        if (generation !== this.navigationGeneration) return
         this._formOpenedFromPicker.set(false)
         this.enterFormWithSession(session)
       },
-      onFail: error => this.reportFailure(error, 'Could not copy the purchase')
+      onFail: error => {
+        if (generation !== this.navigationGeneration) return
+        this.reportFailure(error, 'Could not copy the purchase')
+      }
     })
   }
 
   resumeOpenSession(sessionId: string) {
+    const generation = ++this.navigationGeneration
     this.purchaseSessionService.acquireSession(sessionId, {
       onSuccess: session => {
+        if (generation !== this.navigationGeneration) return
         this._formOpenedFromPicker.set(true)
         this.enterFormWithSession(session)
       },
-      onFail: error => this.reportFailure(error, 'Could not resume the purchase')
+      onFail: error => {
+        if (generation !== this.navigationGeneration) return
+        this.reportFailure(error, 'Could not resume the purchase')
+      }
     })
   }
 
   proceedToNewSession() {
+    this.navigationGeneration++
     this.sessionFormContext.loadSession(defaultPurchaseSession())
     this._formOpenedFromPicker.set(true)
     this._mode.set(PurchaseSessionFormMode.FORM)
@@ -89,6 +113,7 @@ export class PurchaseSessionNavigator {
 
   backFromForm() {
     if (this._formOpenedFromPicker() && this.purchaseSessionSummaryService.selectCount() > 0) {
+      this.navigationGeneration++
       this.purchaseSessionSummaryService.refetch()
       this._mode.set(PurchaseSessionFormMode.PICKER)
     } else {
@@ -103,9 +128,9 @@ export class PurchaseSessionNavigator {
   }
 
   closeForm() {
+    this.navigationGeneration++
     this.sessionFormContext.hideForm()
     this.confirmedPurchaseFormContext.hideForm()
-    this.purchaseSessionService.markPurchaseResultsFresh()
     this.filterState.refreshResults()
     this._mode.set(PurchaseSessionFormMode.FORM)
   }

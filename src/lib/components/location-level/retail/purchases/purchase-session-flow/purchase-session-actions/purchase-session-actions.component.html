@@ -3,7 +3,7 @@
           type="button"
           severity="secondary"
           (click)="resetForm()"
-          [disabled]="!purchaseForm().dirty()">
+          [disabled]="!purchaseForm().dirty() || actionsBlocked()">
     <i class="pi pi-times"></i> Clear Changes
   </button>
 
@@ -11,14 +11,14 @@
           type="button"
           severity="secondary"
           (click)="placeOrder()"
-          [disabled]="purchaseForm().invalid() || !canPlaceOrder() || isEditingLines()">
+          [disabled]="purchaseForm().invalid() || !canPlaceOrder() || isEditingLines() || actionsBlocked()">
     <i class="pi pi-send"></i> Place Order
   </button>
 
   <button pButton
           type="button"
           (click)="saveDraft()"
-          [disabled]="purchaseForm().invalid() || !canSaveDraft() || isEditingLines()">
+          [disabled]="purchaseForm().invalid() || !canSaveDraft() || isEditingLines() || actionsBlocked()">
     <i class="pi pi-save"></i> Save Draft
   </button>
 
@@ -26,7 +26,8 @@
     <button pButton
             type="button"
             severity="secondary"
-            (click)="copyPurchase()">
+            (click)="copyPurchase()"
+            [disabled]="actionsBlocked()">
       <i class="pi pi-copy"></i> Copy Purchase
     </button>
   }
@@ -35,8 +36,12 @@
     @if (discardConfirm()) {
       <div class="flex gap-1 align-items-center">
         <span class="text-sm">Discard this unsaved purchase? Its lines and changes will be lost.</span>
-        <button pButton type="button" size="small" severity="danger" (click)="confirmDiscardUnsavedPurchase()">Discard</button>
-        <button pButton type="button" size="small" severity="secondary" (click)="discardConfirm.set(false)">Keep Editing</button>
+        <button pButton type="button" size="small" severity="danger"
+                [disabled]="actionsBlocked()"
+                (click)="confirmDiscardUnsavedPurchase()">Discard</button>
+        <button pButton type="button" size="small" severity="secondary"
+                [disabled]="actionsBlocked()"
+                (click)="discardConfirm.set(false)">Keep Editing</button>
       </div>
     } @else {
       <button pButton

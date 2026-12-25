@@ -74,10 +74,19 @@ export class PurchaseSessionFormContext {
     && this._purchaseSession().uiOptions.canSaveDraft
     && this.saveDraftBlockers().length === 0
   )
-  readonly canCopyPurchase = computed(() => !!this._purchaseSession().purchaseId)
+  readonly canCopyPurchase = computed(() =>
+    this.sessionStarted() && this._purchaseSession().uiOptions.canCopyPurchase
+  )
   readonly canDiscardUnsavedSession = computed(() => this.sessionStarted() && !this._purchaseSession().purchaseId)
+  readonly canChangeSupplier = computed(() => this._purchaseSession().uiOptions.canChangeSupplier)
   readonly saveDraftBlockers = computed(() => this._purchaseSession().uiOptions.saveDraftBlockers)
   readonly placeOrderBlockers = computed(() => this._purchaseSession().uiOptions.placeOrderBlockers)
+
+  private readonly pendingMutationCount = signal(0)
+  readonly hasPendingMutations = computed(() => this.pendingMutationCount() > 0)
+  private sessionGeneration = 0
+  private mutationQueue: Array<() => void> = []
+  private mutationRunning = false
 
   private readonly heldScans = signal<string[]>([])
   private readonly scanBatchAwaitingRetry = signal<ScanBatch | null>(null)
@@ -87,7 +96,11 @@ export class PurchaseSessionFormContext {
 
   private readonly sendHeldScansWhenIdle = effect(() => {
     const hasScansToSend = this.heldScans().length > 0 || this.scanBatchAwaitingRetry() !== null
-    if (hasScansToSend && !this.sendingPausedAfterFailure() && !this.purchaseSessionService.selectLoading()) {
+    const canSendScans = hasScansToSend
+      && !this.sendingPausedAfterFailure()
+      && !this.hasPendingMutations()
+      && !this.purchaseSessionService.selectLoading()
+    if (canSendScans) {
       untracked(() => this.sendHeldScans())
     }
   })
@@ -102,6 +115,10 @@ export class PurchaseSessionFormContext {
   })
 
   loadSession(session: PurchaseSession) {
+    this.sessionGeneration++
+    this.mutationQueue = []
+    this.mutationRunning = false
+    this.pendingMutationCount.set(0)
     if (session.id !== this._purchaseSession().id) {
       this.clearScans()
     }
@@ -172,6 +189,10 @@ export class PurchaseSessionFormContext {
   }
 
   hideForm() {
+    this.sessionGeneration++
+    this.mutationQueue = []
+    this.mutationRunning = false
+    this.pendingMutationCount.set(0)
     this.formIsVisible.set(false)
   }
 
@@ -183,11 +204,48 @@ export class PurchaseSessionFormContext {
   }
 
   startSessionWithSupplier(supplierId: string) {
-    this.purchaseSessionService.startNewSession({supplierId}, {onSuccess: session => this.loadSession(session)})
+    const generation = this.sessionGeneration
+    this.enqueueMutation(finish => {
+      this.purchaseSessionService.startNewSession({supplierId}, {
+        onSuccess: session => {
+          try {
+            if (this.isCurrent(generation)) this.loadSession(session)
+          } finally {
+            finish()
+          }
+        },
+        onFail: () => {
+          try {
+            if (this.isCurrent(generation)) this.resetForm()
+          } finally {
+            finish()
+          }
+        }
+      })
+    })
   }
 
   updateSessionHeader(headerUpdateRequest: PurchaseSessionHeaderUpdateRequest) {
-    this.purchaseSessionService.updateHeader(headerUpdateRequest, {onSuccess: session => this.applyServerUpdate(session)})
+    const generation = this.sessionGeneration
+    const sessionId = this._purchaseSession().id
+    this.enqueueMutation(finish => {
+      this.purchaseSessionService.updateHeader(headerUpdateRequest, {
+        onSuccess: session => {
+          try {
+            if (this.isCurrent(generation)) this.applyServerUpdate(session)
+          } finally {
+            finish()
+          }
+        },
+        onFail: () => {
+          try {
+            if (this.isCurrent(generation)) this.resetForm()
+          } finally {
+            finish()
+          }
+        }
+      }, sessionId)
+    })
   }
 
   sendLineRequest(change: PurchaseLineRequestChange = {}, callbacks: ApiCallbacks<PurchaseSession> = {}) {
@@ -199,12 +257,78 @@ export class PurchaseSessionFormContext {
       barcodesToAddOrIncrement: scanBatch?.barcodeValues,
       scanBatchId: scanBatch?.scanBatchId
     }
-    this.purchaseSessionService.updatePurchaseLines(lineRequest, {
-      onSuccess: session => {
-        this.applyServerUpdate(session)
-        callbacks.onSuccess?.(session)
-      },
-      onFail: callbacks.onFail
+    const generation = this.sessionGeneration
+    const sessionId = this._purchaseSession().id
+    this.enqueueMutation(finish => {
+      this.purchaseSessionService.updatePurchaseLines(lineRequest, {
+        onSuccess: session => {
+          try {
+            if (!this.isCurrent(generation)) return
+            this.applyServerUpdate(session)
+            callbacks.onSuccess?.(session)
+          } finally {
+            finish()
+          }
+        },
+        onFail: error => {
+          try {
+            if (!this.isCurrent(generation)) return
+            this.resetForm()
+            callbacks.onFail?.(error)
+          } finally {
+            finish()
+          }
+        }
+      }, sessionId)
+    })
+  }
+
+  saveDraft(callbacks: ApiCallbacks<PurchaseSession> = {}) {
+    const generation = this.sessionGeneration
+    const sessionId = this._purchaseSession().id
+    this.enqueueMutation(finish => {
+      this.purchaseSessionService.saveAsDraft({
+        onSuccess: session => {
+          try {
+            if (!this.isCurrent(generation)) return
+            this.applyServerUpdate(session)
+            callbacks.onSuccess?.(session)
+          } finally {
+            finish()
+          }
+        },
+        onFail: error => {
+          try {
+            if (this.isCurrent(generation)) callbacks.onFail?.(error)
+          } finally {
+            finish()
+          }
+        }
+      }, sessionId)
+    })
+  }
+
+  placeOrder(callbacks: ApiCallbacks<PurchaseSession> = {}) {
+    const generation = this.sessionGeneration
+    const sessionId = this._purchaseSession().id
+    this.enqueueMutation(finish => {
+      this.purchaseSessionService.placeOrder({
+        onSuccess: session => {
+          try {
+            if (!this.isCurrent(generation)) return
+            callbacks.onSuccess?.(session)
+          } finally {
+            finish()
+          }
+        },
+        onFail: error => {
+          try {
+            if (this.isCurrent(generation)) callbacks.onFail?.(error)
+          } finally {
+            finish()
+          }
+        }
+      }, sessionId)
     })
   }
 
@@ -312,5 +436,31 @@ export class PurchaseSessionFormContext {
 
   private clearLineChangesOutsideTheForm() {
     this.keysForLinesBeingEdited.set({})
+  }
+
+  private enqueueMutation(send: (finish: () => void) => void) {
+    const generation = this.sessionGeneration
+    this.pendingMutationCount.update(count => count + 1)
+    this.mutationQueue.push(() => send(() => this.finishMutation(generation)))
+    this.startNextMutation()
+  }
+
+  private startNextMutation() {
+    if (this.mutationRunning) return
+    const nextMutation = this.mutationQueue.shift()
+    if (!nextMutation) return
+    this.mutationRunning = true
+    nextMutation()
+  }
+
+  private finishMutation(generation: number) {
+    if (generation !== this.sessionGeneration) return
+    this.pendingMutationCount.update(count => Math.max(0, count - 1))
+    this.mutationRunning = false
+    this.startNextMutation()
+  }
+
+  private isCurrent(generation: number) {
+    return generation === this.sessionGeneration && this.formIsVisible()
   }
 }

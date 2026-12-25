@@ -1,4 +1,4 @@
-import {computed, inject, Injectable, signal} from '@angular/core'
+import {computed, inject, Injectable} from '@angular/core'
 import {ProcessingStatus} from '../../../../utils/types/processing-status.enum'
 import {ApiCallbacks} from '../../../util/base-api/api-callbacks'
 import {BaseService} from '../../../util/base-api/base.service'
@@ -12,8 +12,6 @@ import {PurchaseSessionStore} from './purchase-session.store'
 import {PurchaseSessionSummaryService} from './purchase-session-summary.service'
 
 interface SessionSideEffects {
-  // Set liberally: what a call changes is decided server-side, and the grid reloads only once the form closes
-  markPurchaseResultsStale?: boolean
   // The session is resolved (saved or ordered) and should no longer show in "my unsaved purchases".
   removeFromUnsavedSessions?: boolean
   // A new session was started that the "my unsaved purchases" list doesn't know about yet.
@@ -28,9 +26,6 @@ export class PurchaseSessionService extends BaseService<
 
   private readonly purchaseSessionSummaryService = inject(PurchaseSessionSummaryService)
   readonly currentSessionId = computed(() => this.selectFirst()?.id)
-
-  private readonly _purchaseResultsStale = signal(false)
-  readonly purchaseResultsStale = this._purchaseResultsStale.asReadonly()
 
   constructor(protected override readonly store: PurchaseSessionStore) {
     super(store)
@@ -53,42 +48,46 @@ export class PurchaseSessionService extends BaseService<
     return this.refetchRequest({id: sessionId, callbacks})
   }
 
-  updateHeader(headerUpdateRequest: PurchaseSessionHeaderUpdateRequest, callbacks?: ApiCallbacks<PurchaseSession>) {
+  updateHeader(
+    headerUpdateRequest: PurchaseSessionHeaderUpdateRequest,
+    callbacks?: ApiCallbacks<PurchaseSession>,
+    sessionId = this.currentSessionId()
+  ) {
     return this.putRequest({
-      id: this.currentSessionId(),
+      id: sessionId,
       config: {urlSuffix: 'header'},
       body: headerUpdateRequest,
-      callbacks: this.getSessionCallback({markPurchaseResultsStale: true}, callbacks)
+      callbacks: this.getSessionCallback({}, callbacks)
     })
   }
 
-  updatePurchaseLines(lineRequest: PurchaseSessionLineRequest, callbacks?: ApiCallbacks<PurchaseSession>) {
+  updatePurchaseLines(
+    lineRequest: PurchaseSessionLineRequest,
+    callbacks?: ApiCallbacks<PurchaseSession>,
+    sessionId = this.currentSessionId()
+  ) {
     return this.putRequest({
-      id: this.currentSessionId(),
+      id: sessionId,
       config: {urlSuffix: 'lines'},
       body: lineRequest,
-      callbacks: this.getSessionCallback({markPurchaseResultsStale: true}, callbacks)
+      callbacks: this.getSessionCallback({}, callbacks)
     })
   }
 
-  saveAsDraft(callbacks?: ApiCallbacks<PurchaseSession>) {
+  saveAsDraft(callbacks?: ApiCallbacks<PurchaseSession>, sessionId = this.currentSessionId()) {
     return this.postRequest({
-      id: this.currentSessionId(),
+      id: sessionId,
       config: {urlSuffix: 'draft'},
-      callbacks: this.getSessionCallback({removeFromUnsavedSessions: true, markPurchaseResultsStale: true}, callbacks)
+      callbacks: this.getSessionCallback({removeFromUnsavedSessions: true}, callbacks)
     })
   }
 
-  placeOrder(callbacks?: ApiCallbacks<PurchaseSession>) {
+  placeOrder(callbacks?: ApiCallbacks<PurchaseSession>, sessionId = this.currentSessionId()) {
     return this.postRequest({
-      id: this.currentSessionId(),
+      id: sessionId,
       config: {urlSuffix: 'order'},
-      callbacks: this.getSessionCallback({removeFromUnsavedSessions: true, markPurchaseResultsStale: true}, callbacks)
+      callbacks: this.getSessionCallback({removeFromUnsavedSessions: true}, callbacks)
     })
-  }
-
-  markPurchaseResultsFresh() {
-    this._purchaseResultsStale.set(false)
   }
 
   override finishDeletingWithSuccess() {
@@ -98,9 +97,6 @@ export class PurchaseSessionService extends BaseService<
   private readonly getSessionCallback = (sideEffects: SessionSideEffects, callbacks?: ApiCallbacks<PurchaseSession>) =>
     this.applyInternalCallBacks({
       onSuccess: (result: PurchaseSession) => {
-        if (sideEffects.markPurchaseResultsStale) {
-          this._purchaseResultsStale.set(true)
-        }
         if (sideEffects.removeFromUnsavedSessions) {
           this.purchaseSessionSummaryService.removeEntities([result.id])
         }

@@ -66,6 +66,9 @@ export class PurchaseSessionFormComponent extends HidesSaleButtonComponent {
   readonly isLoading = computed(() =>
     this.purchaseSessionService.selectLoading() || this.purchaseSessionSummaryService.selectLoading()
   )
+  readonly loadingText = computed(() =>
+    this.purchaseSessionSummaryService.selectLoading() ? 'Checking for unsaved purchases...' : 'Saving...'
+  )
 
   constructor() {
     super()

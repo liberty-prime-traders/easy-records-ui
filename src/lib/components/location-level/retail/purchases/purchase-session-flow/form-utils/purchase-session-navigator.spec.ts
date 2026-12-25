@@ -19,6 +19,7 @@ describe('PurchaseSessionNavigator', () => {
   let hideConfirmedForm: jest.Mock
   let applyResponse: jest.Mock
   let getMySessions: jest.Mock
+  let summaryLoading: ReturnType<typeof signal<boolean>>
   let unsavedSessionCount: ReturnType<typeof signal<number>>
 
   beforeEach(() => {
@@ -28,6 +29,7 @@ describe('PurchaseSessionNavigator', () => {
     hideConfirmedForm = jest.fn()
     applyResponse = jest.fn()
     getMySessions = jest.fn(callbacks => callbacks.onSuccess())
+    summaryLoading = signal(false)
     unsavedSessionCount = signal(0)
     TestBed.configureTestingModule({
       providers: [
@@ -39,11 +41,17 @@ describe('PurchaseSessionNavigator', () => {
         },
         {
           provide: PurchaseSessionService,
-          useValue: {startNewSession: jest.fn(), acquireSession: jest.fn(), markPurchaseResultsFresh: jest.fn()}
+          useValue: {startNewSession: jest.fn(), acquireSession: jest.fn()}
         },
         {
           provide: PurchaseSessionSummaryService,
-          useValue: {getMySessions, selectCount: unsavedSessionCount, refetch: jest.fn(), abandonSession: jest.fn()}
+          useValue: {
+            getMySessions,
+            selectCount: unsavedSessionCount,
+            selectLoading: summaryLoading,
+            refetch: jest.fn(),
+            abandonSession: jest.fn()
+          }
         },
         {provide: PurchaseService, useValue: {applyResponse}},
         {provide: PurchasesFilterState, useValue: {refreshResults: jest.fn()}},
@@ -67,6 +75,31 @@ describe('PurchaseSessionNavigator', () => {
     navigator.openForNewPurchase()
 
     expect(navigator.mode()).toBe(PurchaseSessionFormMode.PICKER)
+  })
+
+  it('ignores another new purchase click while the unsaved purchases are loading', () => {
+    summaryLoading.set(true)
+
+    navigator.openForNewPurchase()
+
+    expect(getMySessions).not.toHaveBeenCalled()
+    expect(loadSession).not.toHaveBeenCalled()
+  })
+
+  it('opens the form once when the unsaved purchases check is already running', () => {
+    let finishCheck: (() => void) | undefined
+    getMySessions.mockImplementation(callbacks => {
+      finishCheck = () => callbacks.onSuccess()
+    })
+
+    navigator.openForNewPurchase()
+    summaryLoading.set(true)
+    navigator.openForNewPurchase()
+    finishCheck?.()
+
+    expect(getMySessions).toHaveBeenCalledTimes(1)
+    expect(loadSession).toHaveBeenCalledTimes(1)
+    expect(navigator.mode()).toBe(PurchaseSessionFormMode.FORM)
   })
 
   it('opens a confirmed purchase in the confirmed purchase form without loading a session', () => {

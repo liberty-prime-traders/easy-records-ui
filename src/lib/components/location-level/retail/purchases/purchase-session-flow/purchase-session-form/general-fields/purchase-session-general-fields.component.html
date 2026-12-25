@@ -8,6 +8,7 @@
                 optionLabel="fullName"
                 optionValue="id"
                 [formField]="generalFieldsForm.supplierId"
+                [disabled]="!canChangeSupplier()"
                 (onChange)="onSupplierChange($event.value)"
                 placeholder="Select a supplier">
       </p-select>
@@ -76,9 +77,12 @@
 
   </div>
 
-  @if (purchaseForm().invalid() || apiErrors().length > 0) {
+  @if (showsFeedbackCard()) {
     <div class="col-3">
-      <p-card header="Errors" class="h-full p-0" [ngStyle]="{'max-height.px': 300}">
+      <p-card [header]="feedbackCardHeader()" class="h-full p-0" [ngStyle]="{'max-height.px': 300}">
+        @for (blocker of blockers(); track blocker) {
+          <span class="mb-2 info-message text-wrap">{{ blocker }}</span>
+        }
         @for (error of apiErrors(); track error) {
           <span class="mb-2 error-message text-wrap">{{ error }}</span>
         }

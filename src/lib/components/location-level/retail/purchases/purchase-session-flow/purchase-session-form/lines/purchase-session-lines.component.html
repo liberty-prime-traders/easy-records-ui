@@ -115,6 +115,7 @@
                       text
                       rounded
                       pSaveEditableRow
+                      aria-label="Save line"
                       (keydown.enter)="completeEditingLine(purchaseLine)"
                       (click)="completeEditingLine(purchaseLine)">
                 <i class="pi pi-check"></i>
@@ -124,6 +125,7 @@
                       text
                       rounded
                       pInitEditableRow
+                      aria-label="Edit line"
                       (keydown.enter)="initializeEditingLine(purchaseLine)"
                       (click)="initializeEditingLine(purchaseLine)">
                 <i class="pi pi-pencil"></i>

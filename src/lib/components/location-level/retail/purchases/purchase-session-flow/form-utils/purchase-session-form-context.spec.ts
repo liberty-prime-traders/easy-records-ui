@@ -239,6 +239,10 @@ describe('PurchaseSessionFormContext session state', () => {
         identity: {transientId: 'line-1'},
         locationProductId: 'product-1',
         productLabel: 'Drinks - Cola - P1',
+        baseUnitId: 'unit-base',
+        unitId: 'unit-case',
+        snapshotUnitId: 'unit-case',
+        conversionFactor: 12,
         quantityOrdered: 2,
         unitCost: 10.5,
         lineTotal: 21,
@@ -277,7 +281,8 @@ describe('PurchaseSessionFormContext session state', () => {
 
     expect(updateHeader).toHaveBeenCalledWith(
       {notes: null, dateOrdered: null, orderedById: null},
-      expect.objectContaining({onSuccess: expect.any(Function)})
+      expect.objectContaining({onSuccess: expect.any(Function)}),
+      'session-1'
     )
 
     const callbacks = updateHeader.mock.calls[0][1] as ApiCallbacks<PurchaseSession>
@@ -421,5 +426,47 @@ describe('PurchaseSessionFormContext server updates keep local edits', () => {
     expect(purchaseFormContext.purchaseLinesArray()[0].quantityOrdered).toBe(5)
     expect(purchaseFormContext.purchaseLinesArray()[0].unitCost).toBe(12)
     expect(purchaseFormContext.purchaseForm.purchaseLines().dirty()).toBe(true)
+  })
+
+  it('rolls back optimistic line edits and clears pending state when the server refuses them', () => {
+    purchaseFormContext.loadSession(sessionWithLine())
+    const line = purchaseFormContext.purchaseLinesArray()[0]
+    purchaseFormContext.updatePurchaseLine({...line, quantityOrdered: 5, unitCost: 12})
+    expect(purchaseFormContext.hasPendingMutations()).toBe(true)
+
+    const callbacks = updatePurchaseLines.mock.calls[0][1] as ApiCallbacks<PurchaseSession>
+    callbacks.onFail!(new HttpErrorResponse({status: 409}))
+
+    expect(purchaseFormContext.purchaseLinesArray()[0].quantityOrdered).toBe(2)
+    expect(purchaseFormContext.purchaseLinesArray()[0].unitCost).toBe(10.5)
+    expect(purchaseFormContext.hasPendingMutations()).toBe(false)
+  })
+
+  it('queues mutations and starts the next only after the first completes', () => {
+    purchaseFormContext.loadSession(sessionWithLine())
+    purchaseFormContext.updateSessionHeader({notes: 'First'})
+    purchaseFormContext.updateSessionHeader({notes: 'Second'})
+
+    expect(updateHeader).toHaveBeenCalledTimes(1)
+    const firstCallbacks = updateHeader.mock.calls[0][1] as ApiCallbacks<PurchaseSession>
+    firstCallbacks.onSuccess!({...sessionWithLine(), header: {...sessionWithLine().header, notes: 'First'}})
+
+    expect(updateHeader).toHaveBeenCalledTimes(2)
+    expect(updateHeader.mock.calls[1][0]).toEqual({notes: 'Second'})
+  })
+
+  it('ignores a late response from a previously open session', () => {
+    const previousSession = sessionWithLine()
+    purchaseFormContext.loadSession(previousSession)
+    purchaseFormContext.updateSessionHeader({notes: 'Late'})
+    const callbacks = updateHeader.mock.calls[0][1] as ApiCallbacks<PurchaseSession>
+
+    const currentSession = {...sessionWithLine(), id: 'session-2', header: {...sessionWithLine().header, notes: 'Current'}}
+    purchaseFormContext.loadSession(currentSession)
+    callbacks.onSuccess!({...previousSession, header: {...previousSession.header, notes: 'Late'}})
+
+    expect(purchaseFormContext.purchaseSession().id).toBe('session-2')
+    expect(purchaseFormContext.purchaseSession().header.notes).toBe('Current')
+    expect(purchaseFormContext.hasPendingMutations()).toBe(false)
   })
 })
