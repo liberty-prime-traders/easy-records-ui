@@ -28,7 +28,7 @@ export class PurchaseSessionActionsComponent {
   readonly canCopyPurchase = this.purchaseSessionFormContext.canCopyPurchase
   readonly canDiscardUnsavedPurchase = this.purchaseSessionFormContext.canDiscardUnsavedSession
 
-  private readonly discardConfirm = signal(false)
+  readonly discardConfirm = signal(false)
 
   readonly canPlaceOrder = computed(() => {
     const hasOrderedLines = this.purchaseSessionFormContext.purchaseLinesArray()

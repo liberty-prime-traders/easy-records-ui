@@ -1,6 +1,7 @@
 import {CurrencyPipe, DatePipe} from '@angular/common'
 import {Component, computed, inject, signal} from '@angular/core'
 import {ButtonDirective} from 'primeng/button'
+import {Message} from 'primeng/message'
 import {TableModule} from 'primeng/table'
 import {
   PurchaseSessionSummaryService
@@ -21,7 +22,8 @@ import {PurchaseSessionNavigator} from '../form-utils/purchase-session-navigator
     NullSafePipe,
     ButtonDirective,
     CurrencyPipe,
-    ErrorSummaryComponent
+    ErrorSummaryComponent,
+    Message
   ]
 })
 export class UnsavedPurchasesComponent {
@@ -36,7 +38,7 @@ export class UnsavedPurchasesComponent {
     this.purchaseSessionSummaryService.selectLoading() || this.purchaseSessionService.selectLoading()
   )
 
-  private readonly discardConfirmId = signal<string | null>(null)
+  readonly discardConfirmId = signal<string | null>(null)
 
   resumeSession(sessionId: string) {
     this.navigator.resumeOpenSession(sessionId)

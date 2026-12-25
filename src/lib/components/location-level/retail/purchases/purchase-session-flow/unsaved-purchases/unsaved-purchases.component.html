@@ -5,16 +5,32 @@
       These are purchase orders that have been started but not saved.
     </span>
     <span class="info-message">
-      The server keeps an unsaved purchase for two hours. Save it as a draft to keep working on it longer.
+      An unsaved purchase is kept for two hours. Save it as a draft to keep working on it longer.
     </span>
   </div>
+
+  @if (discardConfirmId(); as confirmSessionId) {
+    <div class="flex gap-2 align-items-center">
+      <p-message severity="warn">Discard this unsaved purchase? Its lines and changes will be lost.</p-message>
+      <button pButton type="button" size="small" severity="danger" (click)="confirmDiscardSession(confirmSessionId)">
+        Discard
+      </button>
+      <button pButton type="button" size="small" severity="secondary" (click)="clearDiscardConfirmation()">
+        Keep Editing
+      </button>
+    </div>
+  }
 
   <p-table [value]="myUnsavedPurchases()" [loading]="gridLoading()" dataKey="id">
 
     <ng-template #caption>
       <div class="flex justify-content-end gap-4">
-        <button pButton severity="secondary" (click)="exit()"><i class="pi pi-times"></i> Exit</button>
-        <button pButton (click)="proceedToNewSession()"><i class="pi pi-plus"></i> Start a new purchase</button>
+        <button pButton type="button" severity="secondary" (click)="exit()">
+          <i class="pi pi-times" aria-hidden="true"></i> Exit
+        </button>
+        <button pButton type="button" (click)="proceedToNewSession()">
+          <i class="pi pi-plus" aria-hidden="true"></i> Start a New Purchase
+        </button>
       </div>
     </ng-template>
 
@@ -26,8 +42,8 @@
         <th>Supplier</th>
         <th>Lines</th>
         <th>Ordered Total</th>
-        <th style="width: 50px">Discard</th>
-        <th style="width: 50px">Open</th>
+        <th style="width: 70px">Discard</th>
+        <th style="width: 80px">Open</th>
       </tr>
     </ng-template>
 
@@ -51,29 +67,25 @@
         <td>{{ session.orderedTotal | currency }}</td>
 
         <td>
-          @if (discardConfirmId() === session.id) {
-            <div class="flex gap-1 align-items-center">
-              <span class="text-sm">Discarding removes all unsaved lines on this purchase. Discard it?</span>
-              <button pButton size="small" severity="danger" (click)="confirmDiscardSession(session.id)">Yes</button>
-              <button pButton size="small" severity="secondary" (click)="clearDiscardConfirmation()">No</button>
-            </div>
-          } @else {
-            <button pButton
-                    severity="danger"
-                    text
-                    aria-label="Discard unsaved purchase"
-                    (click)="setDiscardConfirmId(session.id)">
-              <i class="pi pi-trash"></i>
-            </button>
-          }
+          <button pButton
+                  type="button"
+                  severity="danger"
+                  text
+                  aria-label="Discard unsaved purchase"
+                  title="Discard unsaved purchase"
+                  (click)="setDiscardConfirmId(session.id)">
+            <i class="pi pi-trash" aria-hidden="true"></i>
+          </button>
         </td>
 
         <td>
           <button pButton
+                  type="button"
                   text
                   aria-label="Open unsaved purchase"
+                  title="Open unsaved purchase"
                   (click)="resumeSession(session.id)">
-            <i class="pi pi-arrow-right"></i> Open
+            <i class="pi pi-arrow-right" aria-hidden="true"></i> Open
           </button>
         </td>
       </tr>
