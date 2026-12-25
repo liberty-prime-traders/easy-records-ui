@@ -1,0 +1,46 @@
+<esr-loading-container [loading]="isLoading()" loadingText="Saving...">
+  @if (formMode() === PurchaseSessionFormMode.PICKER) {
+    <esr-unsaved-purchases/>
+  } @else {
+    <p-divider/>
+
+    @if (showActiveUserWarning()) {
+      <div class="flex align-items-center gap-2 p-2 mb-2 border-round surface-100">
+        <i class="pi pi-info-circle"></i>
+        <span>
+          {{ purchaseSession().lastAccessedBy }} last had this purchase open
+          at {{ purchaseSession().lastAccessedAt | date }}.
+        </span>
+      </div>
+    }
+
+    <div class="flex flex-column form-container" id="purchaseForm" esrAutoStretch="purchaseForm">
+
+      <esr-purchase-session-general-fields/>
+
+      <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
+        <p-tablist>
+          <p-tab value="items">Items</p-tab>
+
+          @if (canShowActivity()) {
+            <p-tab value="activity">Activity</p-tab>
+          }
+        </p-tablist>
+
+        <p-tabpanels>
+          <p-tabpanel value="items">
+            <esr-purchase-session-lines/>
+          </p-tabpanel>
+
+          @if (canShowActivity()) {
+            <p-tabpanel value="activity">
+              <esr-purchase-activity-log/>
+            </p-tabpanel>
+          }
+        </p-tabpanels>
+      </p-tabs>
+
+      <div style="height: 100px"></div>
+    </div>
+  }
+</esr-loading-container>

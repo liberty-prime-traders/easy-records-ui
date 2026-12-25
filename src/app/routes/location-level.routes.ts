@@ -1,3 +1,4 @@
+import {inject} from '@angular/core'
 import {Routes} from '@angular/router'
 import {
   DailyBusinessSummaryComponent
@@ -20,6 +21,12 @@ import {
 import {BulkPaymentComponent} from '../../lib/components/location-level/retail/purchase-bulk-payments/bulk-payment.component'
 import {PurchaseComponent} from '../../lib/components/location-level/retail/purchases/purchase.component'
 import {
+  PurchaseFlowModeService
+} from '../../lib/components/location-level/retail/purchases/purchase-flow-mode.service'
+import {
+  PurchaseSessionPageComponent
+} from '../../lib/components/location-level/retail/purchases/purchase-session-flow/purchase-session-page.component'
+import {
   ProductPurchasesReportComponent
 } from '../../lib/components/location-level/retail/reports/product-purchases-report/product-purchases-report.component'
 import {PaymentsComponent} from '../../lib/components/location-level/retail/reports/payments/payments.component'
@@ -38,7 +45,12 @@ import {
 
 const retailRoutes: Routes = [
   {path: 'products', component: LocationProductComponent},
-  {path: 'purchases', component: PurchaseComponent},
+  {
+    path: 'purchases',
+    loadComponent: () => inject(PurchaseFlowModeService).isSessionFlow()
+      ? PurchaseSessionPageComponent
+      : PurchaseComponent
+  },
   {path: 'purchases-bulk-payment', component: BulkPaymentComponent},
   {path: 'sync', component: SyncComponent},
   {path: 'sales', component: SalesComponent, ...requiring(SALES_REQUIRED)},

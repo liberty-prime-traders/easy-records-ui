@@ -1,0 +1,51 @@
+<div class="flex gap-2">
+  <button pButton
+          type="button"
+          severity="secondary"
+          (click)="resetForm()"
+          [disabled]="!purchaseForm().dirty()">
+    <i class="pi pi-times"></i> Clear Changes
+  </button>
+
+  <button pButton
+          type="button"
+          severity="secondary"
+          (click)="placeOrder()"
+          [disabled]="purchaseForm().invalid() || !canPlaceOrder() || isEditingLines()">
+    <i class="pi pi-send"></i> Place Order
+  </button>
+
+  <button pButton
+          type="button"
+          (click)="saveDraft()"
+          [disabled]="purchaseForm().invalid() || !canSaveDraft() || isEditingLines()">
+    <i class="pi pi-save"></i> Save Draft
+  </button>
+
+  @if (canCopyPurchase()) {
+    <button pButton
+            type="button"
+            severity="secondary"
+            (click)="copyPurchase()">
+      <i class="pi pi-copy"></i> Copy Purchase
+    </button>
+  }
+
+  @if (canDiscardUnsavedPurchase()) {
+    @if (discardConfirm()) {
+      <div class="flex gap-1 align-items-center">
+        <span class="text-sm">Discard this unsaved purchase? Its lines and changes will be lost.</span>
+        <button pButton type="button" size="small" severity="danger" (click)="confirmDiscardUnsavedPurchase()">Discard</button>
+        <button pButton type="button" size="small" severity="secondary" (click)="discardConfirm.set(false)">Keep Editing</button>
+      </div>
+    } @else {
+      <button pButton
+              type="button"
+              severity="danger"
+              aria-label="Discard unsaved purchase"
+              (click)="discardConfirm.set(true)">
+        <i class="pi pi-trash"></i> Discard Purchase
+      </button>
+    }
+  }
+</div>

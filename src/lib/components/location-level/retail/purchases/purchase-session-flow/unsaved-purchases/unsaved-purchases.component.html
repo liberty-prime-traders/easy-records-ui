@@ -1,0 +1,96 @@
+<div class="p-3 flex flex-column gap-3">
+  <div class="flex flex-column">
+    <span class="text-2xl bold">My Unsaved Purchases</span>
+    <span class="info-message">
+      These are purchase orders that have been started but not saved.
+    </span>
+    <span class="info-message">
+      An unsaved purchase is kept for two hours. Save it as a draft to keep working on it longer.
+    </span>
+  </div>
+
+  @if (discardConfirmId(); as confirmSessionId) {
+    <div class="flex gap-2 align-items-center">
+      <p-message severity="warn">Discard this unsaved purchase? Its lines and changes will be lost.</p-message>
+      <button pButton type="button" size="small" severity="danger" (click)="confirmDiscardSession(confirmSessionId)">
+        Discard
+      </button>
+      <button pButton type="button" size="small" severity="secondary" (click)="clearDiscardConfirmation()">
+        Keep Editing
+      </button>
+    </div>
+  }
+
+  <p-table [value]="myUnsavedPurchases()" [loading]="gridLoading()" dataKey="id">
+
+    <ng-template #caption>
+      <div class="flex justify-content-end gap-4">
+        <button pButton type="button" severity="secondary" (click)="exit()">
+          <i class="pi pi-times" aria-hidden="true"></i> Exit
+        </button>
+        <button pButton type="button" (click)="proceedToNewSession()">
+          <i class="pi pi-plus" aria-hidden="true"></i> Start a New Purchase
+        </button>
+      </div>
+    </ng-template>
+
+    <ng-template #header>
+      <tr>
+        <th>Created By</th>
+        <th>Last Accessed By</th>
+        <th>Last Updated At</th>
+        <th>Supplier</th>
+        <th>Lines</th>
+        <th>Ordered Total</th>
+        <th style="width: 70px">Discard</th>
+        <th style="width: 80px">Open</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-session>
+      <tr>
+        <td>
+          <div class="flex flex-column">
+            <span>{{ session.createdBy }}</span>
+            <span class="text-color-secondary">{{ session.createdAt | date }}</span>
+          </div>
+        </td>
+        <td>
+          <div class="flex flex-column">
+            <span>{{ session.lastAccessedBy | nullSafe }}</span>
+            <span class="text-color-secondary">{{ session.lastAccessedAt | date }}</span>
+          </div>
+        </td>
+        <td>{{ session.lastUpdatedAt | date }}</td>
+        <td>{{ session.supplierName | nullSafe }}</td>
+        <td>{{ session.lineCount }}</td>
+        <td>{{ session.orderedTotal | currency }}</td>
+
+        <td>
+          <button pButton
+                  type="button"
+                  severity="danger"
+                  text
+                  aria-label="Discard unsaved purchase"
+                  title="Discard unsaved purchase"
+                  (click)="setDiscardConfirmId(session.id)">
+            <i class="pi pi-trash" aria-hidden="true"></i>
+          </button>
+        </td>
+
+        <td>
+          <button pButton
+                  type="button"
+                  text
+                  aria-label="Open unsaved purchase"
+                  title="Open unsaved purchase"
+                  (click)="resumeSession(session.id)">
+            <i class="pi pi-arrow-right" aria-hidden="true"></i> Open
+          </button>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <esr-error-summary [regularErrorMessages]="failureMessages()"/>
+</div>
